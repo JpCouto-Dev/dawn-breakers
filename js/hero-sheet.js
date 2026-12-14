@@ -715,6 +715,57 @@ HeroSheet.applyNovo = function () {
     return base(cls, p, shadow);
   };
 })();
+// ---------- Golpes novos das 4 classes (pranchas enviadas no Discord em 2026-12-14) ----------
+// principais-ataque-chao.png: golpe parado no chão, 8 quadros. principais-ataque-pulo.png: quadros 1-4 = pulo
+// atacando para cima, 5-8 = pulo atacando para baixo. As duas já sem o fundo cinza (recortadas fora do jogo);
+// uma linha por classe. Trocam atk0 (sem atk1/atk2), up e down. O recorte (fora do jogo) já tirou o efeito da
+// prancha (bola de luz, fumaça, meia-lua: tudo fora do contorno escuro), porque o efeito do golpe é o do anel. Os golpes antigos ficam em out._atkAntigo.
+HeroSheet.ATK = {
+  SRC: { chao: 'img/herois/principais-ataque-chao.png?v=2', pulo: 'img/herois/principais-ataque-pulo.png?v=2' },
+  ROW: { arqueiro: 0, sacerdote: 1, andarilho: 2, mago: 3 },
+  REF: 1, // quadro do golpe no chão usado para medir a altura (boneco de pé, igual ao parado)
+  chao: [[[7,25,146,177],[183,25,330,175],[353,25,493,175],[520,25,662,175],[685,25,831,175],[850,25,1001,175],[1018,25,1170,175],[1187,24,1338,175]],[[22,210,147,368],[200,210,309,367],[367,210,480,367],[534,210,652,367],[698,210,818,366],[858,210,975,366],[1022,210,1136,365],[1189,210,1304,365]],[[7,402,146,553],[181,402,315,552],[347,402,473,550],[516,402,641,550],[680,402,833,550],[847,402,1001,550],[1015,402,1170,550],[1182,402,1337,550]],[[11,585,148,742],[187,584,319,743],[353,582,486,745],[516,584,654,747],[679,585,828,740],[847,585,1001,744],[1015,585,1143,739],[1182,585,1310,741]]],
+  pulo: [[[20,36,152,178],[189,36,310,178],[356,36,486,178],[523,36,641,178],[686,34,813,168],[855,34,983,168],[1023,34,1150,168],[1191,34,1318,168]],[[28,226,130,366],[196,226,302,366],[364,225,469,366],[532,225,636,366],[694,224,812,359],[862,223,980,358],[1031,223,1148,358],[1199,223,1316,359]],[[17,394,141,556],[185,395,308,556],[353,395,476,556],[520,395,644,556],[681,413,828,548],[849,413,995,548],[1018,413,1164,548],[1185,413,1332,548]],[[19,601,141,742],[187,600,309,742],[354,595,479,742],[522,601,646,742],[684,595,813,731],[852,596,981,732],[1020,595,1149,731],[1188,596,1317,732]]],
+  px: null,
+};
+HeroSheet.loadAtk = function () {
+  const A = this.ATK, im = {}, ks = Object.keys(A.SRC); let n = 0;
+  for (const k of ks) { const i = new Image(); i.onload = () => { if (++n === ks.length) { A.px = {}; for (const k2 of ks) { const I = im[k2], [c, g] = this.canvas(I.width, I.height); g.drawImage(I, 0, 0); A.px[k2] = { d: g.getImageData(0, 0, I.width, I.height).data, W: I.width }; } this.applyAtk(); } }; i.onerror = () => console.warn('ATK', k); i.src = A.SRC[k]; im[k] = i; }
+};
+HeroSheet.applyAtk = function () {
+  const A = this.ATK; if (!A.px) return;
+  for (const cls in A.ROW) {
+    const out = Hero.cache['anim:' + cls];
+    if (!out || !out._novo || out._atkNovo) continue;   // espera os quadros novos (parado/pulo) e as cores
+    try {
+      const r = A.ROW[cls], ref = A.chao[r][A.REF], lx = this._lx = this.LX[cls] || 1;
+      const s = out.idle[0].h / (ref[3] - ref[1]);
+      const fr = (S, b) => this.frame(S.d, S.W, b, s, false);
+      const atk0 = A.chao[r].map(b => fr(A.px.chao, b));
+      // no ar: o centro do corpo fica onde está no 1º quadro do pulo (a espada/arco não puxa o boneco)
+      const mass = q => { const d = q.cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, q.w, q.h).data; let sx = 0, sy = 0, n = 0; for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (d[(y * q.w + x) * 4 + 3]) { sx += x; sy += y; n++; } return n ? [sx / n, sy / n] : [q.w / 2, q.h / 2]; };
+      const j0 = out.jump[0], jm = mass(j0), jcx = j0.ax - jm[0], jcy = j0.ay - jm[1];
+      const air = b => { const q = fr(A.px.pulo, b), m = mass(q); q.ax = Math.round(m[0] + jcx); q.ay = Math.round(m[1] + jcy); return q; };
+      const up = A.pulo[r].slice(0, 4).map(air), down = A.pulo[r].slice(4).map(air);
+      out._atkAntigo = { atk0: out.atk0, atk1: out.atk1, atk2: out.atk2, up: out.up, down: out.down };
+      delete out.atk1; delete out.atk2;
+      Object.assign(out, { atk0, up, down, _atkNovo: true });
+    } catch (e) { console.warn('ATK', cls, e); } finally { this._lx = 1; }
+  }
+};
+// os quadros novos só existem depois de applyNovo (que pode rodar mais de uma vez, quando cada prancha chega)
+(() => { const base = HeroSheet.applyNovo; HeroSheet.applyNovo = function () { base.apply(this, arguments); this.applyAtk(); }; })();
+// golpe para cima/baixo com os quadros novos: anima os 4 quadros ao longo do golpe (antes era uma pose só)
+(() => {
+  const base = Hero.animFrame.bind(Hero);
+  Hero.animFrame = function (cls, p, shadow) {
+    const F = this.anim(cls, shadow);
+    if (shadow || !F._atkNovo || !(p.atkT > 0) || (p.atkDir !== 'up' && p.atkDir !== 'down')) return base(cls, p, shadow);
+    const L = F[p.atkDir];
+    return L[Math.min(L.length - 1, Math.floor((1 - p.atkT / 12) * L.length))];
+  };
+})();
+HeroSheet.loadAtk();
 HeroSheet.loadNovo();
 // Mago (pedido do usuário): a bolinha do cajado fica na cor do anel equipado
 // (fogo, elétrico, gelo, sombrio). Cada quadro recolorido fica guardado.
