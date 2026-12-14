@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Hollow JP · v0.2 idle</title>
-  <link rel="stylesheet" href="css/style.css?v=61">
+  <link rel="stylesheet" href="css/style.css?v=62">
   <link rel="stylesheet" href="css/skin.css?v=2">
 </head>
 <body>
@@ -58,6 +58,7 @@
         <button class="nav-btn" data-panel="p-mapa" title="Mapa (M)"><i>🗺️</i><span>Mapa</span></button>
         <button class="nav-btn" data-panel="p-registro" title="Registro"><i>📊</i><span>Analyzer</span></button>
         <button class="nav-btn" data-panel="p-bestiario" title="Bestiário"><i>📖</i><span>Bestiário</span></button>
+        <button class="nav-btn" data-panel="p-pvp" title="PVP: duelo contra outro jogador online"><i>⚔️</i><span>PVP</span></button>
         <button class="nav-btn" data-action="menu" title="Menu (Esc)"><i>⚙️</i><span>Menu</span></button>
       </nav>
 
@@ -255,6 +256,22 @@
         <div class="pb" id="bestiary-list"></div>
       </section>
 
+      <!-- PVP: duelo por convite (js/pvp.js) -->
+      <section class="panel" id="p-pvp" data-pos="left:50%;top:92px;transform:translateX(-50%)">
+        <div class="ph"><span class="pico">⚔️</span><div class="ptitle"><small>HOLLOW JP</small>PVP</div>
+          <div class="pbtns"><button data-act="lock">🔓</button><button data-act="close">✕</button></div></div>
+        <div class="pb">
+          <div class="pv-st" id="pvp-status"></div>
+          <div class="pv-h">Convidar pelo nome do boneco</div>
+          <div class="pv-inv"><input id="pvp-nome" maxlength="14" placeholder="Nome do boneco online" autocomplete="off" spellcheck="false"><button class="tc-btn gold" id="pvp-enviar">Enviar convite</button></div>
+          <div class="pv-h">Online agora</div>
+          <div class="pv-list" id="pvp-online"></div>
+          <div class="pv-h">Seus duelos</div>
+          <div class="pv-list" id="pvp-hist"></div>
+          <div class="pv-regra">Quem aceitar o convite vai para a arena: contagem de 3 s e os bonecos lutam sozinhos até um zerar a vida. Sem poções. Depois de 30 s a fúria deixa os golpes mais fortes; com 3 min vence quem tiver mais vida.</div>
+        </div>
+      </section>
+
       <!-- barra do chefe -->
       <div id="bossbar" class="hidden"><div class="bb-name" id="bb-name"></div><div class="bb-bar"><div id="bb-fill"></div></div></div>
 
@@ -352,7 +369,8 @@
   <script src="js/automacao.js?v=1"></script>
   <script src="js/chat.js?v=4"></script>
   <script src="js/vendor/supabase-2.120.0.js"></script>
-  <script src="js/nuvem.js?v=1"></script>
+  <script src="js/nuvem.js?v=2"></script>
+  <script src="js/pvp.js?v=1"></script>
   <script src="js/skills.js?v=31"></script>
 </body>
 </html>
