@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Hollow JP · v0.2 idle</title>
-  <link rel="stylesheet" href="css/style.css?v=63">
+  <link rel="stylesheet" href="css/style.css?v=64">
   <link rel="stylesheet" href="css/skin.css?v=2">
 </head>
 <body>
@@ -59,6 +59,7 @@
         <button class="nav-btn" data-panel="p-registro" title="Registro"><i>📊</i><span>Analyzer</span></button>
         <button class="nav-btn" data-panel="p-bestiario" title="Bestiário"><i>📖</i><span>Bestiário</span></button>
         <button class="nav-btn" data-panel="p-pvp" title="PVP: duelo contra outro jogador online"><i>⚔️</i><span>PVP</span></button>
+        <button class="nav-btn" data-panel="p-pvp2" title="PVP2: Tower Defense contra outro jogador online"><i>🏰</i><span>PVP2</span></button>
         <button class="nav-btn" data-action="menu" title="Menu (Esc)"><i>⚙️</i><span>Menu</span></button>
       </nav>
 
@@ -272,6 +273,22 @@
         </div>
       </section>
 
+      <!-- PVP2: Tower Defense por convite (js/pvp.js, modo "torre") -->
+      <section class="panel" id="p-pvp2" data-pos="left:50%;top:92px;transform:translateX(-50%)">
+        <div class="ph"><span class="pico">🏰</span><div class="ptitle"><small>HOLLOW JP</small>PVP2 · Tower Defense</div>
+          <div class="pbtns"><button data-act="lock">🔓</button><button data-act="close">✕</button></div></div>
+        <div class="pb">
+          <div class="pv-st" id="pvp2-status"></div>
+          <div class="pv-h">Convidar pelo nome do boneco</div>
+          <div class="pv-inv"><input id="pvp2-nome" maxlength="14" placeholder="Nome do boneco online" autocomplete="off" spellcheck="false"><button class="tc-btn gold" id="pvp2-enviar">Enviar convite</button></div>
+          <div class="pv-h">Online agora</div>
+          <div class="pv-list" id="pvp2-online"></div>
+          <div class="pv-h">Suas partidas</div>
+          <div class="pv-list" id="pvp2-hist"></div>
+          <div class="pv-regra">2 jogadores, cada um com uma torre nas costas. A cada 5 s a sua torre solta um bicho do mapa da sua caçada, que anda até a torre do adversário e bate nela. Chegar perto da torre inimiga dá um dano pequeno, e os bichos dele machucam ao encostar. Vocês dois continuam se batendo como no PVP (sem AUTO e sem poção). Morreu: renasce na sua torre em 5 s. Vence quem derrubar a torre do outro.</div>
+        </div>
+      </section>
+
       <!-- barra do chefe -->
       <div id="bossbar" class="hidden"><div class="bb-name" id="bb-name"></div><div class="bb-bar"><div id="bb-fill"></div></div></div>
 
@@ -370,7 +387,7 @@
   <script src="js/chat.js?v=4"></script>
   <script src="js/vendor/supabase-2.120.0.js"></script>
   <script src="js/nuvem.js?v=2"></script>
-  <script src="js/pvp.js?v=3"></script>
+  <script src="js/pvp.js?v=4"></script>
   <script src="js/skills.js?v=32"></script>
 </body>
 </html>

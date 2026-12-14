@@ -1131,7 +1131,7 @@ body.has-upd #toasts { top: calc(var(--gy, 0px) + 98px) !important; }
 .rk-list tr.eu td { color: var(--gold-hi); background: #2a211655; }
 
 /* ---------- PVP (js/pvp.js) ---------- */
-#p-pvp .pb { width: 340px; font-size: 12px; }
+#p-pvp .pb, #p-pvp2 .pb { width: 340px; font-size: 12px; }
 .pv-st { padding: 6px 8px; border-radius: 6px; background: #17120c; color: var(--muted); margin-bottom: 8px; }
 .pv-st b { color: var(--gold-hi); }
 .pv-h { color: var(--gold); font-weight: 700; margin: 8px 0 4px; font-size: 12px; }
