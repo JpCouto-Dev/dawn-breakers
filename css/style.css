@@ -1147,9 +1147,8 @@ body.has-upd #toasts { top: calc(var(--gy, 0px) + 98px) !important; }
 #pvp-convite .pc-t { color: var(--gold-hi); font-weight: 700; font-size: 15px; margin-bottom: 4px; }
 #pvp-convite small { color: var(--muted); }
 #pvp-convite .pc-b { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 8px; }
-#pvp-arena { z-index: 78; }
-#pvp-arena .pa-box { padding: 10px; border-radius: 14px; border: 2px solid var(--gold-dk); background: #0e0b08f2; box-shadow: 0 10px 50px #000; text-align: center; }
-#pvp-arena canvas { display: block; width: min(960px, 88vw); height: auto; image-rendering: pixelated; border-radius: 8px; }
-#pvp-arena .pa-pe { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; color: var(--muted); }
-#pvp-arena .pa-pe .mbtn { width: 140px; }
-#pvp-arena .hidden { display: none; }
+
+/* duelo PVP jogável: contagem/resultado no meio da tela e botão Desistir */
+#pvp-hud { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+#pvp-hud .ph-big { position: absolute; top: 30%; left: 0; right: 0; text-align: center; font: 900 64px "Trebuchet MS", sans-serif; color: #ffe08a; text-shadow: 0 4px 0 #000, 0 0 24px #000; }
+#pvp-hud .tc-btn { position: absolute; right: 12px; bottom: 12px; pointer-events: auto; }

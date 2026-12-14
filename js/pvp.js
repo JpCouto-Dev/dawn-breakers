@@ -1,137 +1,83 @@
 // ---------- PVP: duelo entre dois jogadores online, por convite (pedido do usuário, 2026-12-14) ----------
-// Como funciona:
-//  - quem está logado (js/nuvem.js) e jogando com um personagem aparece "online" num canal de tempo real do Supabase (presença);
-//  - no painel PVP digita-se o nome do boneco (ou clica-se nele na lista) e manda o convite;
-//  - quem recebe tem 20 s para Aceitar ou Recusar;
-//  - aceitou: os dois abrem a arena, contagem 3, 2, 1 e os bonecos lutam sozinhos até um zerar a vida. Sem poções.
-// A luta não depende da internet: no convite vão a "semente" e o status do desafiante, na resposta o status de quem aceitou,
-// e cada PC roda a mesma simulação passo a passo (mesmo resultado nos dois). A vida do duelo é só do duelo:
-// não mexe na vida nem no save do personagem. A partir de 30 s de luta os golpes ficam 15% mais fortes a cada 5 s (fúria),
-// e com 3 min ganha quem tiver mais vida (%), para nenhum duelo durar para sempre.
+// Lobby: quem está logado (js/nuvem.js) e jogando com um personagem aparece "online" num canal de tempo real do Supabase.
+// No painel PVP digita-se o nome do boneco (ou clica-se nele na lista) e manda o convite; quem recebe tem 20 s para aceitar.
+// Duelo (jogável, sem AUTO e sem poção): os dois saem da caçada e entram na arena PVP (a sala do Covil do Guardião, sem o chefe).
+// Cada um controla o próprio boneco com os comandos e skills de sempre. O outro jogador aparece como um "fantasma":
+// a posição dele chega pela rede ~15 vezes por segundo, e os golpes, flechas e skills que acertam o fantasma viram dano
+// mandado para o dono, que aplica na própria vida (bloqueio e defesa dele valem). Quem zerar a vida perde.
+// Contagem 3, 2, 1 parados; depois de 60 s a fúria deixa os golpes 20% mais fortes a cada 10 s. Flechas e cargas de magia
+// não acabam no duelo (voltam ao valor de antes no fim). Acabou: volta para a caçada onde estava, com a vida cheia.
 const Pvp = (() => {
-  const CANAL = 'pvp-lobby', ESPERA = 20000, TPS = 60;
-  const FURIA_T = 30 * TPS, FURIA_PASSO = 5 * TPS, FURIA_MAIS = .15, LIMITE = 180 * TPS;
-  const W = 480, H = 210, CHAO = 172, K = 2; // arena em pixels do jogo; desenhada 2x
+  const LOBBY = 'pvp-lobby', ESPERA = 20000, ENVIO = 4; // estado a cada 4 quadros (~15 por segundo)
+  const SALA = 'arena_guardiao', CONTAGEM = 3000, FURIA_T = 60 * 60, FURIA_PASSO = 10 * 60, FURIA_MAIS = .2, SUMIU = 15000;
 
-  let sb = null, uid = null, canal = null, online = new Map(), pendente = null, recebido = null, duelo = null;
-  let ultimos = []; // resultados desta sessão
+  let sb = null, uid = null, lobby = null, online = new Map(), pendente = null, recebido = null;
+  let D = null; // duelo em andamento
+  let ultimos = [];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const $ = id => document.getElementById(id);
   const toast = (m, t) => { try { UI.toast(m, t || 'info'); } catch (e) { } };
   const novoId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   const clsNome = c => (CLASSES[c] || {}).name || c;
   const clsIco = c => (CLASSES[c] || {}).icon || '';
+  const num = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
 
-  // ---------- status do meu personagem para o duelo ----------
-  function meuStatus() {
-    const sl = Slots.get() || {}, cls = CLS, caster = Cls.caster(cls), ranged = cls !== 'andarilho';
-    return {
-      uid, apelido: (typeof Nuvem !== 'undefined' && Nuvem.apelido) || '', nome: sl.name || clsNome(cls), cls, nivel: S.level,
-      hp: Stats.maxHp(), dmg: Stats.dmg(), crit: Stats.crit(), block: Stats.block(),
-      cd: Stats.atkCD() + Cls.cdExtra(), mult: caster ? ORB_MULT : ranged ? ARROW_MULT : 1,
-      alcance: caster ? 120 : ranged ? 145 : 24,
-    };
-  }
-  // números que chegam pela rede: só aceita o que faz sentido (evita travar a arena com lixo)
-  function limpar(f) {
-    const n = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
-    return {
-      uid: String(f.uid || ''), apelido: String(f.apelido || '').slice(0, 14), nome: String(f.nome || '?').slice(0, 14),
-      cls: CLASSES[f.cls] ? f.cls : 'andarilho', nivel: n(f.nivel, 1, 1e6, 1) | 0,
-      hp: n(f.hp, 1, 1e12, 1000), dmg: n(f.dmg, 1, 1e12, 10), crit: n(f.crit, 0, .75, 0), block: n(f.block, 0, .5, 0),
-      cd: n(f.cd, 8, 200, 40) | 0, mult: n(f.mult, .1, 3, 1), alcance: n(f.alcance, 20, 160, 24),
-    };
-  }
-
-  // ---------- simulação (igual nos dois PCs) ----------
-  function rng32(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  function Sim(seed, A, B) {
-    const r = rng32(seed);
-    const mk = (s, x, face) => Object.assign({}, s, { x, face, vida: s.hp, cdT: 24 + Math.floor(r() * 30), atkT: 0, anim: 0, vx: 0, hitT: 0 });
-    this.f = [mk(A, 150, 1), mk(B, 330, -1)];
-    this.t = 0; this.tiros = []; this.nums = []; this.fim = null; this.r = r;
-  }
-  Sim.prototype.furia = function () { return this.t < FURIA_T ? 1 : 1 + FURIA_MAIS * (1 + Math.floor((this.t - FURIA_T) / FURIA_PASSO)); };
-  Sim.prototype.step = function () {
-    if (this.fim) return;
-    const r = this.r, F = this.f, fu = this.furia();
-    this.t++;
-    for (let i = 0; i < 2; i++) {
-      const me = F[i], ot = F[1 - i];
-      me.anim++; if (me.atkT > 0) me.atkT--; if (me.hitT > 0) me.hitT--;
-      const d = Math.abs(ot.x - me.x);
-      me.vx = 0;
-      if (d > me.alcance + .5) {
-        const passo = Math.min(1.2, d - me.alcance);
-        me.x = Math.max(20, Math.min(W - 20, me.x + me.face * passo)); me.vx = me.face * passo;
-      } else if (--me.cdT <= 0) {
-        me.cdT = me.cd; me.atkT = 12;
-        const bloq = r() < ot.block, crit = r() < me.crit, varia = Math.floor(r() * 3) - 1;
-        const dmg = bloq ? 0 : Math.max(1, Math.round((me.dmg + varia) * me.mult * fu)) * (crit ? 2 : 1);
-        if (me.cls === 'andarilho') this.tiros.push({ de: i, alvo: 1 - i, dmg, crit, bloq, perto: 5 });
-        else this.tiros.push({ de: i, alvo: 1 - i, dmg, crit, bloq, x: me.x + me.face * 10, tipo: me.cls });
-      }
-    }
-    for (let k = this.tiros.length - 1; k >= 0; k--) {
-      const s = this.tiros[k], alvo = F[s.alvo];
-      if (s.perto !== undefined) { if (--s.perto > 0) continue; }
-      else { s.x += F[s.de].face * 5; if (Math.abs(s.x - alvo.x) > 6) continue; }
-      this.tiros.splice(k, 1);
-      if (s.bloq) { this.nums.push({ x: alvo.x, y: CHAO - 46, txt: 'BLOQUEIO', cor: '#bfe8ff', v: 50 }); continue; }
-      alvo.vida = Math.max(0, alvo.vida - s.dmg); alvo.hitT = 10;
-      this.nums.push({ x: alvo.x + (r() - .5) * 10, y: CHAO - 46, txt: (s.crit ? 'CRÍTICO -' : '-') + fmt(s.dmg), cor: s.crit ? '#ffb347' : '#ff6a5a', v: 50 });
-      if (alvo.vida <= 0) { this.fim = { venc: s.de, t: this.t }; return; }
-    }
-    if (this.t >= LIMITE) {
-      const pa = F[0].vida / F[0].hp, pb = F[1].vida / F[1].hp;
-      this.fim = { venc: pa >= pb ? 0 : 1, t: this.t, tempo: true };
-    }
-  };
-
-  // ---------- rede: presença e convites ----------
-  const ocupado = () => !!(duelo || recebido || pendente);
-  function presenca() {
-    if (!canal) return;
-    const jogando = typeof Game !== 'undefined' && Game.mode !== 'title' && SLOT;
-    if (!jogando) { canal.untrack(); return; }
+  function eu() {
     const sl = Slots.get() || {};
-    canal.track({ uid, apelido: (Nuvem.apelido || ''), nome: sl.name || clsNome(CLS), cls: CLS, nivel: S.level, ocupado: ocupado() });
+    return { uid, apelido: (typeof Nuvem !== 'undefined' && Nuvem.apelido) || '', nome: sl.name || clsNome(CLS), cls: CLS, nivel: S.level };
+  }
+  function limparInfo(f) {
+    f = f || {};
+    return { uid: String(f.uid || ''), apelido: String(f.apelido || '').slice(0, 14), nome: String(f.nome || '?').slice(0, 14), cls: CLASSES[f.cls] ? f.cls : 'andarilho', nivel: num(f.nivel, 1, 1e6, 1) | 0 };
+  }
+
+  // ---------- lobby: presença e convites ----------
+  const ocupado = () => !!(D || recebido || pendente);
+  function presenca() {
+    if (!lobby) return;
+    const jogando = typeof Game !== 'undefined' && Game.mode !== 'title' && SLOT;
+    if (!jogando) { lobby.untrack(); return; }
+    lobby.track(Object.assign(eu(), { ocupado: ocupado() }));
   }
   function lerOnline() {
     online = new Map();
-    const st = canal ? canal.presenceState() : {};
+    const st = lobby ? lobby.presenceState() : {};
     for (const k in st) { const m = st[k] && st[k][0]; if (m && m.uid && m.uid !== uid) online.set(m.uid, m); }
     pintar();
   }
-  function mandar(msg) { if (canal) canal.send({ type: 'broadcast', event: 'pvp', payload: Object.assign({ de: uid }, msg) }); }
+  function mandar(msg) { if (lobby) lobby.send({ type: 'broadcast', event: 'pvp', payload: Object.assign({ de: uid }, msg) }); }
   function ligar() {
     sb = Nuvem.cliente; uid = Nuvem.uid;
-    canal = sb.channel(CANAL, { config: { presence: { key: uid }, broadcast: { self: false } } });
-    canal.on('presence', { event: 'sync' }, lerOnline)
+    lobby = sb.channel(LOBBY, { config: { presence: { key: uid }, broadcast: { self: false } } });
+    lobby.on('presence', { event: 'sync' }, lerOnline)
       .on('broadcast', { event: 'pvp' }, ({ payload: m }) => chegou(m))
       .subscribe(st => { if (st === 'SUBSCRIBED') presenca(); });
   }
   function desligar() {
-    if (canal && sb) sb.removeChannel(canal);
-    canal = null; uid = null; online = new Map(); pendente = null; fecharConvite(); pintar();
+    if (D) sair('Conta desconectada', false);
+    if (lobby && sb) sb.removeChannel(lobby);
+    lobby = null; uid = null; online = new Map(); pendente = null; fecharConvite(); pintar();
   }
-  // a cada 3 s: liga/desliga conforme a conta e mantém a presença (nível, personagem, ocupado) em dia
   let ultimaPres = '';
   setInterval(() => {
     const logado = typeof Nuvem !== 'undefined' && Nuvem.logado;
-    if (logado && (!canal || uid !== Nuvem.uid)) { if (canal) desligar(); ligar(); }
-    else if (!logado && canal) desligar();
-    if (!canal) return pintarStatus();
+    if (logado && (!lobby || uid !== Nuvem.uid)) { if (lobby) desligar(); ligar(); }
+    else if (!logado && lobby) desligar();
+    if (!lobby) return pintarStatus();
     const k = [Game.mode === 'title', SLOT, S.level, ocupado(), Nuvem.apelido].join('|');
     if (k !== ultimaPres) { ultimaPres = k; presenca(); }
     if (pendente && Date.now() - pendente.t0 > ESPERA) { mandar({ tipo: 'cancelar', id: pendente.id, para: pendente.para }); toast(`${pendente.nome} não respondeu o convite`, 'warn'); pendente = null; pintar(); }
+    // o outro sumiu (fechou o jogo / caiu a internet): vitória por W.O.
+    // (o jogo fica parado com a aba escondida; quando ela voltar, o aviso "wo" já está lá e ela fica com a derrota)
+    if (D && D.fase === 'luta' && Date.now() - D.visto > SUMIU) { enviar({ t: 'wo' }); fim(true, `${D.rival.nome} saiu do duelo`); }
     pintarStatus();
-  }, 3000);
+  }, 1000);
 
   function convidar(alvo) {
-    if (!canal) return toast('Entre na sua conta (tela inicial) para usar o PVP', 'warn');
+    if (!lobby) return toast('Entre na sua conta (tela inicial) para usar o PVP', 'warn');
     if (Game.mode === 'title') return toast('Entre no jogo com um personagem para duelar', 'warn');
-    if (duelo) return toast('Você já está num duelo', 'warn');
+    if (D) return toast('Você já está num duelo', 'warn');
+    if (Game.arena) return toast('Saia da luta contra o chefe primeiro', 'warn');
     if (pendente) return toast(`Esperando ${pendente.nome} responder`, 'warn');
     let p = alvo && online.get(alvo);
     if (!p) {
@@ -142,16 +88,15 @@ const Pvp = (() => {
       if (!p) return toast(`Nenhum boneco chamado "${alvo}" está online agora`, 'warn');
     }
     if (p.ocupado) return toast(`${p.nome} está ocupado agora`, 'warn');
-    pendente = { id: novoId(), para: p.uid, nome: p.nome, t0: Date.now(), seed: (Math.random() * 4294967296) >>> 0, fA: meuStatus() };
-    mandar({ tipo: 'convite', id: pendente.id, para: p.uid, seed: pendente.seed, fA: pendente.fA });
+    pendente = { id: novoId(), para: p.uid, nome: p.nome, t0: Date.now() };
+    mandar({ tipo: 'convite', id: pendente.id, para: p.uid, info: eu() });
     toast(`Convite enviado para ${p.nome}`); presenca(); pintar();
   }
-
   function chegou(m) {
     if (!m || m.para !== uid) return;
     if (m.tipo === 'convite') {
-      if (ocupado() || Game.mode === 'title') return mandar({ tipo: 'resposta', id: m.id, para: m.de, aceito: false, motivo: 'ocupado' });
-      recebido = { id: m.id, de: m.de, seed: m.seed >>> 0, fA: limpar(m.fA), t0: Date.now() };
+      if (ocupado() || Game.mode === 'title' || Game.arena) return mandar({ tipo: 'resposta', id: m.id, para: m.de, aceito: false, motivo: 'ocupado' });
+      recebido = { id: m.id, de: m.de, info: limparInfo(m.info), t0: Date.now() };
       mostrarConvite(); presenca();
     } else if (m.tipo === 'cancelar') {
       if (recebido && recebido.id === m.id) { fecharConvite(); toast('O convite de duelo expirou', 'info'); presenca(); }
@@ -159,24 +104,22 @@ const Pvp = (() => {
       if (!pendente || pendente.id !== m.id) return;
       const p = pendente; pendente = null;
       if (!m.aceito) { toast(m.motivo === 'ocupado' ? `${p.nome} está ocupado agora` : `${p.nome} recusou o duelo`, 'warn'); presenca(); pintar(); return; }
-      abrirArena(p.seed, p.fA, limpar(m.fB), 0);
+      comecar(p.id, limparInfo(m.info), 0);
     }
   }
   function responder(aceito) {
     const r = recebido; if (!r) return;
     fecharConvite();
-    if (!aceito) { mandar({ tipo: 'resposta', id: r.id, para: r.de, aceito: false }); presenca(); return; }
-    if (Game.mode === 'title') { mandar({ tipo: 'resposta', id: r.id, para: r.de, aceito: false, motivo: 'ocupado' }); return; }
-    const fB = meuStatus();
-    mandar({ tipo: 'resposta', id: r.id, para: r.de, aceito: true, fB });
-    abrirArena(r.seed, r.fA, fB, 1);
+    if (!aceito || Game.mode === 'title' || Game.arena || Game.pvp) { mandar({ tipo: 'resposta', id: r.id, para: r.de, aceito: false, motivo: aceito ? 'ocupado' : '' }); presenca(); return; }
+    mandar({ tipo: 'resposta', id: r.id, para: r.de, aceito: true, info: eu() });
+    comecar(r.id, r.info, 1);
   }
 
-  // ---------- convite recebido (caixinha no topo da tela) ----------
+  // caixinha do convite recebido
   let cxConv = null, timerConv = 0;
   function mostrarConvite() {
     fecharConvite(true);
-    const f = recebido.fA;
+    const f = recebido.info;
     cxConv = document.createElement('div'); cxConv.id = 'pvp-convite';
     cxConv.innerHTML = `<div class="pc-t">⚔️ Desafio de duelo!</div>
       <div><b>${esc(f.nome)}</b> ${clsIco(f.cls)} ${esc(clsNome(f.cls))} Nv ${f.nivel}${f.apelido ? ` <small>(${esc(f.apelido)})</small>` : ''} quer duelar com você.</div>
@@ -198,129 +141,215 @@ const Pvp = (() => {
     if (!manter) recebido = null;
   }
 
-  // ---------- arena ----------
-  let raf = 0;
-  function abrirArena(seed, fA, fB, eu) {
-    fA = limpar(fA); fB = limpar(fB);
-    const sim = new Sim(seed, fA, fB);
-    duelo = { sim, eu, fA, fB, t0: performance.now(), acc: 0, last: performance.now(), fimMostrado: false, ps: [0, 1].map(i => ({ w: 10, facing: i ? -1 : 1, onGround: true, vx: 0, vy: 0, anim: 0, atkT: 0, atkRanged: false, atkDir: 'fwd', dashT: 0 })) };
-    presenca(); pintar();
-    let el = $('pvp-arena');
-    if (!el) {
-      el = document.createElement('div'); el.id = 'pvp-arena'; el.className = 'overlay';
-      el.innerHTML = `<div class="pa-box"><canvas width="${W * K}" height="${H * K}"></canvas><div class="pa-pe"><small>Sem poções · a partir de 30 s a fúria deixa os golpes mais fortes</small><button class="mbtn gold hidden" data-x>Fechar</button></div></div>`;
-      el.addEventListener('click', e => { if (e.target.closest('[data-x]')) fecharArena(); });
-      el.addEventListener('pointerdown', e => e.stopPropagation());
+  // ---------- o outro jogador na arena ("fantasma") ----------
+  class Rival {
+    constructor(info, x, y) {
+      Object.assign(this, { info, x, y, w: 10, h: 14, vx: 0, vy: 0, hp: 1, maxHp: 1, kind: 'pvp', colors: ['#ffffff', '#ffd27a'], dead: false, kbT: 0, flash: 0, noContact: true, isRival: true });
+      this.tx = x; this.ty = y; this.hits = []; this.tiros = [];
+      this.p = { w: 10, h: 14, facing: 1, onGround: true, vx: 0, vy: 0, anim: 0, atkT: 0, atkRanged: info.cls !== 'andarilho', atkDir: 'fwd', dashT: 0, state: 'normal' };
+      this.atkN = -1;
     }
-    el.querySelector('[data-x]').classList.add('hidden');
-    $('stage').appendChild(el);
-    if (UI.visible('p-pvp')) UI.togglePanel('p-pvp');
-    Sfx.play('ui');
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(quadro);
-  }
-  function fecharArena() {
-    cancelAnimationFrame(raf); raf = 0;
-    const el = $('pvp-arena'); if (el) el.remove();
-    duelo = null; presenca(); pintar();
-  }
-  const CONTAGEM = 3000; // ms antes de soltar a luta
-  function quadro(now) {
-    if (!duelo) return;
-    const D = duelo, sim = D.sim, dt = Math.min(1000, now - D.last); D.last = now;
-    const passou = now - D.t0;
-    if (passou > CONTAGEM && !sim.fim) {
-      D.acc += dt * TPS / 1000;
-      let n = 0; while (D.acc >= 1 && !sim.fim && n++ < 600) { sim.step(); D.acc -= 1; }
+    get cx() { return this.x + this.w / 2; }
+    get cy() { return this.y + this.h / 2; }
+    hurt(d) { if (D && D.fase === 'luta') { this.hits.push(Math.max(1, Math.round(d * furia()))); this.flash = 6; } }
+    update() {
+      this.x += (this.tx - this.x) * .35; this.y += (this.ty - this.y) * .35;
+      const p = this.p; p.anim++; if (p.atkT > 0) p.atkT--; if (this.flash > 0) this.flash--;
+      for (const s of this.tiros) { s.x += s.vx; s.y += s.vy; s.t++; }
+      this.tiros = this.tiros.filter(s => s.t < 90 && !World.isSolid(Math.floor(s.x / T), Math.floor(s.y / T)));
     }
-    for (const q of sim.nums) { q.y -= .5; q.v--; }
-    sim.nums = sim.nums.filter(q => q.v > 0);
-    desenhar(D, passou);
-    if (sim.fim && !D.fimMostrado) terminou(D);
-    raf = requestAnimationFrame(quadro);
-  }
-  function terminou(D) {
-    D.fimMostrado = true;
-    const ganhei = D.sim.fim.venc === D.eu, eu = D.sim.f[D.eu], ele = D.sim.f[1 - D.eu];
-    ultimos.unshift({ ganhei, contra: ele.nome, cls: ele.cls, nivel: ele.nivel, t: Date.now() }); ultimos = ultimos.slice(0, 8);
-    const el = $('pvp-arena'); if (el) el.querySelector('[data-x]').classList.remove('hidden');
-    toast(ganhei ? `Você venceu o duelo contra ${ele.nome}!` : `${ele.nome} venceu o duelo`, ganhei ? 'info' : 'warn');
-    Sfx.play(ganhei ? 'ui' : 'hit');
-  }
-  function desenhar(D, passou) {
-    const cv = document.querySelector('#pvp-arena canvas'); if (!cv) return;
-    const c = cv.getContext('2d'), sim = D.sim;
-    c.setTransform(K, 0, 0, K, 0, 0); c.imageSmoothingEnabled = false;
-    // fundo: salão escuro, colunas e chão de pedra
-    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120d18'); g.addColorStop(.7, '#1d1622'); g.addColorStop(1, '#0b080d');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.fillStyle = '#2a2030'; for (const x of [40, 430]) { c.fillRect(x, 40, 12, CHAO - 40); c.fillRect(x - 4, 36, 20, 6); }
-    c.fillStyle = '#3a2e22'; c.fillRect(0, CHAO, W, H - CHAO); c.fillStyle = '#5a4630'; c.fillRect(0, CHAO, W, 2);
-    c.fillStyle = '#2c2218'; for (let x = 0; x < W; x += 24) c.fillRect(x + ((x / 24) % 2) * 12, CHAO + 10, 1, 28);
-    // barras de vida e nomes
-    for (let i = 0; i < 2; i++) {
-      const f = sim.f[i], x = i ? W - 12 - 190 : 12, k = f.vida / f.hp;
-      c.fillStyle = '#000a'; c.fillRect(x, 12, 190, 30);
-      c.fillStyle = '#3a0d0d'; c.fillRect(x + 4, 28, 182, 9);
-      c.fillStyle = k > .3 ? '#d23b3b' : '#ff6a2a'; const w = Math.round(182 * k); c.fillRect(i ? x + 4 + 182 - w : x + 4, 28, w, 9);
-      c.font = 'bold 9px sans-serif'; c.textBaseline = 'top'; c.textAlign = i ? 'right' : 'left';
-      c.fillStyle = i === D.eu ? '#ffe08a' : '#e8dcc8';
-      c.fillText(`${f.nome}${i === D.eu ? ' (você)' : ''} · ${clsNome(f.cls)} Nv ${f.nivel}`, i ? x + 186 : x + 4, 15);
-      c.font = '7px sans-serif'; c.fillStyle = '#fff'; c.fillText(`${fmt(Math.ceil(f.vida))} / ${fmt(f.hp)}`, i ? x + 184 : x + 6, 29);
+    estado(m) {
+      this.tx = num(m.x, -50, 5000, this.tx); this.ty = num(m.y, -50, 5000, this.ty);
+      const p = this.p;
+      p.facing = m.f < 0 ? -1 : 1; p.vx = num(m.vx, -20, 20, 0); p.vy = num(m.vy, -20, 20, 0); p.onGround = !!m.og; p.dashT = m.dash ? 1 : 0;
+      p.atkDir = m.ad === 'up' || m.ad === 'down' ? m.ad : 'fwd'; p.atkRanged = !!m.ar;
+      if (m.an !== this.atkN) { if (this.atkN >= 0) p.atkT = 12; this.atkN = m.an; }
+      this.vx = p.vx; this.vy = p.vy;
+      this.maxHp = num(m.mx, 1, 1e12, 1); this.hp = num(m.hp, 0, this.maxHp, this.maxHp);
+      p.state = m.st === 'dead' ? 'dead' : 'normal';
     }
-    c.textAlign = 'center';
-    const seg = Math.floor(sim.t / TPS); c.font = 'bold 10px sans-serif'; c.fillStyle = sim.furia() > 1 ? '#ff8a4a' : '#bba890';
-    c.fillText(`${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}${sim.furia() > 1 ? ` · FÚRIA x${sim.furia().toFixed(2)}` : ''}`, W / 2, 16);
-    // bonecos
-    const zs = Hero.zoom;
-    for (let i = 0; i < 2; i++) {
-      const f = sim.f[i], p = D.ps[i];
-      p.facing = f.face; p.vx = f.vx; p.anim = f.anim; p.atkT = f.atkT; p.atkRanged = f.cls !== 'andarilho';
-      const vivo = !(sim.fim && sim.fim.venc !== i);
-      c.save();
-      if (!vivo) { c.globalAlpha = .45; }
-      else if (f.hitT > 6) c.filter = 'brightness(2.2)';
-      c.translate(f.x, CHAO); c.scale(HERO_ZOOM * 1.15, HERO_ZOOM * 1.15); c.translate(-f.x, -CHAO);
-      Hero.zoom = HERO_ZOOM;
-      try { Art.player(c, p, f.x - p.w / 2, CHAO - 28, { cls: f.cls }); } catch (e) { }
-      c.restore();
-    }
-    Hero.zoom = zs;
-    // flechas e magias
-    for (const s of sim.tiros) {
-      if (s.x === undefined) continue;
-      const dir = sim.f[s.de].face, y = CHAO - 20;
-      if (s.tipo === 'arqueiro') { c.strokeStyle = '#e8d8b0'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(s.x - dir * 9, y); c.lineTo(s.x, y); c.stroke(); c.fillStyle = '#fff'; c.fillRect(s.x - 1, y - 1, 2, 2); }
-      else {
-        const cor = s.tipo === 'sacerdote' ? '255,220,120' : '170,120,255', gr = c.createRadialGradient(s.x, y, 0, s.x, y, 7);
-        gr.addColorStop(0, `rgba(255,255,255,.95)`); gr.addColorStop(.4, `rgba(${cor},.8)`); gr.addColorStop(1, `rgba(${cor},0)`);
-        c.fillStyle = gr; c.fillRect(s.x - 7, y - 7, 14, 14);
+    draw(c, X, Y, f) {
+      const p = this.p, cx = this.x - X, cy = this.y - Y;
+      // flechas e magias do outro jogador (só visual: o dano vem pela rede)
+      for (const s of this.tiros) {
+        const x = s.x - cx, y = s.y - cy;
+        if (s.kind === 'orb') {
+          const cor = this.info.cls === 'sacerdote' ? '255,220,120' : '170,120,255', g = c.createRadialGradient(x, y, 0, x, y, 6);
+          g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.4, `rgba(${cor},.8)`); g.addColorStop(1, `rgba(${cor},0)`);
+          c.fillStyle = g; c.fillRect(x - 6, y - 6, 12, 12);
+        } else {
+          const a = Math.atan2(s.vy, s.vx); c.save(); c.translate(x, y); c.rotate(a);
+          c.fillStyle = '#e8d8b0'; c.fillRect(-8, -.5, 8, 1); c.fillStyle = '#fff'; c.fillRect(0, -1, 2, 2); c.restore();
+        }
       }
-    }
-    // números de dano
-    c.font = 'bold 9px sans-serif';
-    for (const q of sim.nums) { c.globalAlpha = Math.min(1, q.v / 20); c.fillStyle = '#000'; c.fillText(q.txt, q.x + .6, q.y + .6); c.fillStyle = q.cor; c.fillText(q.txt, q.x, q.y); }
-    c.globalAlpha = 1;
-    // contagem 3, 2, 1, LUTEM! e o fim
-    let big = '', cor = '#ffe08a';
-    if (passou < CONTAGEM) big = String(3 - Math.floor(passou / 1000));
-    else if (passou < CONTAGEM + 800) { big = 'LUTEM!'; cor = '#ff7a4a'; }
-    if (sim.fim) { const g2 = sim.fim.venc === D.eu; big = g2 ? 'VITÓRIA!' : 'DERROTA'; cor = g2 ? '#ffe08a' : '#ff6a5a'; }
-    if (big) {
-      c.font = `bold ${sim.fim ? 34 : 44}px sans-serif`; c.textBaseline = 'middle';
-      c.fillStyle = '#000c'; c.fillText(big, W / 2 + 2, 92 + 2); c.fillStyle = cor; c.fillText(big, W / 2, 92);
-      if (sim.fim && sim.fim.tempo) { c.font = '9px sans-serif'; c.fillStyle = '#e8dcc8'; c.fillText('Tempo esgotado: venceu quem tinha mais vida', W / 2, 118); }
+      if (p.state === 'dead') c.globalAlpha = .4;
+      c.save(); c.translate(X + this.w / 2, Y + this.h); c.scale(HERO_ZOOM, HERO_ZOOM); c.translate(-(X + this.w / 2), -(Y + this.h));
+      Hero.zoom = HERO_ZOOM;
+      if (this.flash > 3) c.filter = 'brightness(2.2)';
+      try { Art.player(c, p, X, Y, { cls: this.info.cls }); } catch (e) { }
+      c.restore(); Hero.zoom = 1; c.globalAlpha = 1;
+      Game.drawName(this.info.nome, X + this.w / 2, Y - 10 - HERO_LIFT);
     }
   }
+  const furia = () => (!D || D.t < FURIA_T) ? 1 : 1 + FURIA_MAIS * (1 + Math.floor((D.t - FURIA_T) / FURIA_PASSO));
+
+  // ---------- duelo ----------
+  function comecar(id, rival, lado) {
+    if (Game.pvp || Game.arena) return;
+    const p = Game.player;
+    D = {
+      id, rival, lado, fase: 'entrando', t: 0, t0: 0, visto: Date.now(), enviado: 0, atkN: 0, lastAtk: 0,
+      antes: { auto: S.auto, ammo: S.ammo, essence: S.essence, room: World.id, hunt: S.hunt, huntD: S.huntD, hp: p.hp },
+    };
+    Game.pvp = D;
+    if (UI.visible('p-pvp')) UI.togglePanel('p-pvp');
+    S.auto = false; Bot.manualT = 0; Input.virtual = null;
+    // canal só deste duelo (posição e golpes não vão para o lobby inteiro)
+    D.canal = sb.channel('pvp-duelo-' + id, { config: { broadcast: { self: false } } });
+    D.canal.on('broadcast', { event: 'm' }, ({ payload: m }) => recebeu(m)).subscribe();
+    presenca(); pintar();
+    Sfx.play('door');
+    Game.walk = null;
+    Game.transition(() => {
+      Game.enterRoom(SALA, { spawn: true });
+      // cada um nasce de um lado: quem convidou à esquerda (P), quem aceitou à direita (K)
+      const ents = World.ents, P = ents.find(e => e.ch === 'P'), K = ents.find(e => e.ch === 'K');
+      const L = { x: P.tx * T + 3, y: (P.ty + 1) * T - p.h }, R = { x: K.tx * T + 3, y: (K.ty + 1) * T - p.h };
+      const meu = lado ? R : L, dele = lado ? L : R;
+      p.reset(); p.x = meu.x; p.y = meu.y; p.facing = lado ? -1 : 1; p.hp = Stats.maxHp(); p.lastSafe = { x: p.x, y: p.y };
+      D.r = new Rival(rival, dele.x, dele.y); D.r.p.facing = lado ? 1 : -1;
+      Game.enemies.push(D.r);
+      Game.snapCam();
+      UI.area('Arena PVP');
+      UI.bossBar(true, `${rival.nome} · ${clsNome(rival.cls)} Nv ${rival.nivel}`); UI.bossHp(1);
+      D.fase = 'contagem'; D.t0 = performance.now(); D.visto = Date.now();
+      hud();
+    });
+  }
+  const congelado = () => !!D && D.fase === 'contagem' && !Game.fade.phase; // na troca de sala o jogo segue (o escurecer/clarear roda no update)
+  // chamado todo quadro pelo jogo durante o duelo
+  function tick() {
+    if (!D) return;
+    const p = Game.player;
+    if (D.fase === 'contagem') {
+      const s = 3 - Math.floor((performance.now() - D.t0) / 1000);
+      hudTexto(s > 0 ? String(s) : 'LUTEM!');
+      if (s <= 0) { D.fase = 'luta'; D.visto = Date.now(); setTimeout(() => { if (D && D.fase === 'luta') hudTexto(''); }, 800); }
+    }
+    if (D.fase === 'luta') D.t++;
+    if (!D.r) return; // ainda trocando de sala: nada de enviar posição da caçada
+    // flechas e cargas de magia não acabam no duelo; AUTO sempre desligado
+    if (S.ammo < 50) S.ammo = 50;
+    S.essence = ESS_MAX; // skills gastam Essência, que só vem de poção: no duelo fica cheia (a recarga das skills vale)
+    if (S.auto) S.auto = false;
+    if (D.r) { UI.bossHp(D.r.hp / D.r.maxHp); if (!Game.enemies.includes(D.r) && D.fase !== 'fim') Game.enemies.push(D.r); }
+    // golpe novo (para o outro ver a animação)
+    if (p.atkT > D.lastAtk) D.atkN++;
+    D.lastAtk = p.atkT;
+    if (++D.enviado >= ENVIO || (D.r && D.r.hits.length)) {
+      D.enviado = 0;
+      const hits = D.r ? D.r.hits.splice(0) : [];
+      enviar({ t: 'e', x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, vx: +p.vx.toFixed(2), vy: +p.vy.toFixed(2), f: p.facing, og: p.onGround ? 1 : 0, dash: p.dashT ? 1 : 0, ad: p.atkDir, ar: p.atkRanged ? 1 : 0, an: D.atkN, hp: Math.max(0, Math.round(p.hp)), mx: Stats.maxHp(), st: p.state, h: hits });
+    }
+  }
+  function enviar(m) { if (D && D.canal) D.canal.send({ type: 'broadcast', event: 'm', payload: m }); }
+  function atirou(kind, x, y, vx, vy) { if (D && D.fase === 'luta') enviar({ t: 'tiro', k: kind, x: Math.round(x), y: Math.round(y), vx: +vx.toFixed(2), vy: +vy.toFixed(2) }); }
+  function recebeu(m) {
+    if (!D || !m) return;
+    D.visto = Date.now();
+    if (m.t === 'e') {
+      if (D.r) D.r.estado(m);
+      if (Array.isArray(m.h) && D.fase === 'luta') for (const d of m.h.slice(0, 40)) levar(num(d, 0, 1e12, 0));
+    } else if (m.t === 'tiro' && D.r) {
+      D.r.tiros.push({ kind: m.k === 'orb' ? 'orb' : 'arrow', x: num(m.x, -50, 5000, 0), y: num(m.y, -50, 5000, 0), vx: num(m.vx, -12, 12, 0), vy: num(m.vy, -12, 12, 0), t: 0 });
+    } else if (m.t === 'fim') {
+      if (D.fase !== 'fim') fim(true, `Você derrotou ${D.rival.nome}!`);
+    } else if (m.t === 'wo') {
+      if (D.fase !== 'fim') fim(false, 'Você ficou fora do duelo (jogo minimizado ou sem internet)');
+    } else if (m.t === 'desisto') {
+      if (D.fase !== 'fim') fim(true, `${D.rival.nome} desistiu do duelo`);
+    }
+  }
+  // dano que o outro jogador me deu
+  function levar(dmg) {
+    const p = Game.player;
+    if (!dmg || p.state === 'dead' || D.fase !== 'luta') return;
+    const src = D.r ? D.r.cx : p.cx;
+    if (Math.random() < Stats.block()) { FX.num(p.cx, p.y - 10, 'BLOQUEIO', '#bfe8ff'); Sfx.play('hit'); return; }
+    if (typeof Skills !== 'undefined') dmg = Math.round(dmg * (1 - Skills.defense()));
+    p.hp = Math.max(0, p.hp - dmg);
+    FX.num(p.cx, p.y - 10, '-' + fmt(dmg), '#ff4a4a');
+    FX.burst(p.cx, p.cy, 8, ['#ffffff', '#ff6a5a', '#2a2540'], { speed: 2.4, life: 20 });
+    if (p.kbT <= 0) { p.kbT = 6; p.vx = (p.cx < src ? -1 : 1) * 1.6; }
+    Game.shake = Math.max(Game.shake, 3); Sfx.play('hurt'); UI.dirty = true;
+    if (p.hp <= 0) Game.die();
+  }
+  // a minha vida zerou (Game.die chama aqui no PVP)
+  function morri() {
+    if (!D || D.fase === 'fim') return;
+    const p = Game.player;
+    p.state = 'dead'; p.deadT = 1e9; p.vx = p.vy = 0; p.hp = 0;
+    enviar({ t: 'e', x: p.x, y: p.y, vx: 0, vy: 0, f: p.facing, og: 1, an: D.atkN, hp: 0, mx: Stats.maxHp(), st: 'dead', h: [] });
+    enviar({ t: 'fim' });
+    fim(false, `${D.rival.nome} venceu o duelo`);
+  }
+  function fim(ganhei, msg) {
+    if (!D || D.fase === 'fim') return;
+    D.fase = 'fim';
+    if (D.r) { D.r.hits = []; if (ganhei) D.r.p.state = 'dead'; }
+    ultimos.unshift({ ganhei, nome: D.rival.nome, cls: D.rival.cls, nivel: D.rival.nivel }); ultimos = ultimos.slice(0, 8);
+    hudTexto(ganhei ? 'VITÓRIA!' : 'DERROTA', ganhei ? '#ffe08a' : '#ff6a5a');
+    toast(msg, ganhei ? 'gold' : 'warn');
+    Sfx.play(ganhei ? 'relic' : 'hurt');
+    setTimeout(() => sair('', true), 3500);
+  }
+  function desistir() {
+    if (!D) return;
+    if (D.fase === 'luta' || D.fase === 'contagem') { enviar({ t: 'desisto' }); fim(false, 'Você desistiu do duelo'); }
+  }
+  // volta para a caçada de antes, com a vida cheia, AUTO e suprimentos como estavam
+  function sair(msg, voltar) {
+    if (!D) return;
+    const a = D.antes, canal = D.canal;
+    D = null; Game.pvp = null;
+    if (canal && sb) setTimeout(() => sb.removeChannel(canal), 500);
+    S.auto = a.auto; S.ammo = a.ammo; S.essence = a.essence;
+    UI.bossBar(false); hudFechar();
+    Game.enemies = Game.enemies.filter(e => !e.isRival);
+    const vai = () => {
+      const p = Game.player;
+      p.reset();
+      const id = ROOMS[a.room] && !ROOMS[a.room].arena ? a.room : (a.hunt || 'clareira');
+      if (HUNTS.includes(id)) { S.hunt = id; S.huntD = a.huntD || 0; }
+      Game.enterRoom(id, { spawn: true });
+      p.hp = Stats.maxHp();
+      if (msg) toast(msg, 'info');
+    };
+    if (voltar !== false) Game.transition(vai); else vai();
+    presenca(); pintar(); UI.dirty = true; UI.full = true;
+  }
+
+  // ---------- HUD do duelo (texto grande e botão Desistir) ----------
+  function hud() {
+    hudFechar();
+    const el = document.createElement('div'); el.id = 'pvp-hud';
+    el.innerHTML = `<div class="ph-big"></div><button class="tc-btn" data-d>Desistir</button>`;
+    el.querySelector('[data-d]').addEventListener('click', e => { e.stopPropagation(); desistir(); });
+    el.addEventListener('pointerdown', e => e.stopPropagation());
+    $('stage').appendChild(el);
+  }
+  function hudTexto(t, cor) { const b = document.querySelector('#pvp-hud .ph-big'); if (b) { b.textContent = t; b.style.color = cor || ''; } }
+  function hudFechar() { const el = $('pvp-hud'); if (el) el.remove(); }
 
   // ---------- painel ----------
   function pintarStatus() {
     const st = $('pvp-status'); if (!st) return;
     const logado = typeof Nuvem !== 'undefined' && Nuvem.logado;
     st.innerHTML = !logado ? 'Entre na sua conta (tela inicial) para usar o PVP.'
-      : !canal ? 'Conectando...'
+      : !lobby ? 'Conectando...'
       : Game.mode === 'title' ? 'Entre no jogo com um personagem para aparecer online.'
+      : D ? `Duelo contra <b>${esc(D.rival.nome)}</b> em andamento.`
       : pendente ? `Esperando <b>${esc(pendente.nome)}</b> responder... (${Math.max(0, Math.ceil((ESPERA - (Date.now() - pendente.t0)) / 1000))} s)`
-      : duelo ? 'Duelo em andamento.'
       : `Você está online como <b>${esc((Slots.get() || {}).name || '')}</b>.`;
   }
   function pintar() {
@@ -332,7 +361,7 @@ const Pvp = (() => {
         ${o.ocupado ? '<em>ocupado</em>' : `<button class="tc-btn gold" data-uid="${esc(o.uid)}">Convidar</button>`}</div>`).join('')
       : '<div class="pv-vazio">Ninguém online agora.</div>';
     const R = $('pvp-hist');
-    if (R) R.innerHTML = ultimos.length ? ultimos.map(u => `<div class="pv-row"><span>${u.ganhei ? '🏆 Vitória' : '💀 Derrota'} contra <b>${esc(u.nome || u.contra)}</b> <small>${esc(clsNome(u.cls))} Nv ${u.nivel}</small></span></div>`).join('') : '<div class="pv-vazio">Nenhum duelo nesta sessão.</div>';
+    if (R) R.innerHTML = ultimos.length ? ultimos.map(u => `<div class="pv-row"><span>${u.ganhei ? '🏆 Vitória' : '💀 Derrota'} contra <b>${esc(u.nome)}</b> <small>${esc(clsNome(u.cls))} Nv ${u.nivel}</small></span></div>`).join('') : '<div class="pv-vazio">Nenhum duelo nesta sessão.</div>';
   }
   function montar() {
     const box = $('p-pvp'); if (!box) return;
@@ -345,7 +374,5 @@ const Pvp = (() => {
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', montar); else montar();
 
-  // teste local (sem rede): Pvp._teste() abre uma arena contra uma cópia do próprio boneco
-  function _teste(seed) { const a = meuStatus(), b = Object.assign({}, a, { nome: 'Sombra', cls: 'mago', mult: ORB_MULT, alcance: 120 }); abrirArena(seed || 12345, a, b, 0); }
-  return { convidar, _teste, _Sim: Sim, get online() { return [...online.values()]; } };
+  return { convidar, tick, congelado, atirou, morri, desistir, get online() { return [...online.values()]; }, get duelo() { return D; } };
 })();

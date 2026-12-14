@@ -166,6 +166,7 @@ const Cls = {
     if (S.ammo < 15) this.autoAmmo();
     UI.dirty = true;
     Game.shots.push(new Shot(kind, p.cx, p.cy - 2, vx, vy, tgt));
+    if (Game.pvp) Pvp.atirou(kind, p.cx, p.cy - 2, vx, vy); // o outro jogador vê a flecha/magia
     Sfx.play(kind === 'orb' ? 'djump' : 'dash');
   },
 };

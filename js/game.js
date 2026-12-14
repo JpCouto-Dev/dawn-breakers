@@ -49,7 +49,9 @@ let S = defaultSave();
 function writeSave() {
   S.lastSeen = Date.now();
   if (!SLOT) return;
-  try { localStorage.setItem(saveKey(), JSON.stringify(S)); } catch (e) { }
+  // PVP: flechas e Essência ficam cheias só durante o duelo; o save guarda os valores de antes
+  const pv = typeof Game !== 'undefined' && Game.pvp && Game.pvp.antes;
+  try { localStorage.setItem(saveKey(), JSON.stringify(pv ? Object.assign({}, S, { ammo: pv.ammo, essence: pv.essence, auto: pv.auto }) : S)); } catch (e) { }
   if (typeof Nuvem !== 'undefined') Nuvem.salvou(SLOT); // com conta: sobe para a nuvem (no máximo a cada 20 s)
 }
 // saves antigos: pontos de Status (por nível) e melhorias da Forja viram
@@ -1009,7 +1011,7 @@ class Coin {
 
 // ---------------- Jogo ----------------
 const Game = {
-  mode: 'title', player: new Player(), enemies: [], projectiles: [], shots: [], pickups: [], props: [], spawners: [], boss: null, arena: null,
+  mode: 'title', player: new Player(), enemies: [], projectiles: [], shots: [], pickups: [], props: [], spawners: [], boss: null, arena: null, pvp: null,
   cam: { x: 0, y: 0 }, shake: 0, hitstop: 0, flash: 0, frame: 0,
   fade: { a: 0, phase: null, cb: null },
 
@@ -1244,6 +1246,7 @@ const Game = {
 
   // viagem rápida (painel Hunts)
   travel(id, manual = true, d = 0) {
+    if (this.pvp) return UI.toast('Termine o duelo PVP primeiro', 'warn');
     if (this.arena) return UI.toast('Termine ou abandone a luta contra o chefe primeiro', 'warn');
     if (S.level < huntLevel(id, d)) return UI.toast(`Requer nível ${huntLevel(id, d)}`, 'warn');
     if (this.fade.phase) return; // já está trocando de sala
@@ -1283,6 +1286,7 @@ const Game = {
     ensureWeek();
     const def = BOSSES[id], D = BOSS_DIFFS[diff], key = bossKey(id, diff);
     if (this.arena) return UI.toast('Você já está numa arena', 'warn');
+    if (this.pvp) return UI.toast('Termine o duelo PVP primeiro', 'warn');
     if (!bossUnlocked(id, diff)) return UI.toast(`Vença ${def.name} no ${BOSS_DIFFS[diff - 1].name} para liberar o ${D.name}`, 'warn');
     if (S.weekly.done[key]) return UI.toast(`${def.name} (${D.name}) já foi derrotado esta semana`, 'warn');
     if (this.player.state !== 'normal' && this.player.state !== 'rest') return;
@@ -1389,6 +1393,7 @@ const Game = {
   dmgScale() { return (HP_BASE + HP_LEVEL * Math.max(0, this.areaLevel() - 1)) / HP_BASE; },
 
   hurtPlayer(srcX, dmg = 1) {
+    if (this.pvp) return; // PVP: só o outro jogador tira vida (e só depois do "LUTEM!")
     const p = this.player;
     if (p.inv > 0 || p.state !== 'normal' && p.state !== 'rest') return;
     // escudo: chance de bloquear o golpe inteiro
@@ -1415,6 +1420,8 @@ const Game = {
   hazard() {
     const p = this.player;
     if (p.state !== 'normal') return;
+    if (this.pvp) { if (p.lastSafe) { p.x = p.lastSafe.x; p.y = p.lastSafe.y; } p.vx = p.vy = 0; return; } // PVP: sem dano de queda
+
     const hz = Math.round(HP_UNIT * this.dmgScale());
     p.hp = Math.max(0, p.hp - hz); this.shake = 6; this.flash = 1; Sfx.play('hurt'); FX.num(p.cx, p.y - 10, '-' + fmt(hz), '#ff4a4a');
     if (this.arena && !this.arena.over) this.arena.hurt = (this.arena.hurt || 0) + hz;
@@ -1426,6 +1433,7 @@ const Game = {
   },
 
   die() {
+    if (this.pvp) return Pvp.morri(); // PVP: a vida do duelo zerou (sem eco, sem perder fragmentos)
     const p = this.player;
     p.state = 'dead'; p.deadT = 110; p.vx = p.vy = 0; p.hp = 0;
     S.stats.deaths++; Session.deaths++;
@@ -1446,6 +1454,7 @@ const Game = {
   },
 
   respawn() {
+    if (this.pvp) return;
     if (this.arena) return this.leaveArena('Você caiu! Pode tentar de novo no painel Bosses.');
     // renasce no começo do mesmo mapa e na mesma dificuldade em que morreu (pedido do usuário).
     // Painel Automação: "Voltar à hunt ao morrer" desligado, ou sem Poção de Vida → renasce na Clareira Musgosa
@@ -1497,6 +1506,7 @@ const Game = {
 
   update() {
     this.frame++;
+    if (this.pvp) Pvp.tick(); // PVP: manda a posição e os golpes, recebe os do outro jogador
     S.stats.time += 1 / 60; Session.time += 1 / 60;
     if (this.frame % 600 === 0) writeSave();
     if (this.frame % 60 === 0) { ensureWeek(); Quests.ensure(); if (Cls.ranged() && S.autoAmmo && S.ammo < 40) Cls.autoAmmo(); if (S.autoBuy || S.attrAuto) autoSpend(); }
@@ -1959,6 +1969,7 @@ function step() {
   if (Input.realHit('quests')) UI.togglePanel('p-tarefas');
   if (Input.realHit('gear')) Inv.open('equip');
   if (Input.realHit('auto')) UI.toggleAuto();
+  if (Game.pvp && Pvp.congelado()) { Pvp.tick(); return; } // contagem 3, 2, 1 do duelo: ninguém se mexe
   Game.update();
 }
 
@@ -1966,7 +1977,7 @@ function step() {
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); if (Game.mode !== 'title') writeSave(); }
-  else if (hiddenAt && Game.mode === 'play') { Game.applyOffline((Date.now() - hiddenAt) / 1000); hiddenAt = 0; }
+  else if (hiddenAt && Game.mode === 'play' && !Game.pvp) { Game.applyOffline((Date.now() - hiddenAt) / 1000); hiddenAt = 0; }
 });
 addEventListener('beforeunload', () => { if (Game.mode !== 'title') writeSave(); });
 

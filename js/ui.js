@@ -60,6 +60,7 @@ const ESS_MAX = 99;
 const POT_CD = 120;
 const potionCD = id => Math.max(0, ((Game.potReady && Game.potReady[id]) || 0) - Game.frame);
 function usePotion(id, auto) {
+  if (Game.pvp) { if (!auto) UI.toast('Sem poções no PVP', 'warn'); return false; }
   const n = (S.potions && S.potions[id]) || 0, p = Game.player;
   if (n <= 0 || Game.mode !== 'play' || p.state === 'dead' || potionCD(id) > 0) return false;
   if (id === 'vida') {
@@ -439,6 +440,7 @@ const UI = {
   visible(id) { return !$(id).classList.contains('hidden'); },
 
   toggleAuto() {
+    if (Game.pvp) return this.toast('No PVP o AUTO fica desligado: quem joga é você', 'warn');
     S.auto = !S.auto;
     Bot.manualT = 0;
     Input.virtual = null;
