@@ -26,7 +26,7 @@ const Slots = {
       this.save();
     }
   },
-  save() { Store.set(SLOTS_KEY, JSON.stringify(this.list)); },
+  save(quiet) { Store.set(SLOTS_KEY, JSON.stringify(this.list)); if (!quiet && typeof Nuvem !== 'undefined') Nuvem.slotsMudaram(); },
   get(id = SLOT) { return this.list.find(x => x.id === id) || null; },
   key(id) { return LEGACY_KEY[id] || 'musgo_save_v3_' + id; },
   clean(name) { return String(name || '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX); },
@@ -40,7 +40,8 @@ const Slots = {
   rename(id, name) { const sl = this.get(id), n = this.clean(name); if (sl && n) { sl.name = n; this.save(); } },
   remove(id) {
     const i = this.list.findIndex(x => x.id === id); if (i < 0) return;
-    Store.del(this.key(id)); this.list.splice(i, 1); this.save();
+    Store.del(this.key(id)); this.list.splice(i, 1); this.save(true);
+    if (typeof Nuvem !== 'undefined') Nuvem.apagou(id);
     if (SLOT === id) setSlot(this.list[0] ? this.list[0].id : null);
   },
 };

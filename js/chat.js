@@ -2,8 +2,8 @@
 // Fica dentro da tela do jogo, no canto de baixo à esquerda. Minimizado, sobra só o balãozinho.
 // Enter com o campo vazio minimiza/maximiza (mesmo se o jogador clicou fora e o campo perdeu o foco);
 // Enter com texto envia. Clicar no balãozinho também minimiza/maximiza. Esc minimiza.
-// Enquanto o campo está com o cursor, as teclas vão para o texto, não para o personagem. Por enquanto não há servidor: as mensagens ficam só neste computador
-// (localStorage 'musgo_chat', últimas 60 por canal). Quando existir o servidor, é aqui que ele entra (Chat.send).
+// Enquanto o campo está com o cursor, as teclas vão para o texto, não para o personagem. Global, Trade, Help e Anúncios são online (Supabase, js/nuvem.js) para quem entrou na conta;
+// Local, Privado e Guilda ainda ficam só neste computador (localStorage 'musgo_chat', últimas 60 por canal).
 const Chat = (() => {
   const KEY = 'musgo_chat', MAX = 60;
   const CH = [
@@ -74,7 +74,7 @@ const Chat = (() => {
     list.scrollTop = list.scrollHeight;
   }
 
-  // mensagem chegando num canal (hoje só as do próprio jogador; depois, as do servidor)
+  // mensagem chegando num canal (as do próprio jogador nos canais locais, ou as do servidor: js/nuvem.js)
   function add(ch, who, txt, sys) {
     (log[ch] = log[ch] || []).push({ t: Date.now(), who, txt, sys: !!sys });
     if (log[ch].length > MAX) log[ch].splice(0, log[ch].length - MAX);
@@ -86,8 +86,20 @@ const Chat = (() => {
 
   function send() {
     const txt = inp.value.trim(); if (!txt) return;
+    // Global, Trade, Help e Anúncios vão para o servidor; a mensagem volta pelo tempo real (Nuvem) e aparece para todos
+    if (typeof Nuvem !== 'undefined' && Nuvem.chatOnline(cur)) {
+      const ch = cur;
+      Nuvem.enviar(ch, txt).catch(e => add(ch, '', e.message, true));
+      inp.value = '';
+      return;
+    }
     inp.value = '';
     add(cur, me(), txt);
+  }
+  // histórico de um canal online (troca o que estava guardado neste PC)
+  function carregar(ch, msgs) {
+    log[ch] = msgs.slice(-MAX); save();
+    if (el && ch === cur) render();
   }
 
   function show() {
@@ -119,5 +131,5 @@ const Chat = (() => {
     if (el) el.style.visibility = playing ? '' : 'hidden';
   }, 400);
 
-  return { show, hide, add, get open() { return open; } };
+  return { show, hide, add, carregar, get open() { return open; } };
 })();

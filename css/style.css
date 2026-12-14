@@ -1106,3 +1106,26 @@ body.has-upd #toasts { top: calc(var(--gy, 0px) + 98px) !important; }
 .inv-tab { font-size: 12px; padding: 5px 7px; }
 .inv-search { flex: 1 1 0; min-width: 0; }
 .inv-sort { width: 150px; flex: none; }
+
+/* ---------- conta na nuvem (título) e ranking: js/nuvem.js ---------- */
+#t-conta { margin: 6px auto 10px; max-width: 560px; font-size: 12px; color: var(--muted); }
+#t-conta .tc-linha, .rk-box .tc-linha { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+#t-conta b { color: var(--gold-hi); }
+.tc-dot { width: 8px; height: 8px; border-radius: 50%; background: #6a5a48; display: inline-block; }
+.tc-dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.tc-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #5a4220; background: linear-gradient(#2a2116, #17120c); color: var(--txt); font-size: 12px; font-weight: 600; }
+.tc-btn:hover, .tc-btn.gold { border-color: var(--gold); color: var(--gold-hi); }
+.tc-btn:disabled { opacity: .5; }
+.tc-form { display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 10px; border: 1px solid #3a2e20; border-radius: 10px; background: #0b0906cc; }
+.tc-form input { width: 280px; padding: 7px 10px; border-radius: 7px; border: 1px solid #5a4220; background: #17120c; color: var(--gold-hi); font: inherit; font-size: 13px; outline: none; }
+.tc-form input:focus { border-color: var(--gold); }
+.tc-h { color: var(--gold); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.tc-msg { min-height: 16px; color: #e8b36a; max-width: 320px; }
+#ranking { z-index: 80; }
+.rk-box { padding: 18px 22px; border-radius: 14px; border: 2px solid var(--gold-dk); background: #0e0b08f2; box-shadow: 0 10px 50px #000; text-align: center; min-width: 420px; max-width: 92vw; }
+.rk-list { margin: 10px 0; max-height: 52vh; overflow: auto; color: var(--muted); font-size: 12px; }
+.rk-list table { border-collapse: collapse; width: 100%; }
+.rk-list th, .rk-list td { padding: 4px 8px; text-align: left; border-bottom: 1px solid #2a2116; }
+.rk-list th { color: var(--gold); position: sticky; top: 0; background: #0e0b08; }
+.rk-list td { color: var(--txt); }
+.rk-list tr.eu td { color: var(--gold-hi); background: #2a211655; }

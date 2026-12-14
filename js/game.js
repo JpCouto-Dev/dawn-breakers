@@ -50,6 +50,7 @@ function writeSave() {
   S.lastSeen = Date.now();
   if (!SLOT) return;
   try { localStorage.setItem(saveKey(), JSON.stringify(S)); } catch (e) { }
+  if (typeof Nuvem !== 'undefined') Nuvem.salvou(SLOT); // com conta: sobe para a nuvem (no máximo a cada 20 s)
 }
 // saves antigos: pontos de Status (por nível) e melhorias da Forja viram
 // pontos de Status com o mesmo efeito; o que não tem equivalente vira fragmentos
