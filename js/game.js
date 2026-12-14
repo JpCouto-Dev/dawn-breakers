@@ -1775,7 +1775,7 @@ const Game = {
     for (const c of this.pickups) c.draw(ctx, Math.round(c.x - cx), Math.round(c.y - cy), f);
     for (const e of this.enemies) { if (e.rare) Art.rareAura(ctx, e, e.x - cx, e.y - cy, f); e.draw(ctx, e.x - cx, e.y - cy, f); }
     // vida dos monstros (os chefes já têm a barra grande lá em cima)
-    for (const e of this.enemies) if (!e.dead && !e.isBoss && e.maxHp > 0) this.drawHpBar(e.x - cx + e.w / 2, e.y - cy - 5, e.hp / e.maxHp, 14);
+    for (const e of this.enemies) if (!e.dead && !e.isBoss && !e.noBar && e.maxHp > 0) this.drawHpBar(e.x - cx + e.w / 2, e.y - cy - 5, e.hp / e.maxHp, 14);
     for (const pr of this.projectiles) if (!pr.under) pr.draw(ctx, Math.round(pr.x - cx), Math.round(pr.y - cy), f);
 
     const pX = p.x - cx, pY = p.y - cy;
@@ -1849,7 +1849,8 @@ const Game = {
     ctx.globalCompositeOperation = 'lighter';
     if (typeof Impact !== 'undefined') Impact.draw(ctx, cx, cy, f); // impactos, ondas e brilhos (Etapa 4)
     if (typeof Powers !== 'undefined') Powers.draw(ctx, cx, cy); // explosão das magias
-    if (typeof SkillFX !== 'undefined') SkillFX.draw(ctx, cx, cy); // efeito das skills Q (Corte, Explosão Arcana, Bênção)
+    if (typeof SkillFX !== 'undefined') SkillFX.draw(ctx, cx, cy);
+    if (this.pvp) Pvp.desenharSkills(ctx, cx, cy); // PVP: skills do adversário
     if (typeof Souls !== 'undefined') Souls.draw(ctx, cx, cy); // brilho dos fragmentos pegos
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';

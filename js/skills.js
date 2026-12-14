@@ -823,6 +823,7 @@ const Skills = {
     if (S.essence < d.cost) { if (manual) UI.toast(`${d.name}: precisa de ${d.cost} de Essência`, 'warn'); return false; }
     S.essence -= d.cost; this.cd2T = this.cdOf('e') * 60; UI.dirty = true;
     this['cast_' + d.id](p);
+    if (Game.pvp) Pvp.skill('e'); // PVP: o adversário vê a mesma skill
     Bar.flash('e');
     return true;
   },
@@ -1082,6 +1083,7 @@ const Skills = {
     if (S.essence < d.cost) { if (manual) UI.toast(`${d.name}: precisa de ${d.cost} de Essência`, 'warn'); return false; }
     S.essence -= d.cost; this.cdT = this.cdOf('q') * 60; UI.dirty = true;
     this['cast_' + d.id](p);
+    if (Game.pvp) Pvp.skill('q'); // PVP: o adversário vê a mesma skill
     Bar.flash();
     return true;
   },

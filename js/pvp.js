@@ -24,11 +24,11 @@ const Pvp = (() => {
 
   function eu() {
     const sl = Slots.get() || {};
-    return { uid, apelido: (typeof Nuvem !== 'undefined' && Nuvem.apelido) || '', nome: sl.name || clsNome(CLS), cls: CLS, nivel: S.level };
+    return { uid, apelido: (typeof Nuvem !== 'undefined' && Nuvem.apelido) || '', nome: sl.name || clsNome(CLS), cls: CLS, nivel: S.level, outfit: (typeof Outfits !== 'undefined' && Outfits.of()) || '' };
   }
   function limparInfo(f) {
     f = f || {};
-    return { uid: String(f.uid || ''), apelido: String(f.apelido || '').slice(0, 14), nome: String(f.nome || '?').slice(0, 14), cls: CLASSES[f.cls] ? f.cls : 'andarilho', nivel: num(f.nivel, 1, 1e6, 1) | 0 };
+    return { uid: String(f.uid || ''), apelido: String(f.apelido || '').slice(0, 14), nome: String(f.nome || '?').slice(0, 14), cls: CLASSES[f.cls] ? f.cls : 'andarilho', nivel: num(f.nivel, 1, 1e6, 1) | 0, outfit: typeof f.outfit === 'string' ? f.outfit.slice(0, 30) : '' };
   }
 
   // ---------- lobby: presença e convites ----------
@@ -141,56 +141,130 @@ const Pvp = (() => {
     if (!manter) recebido = null;
   }
 
-  // ---------- o outro jogador na arena ("fantasma") ----------
+  // ---------- o outro jogador na arena ----------
+  // O adversário é desenhado e animado pelo MESMO código do jogo (boneco, outfit, anel, transformação, flechas, magias
+  // e skills): durante o desenho/atualização dele o jogo é "trocado" por um instante (comRival) para achar que o herói é ele.
+  // O dano nunca é calculado aqui: quem acerta é o dono do golpe, e o dano chega pela rede.
   class Rival {
     constructor(info, x, y) {
-      Object.assign(this, { info, x, y, w: 10, h: 14, vx: 0, vy: 0, hp: 1, maxHp: 1, kind: 'pvp', colors: ['#ffffff', '#ffd27a'], dead: false, kbT: 0, flash: 0, noContact: true, isRival: true });
-      this.tx = x; this.ty = y; this.hits = []; this.tiros = [];
-      this.p = { w: 10, h: 14, facing: 1, onGround: true, vx: 0, vy: 0, anim: 0, atkT: 0, atkRanged: info.cls !== 'andarilho', atkDir: 'fwd', dashT: 0, state: 'normal' };
-      this.atkN = -1;
+      Object.assign(this, { info, x, y, w: 10, h: 14, vx: 0, vy: 0, hp: 1, maxHp: 1, kind: 'pvp', colors: ['#ffffff', '#ffd27a'], dead: false, kbT: 0, flash: 0, noContact: true, noBar: true, isRival: true });
+      this.tx = x; this.ty = y; this.hits = [];
+      // "herói" do adversário: os mesmos campos do Player que o desenho usa
+      this.p = { x, y, w: 10, h: 14, vx: 0, vy: 0, facing: 1, onGround: true, anim: 0, atkT: 0, atkRanged: info.cls !== 'andarilho', atkDir: 'fwd', dashT: 0, state: 'normal', hp: 1, inv: 0, deadT: 999, up: false, down: false,
+        get cx() { return this.x + this.w / 2; }, get cy() { return this.y + this.h / 2; } };
+      this.atkN = -1; this.djN = -1; this.ring = null; this.tf = -1; this.tt = 0;
     }
     get cx() { return this.x + this.w / 2; }
     get cy() { return this.y + this.h / 2; }
     hurt(d) { if (D && D.fase === 'luta') { this.hits.push(Math.max(1, Math.round(d * furia()))); this.flash = 6; } }
     update() {
       this.x += (this.tx - this.x) * .35; this.y += (this.ty - this.y) * .35;
-      const p = this.p; p.anim++; if (p.atkT > 0) p.atkT--; if (this.flash > 0) this.flash--;
-      for (const s of this.tiros) { s.x += s.vx; s.y += s.vy; s.t++; }
-      this.tiros = this.tiros.filter(s => s.t < 90 && !World.isSolid(Math.floor(s.x / T), Math.floor(s.y / T)));
+      const p = this.p; p.x = this.x; p.y = this.y; p.anim++; if (p.atkT > 0) p.atkT--; if (p.inv > 0) p.inv--; if (this.flash > 0) this.flash--;
+      if (this.tf >= 0) this.tt++;
     }
     estado(m) {
       this.tx = num(m.x, -50, 5000, this.tx); this.ty = num(m.y, -50, 5000, this.ty);
       const p = this.p;
       p.facing = m.f < 0 ? -1 : 1; p.vx = num(m.vx, -20, 20, 0); p.vy = num(m.vy, -20, 20, 0); p.onGround = !!m.og; p.dashT = m.dash ? 1 : 0;
-      p.atkDir = m.ad === 'up' || m.ad === 'down' ? m.ad : 'fwd'; p.atkRanged = !!m.ar;
+      p.atkDir = m.ad === 'up' || m.ad === 'down' ? m.ad : 'fwd'; p.atkRanged = !!m.ar; p.up = !!m.u; p.down = !!m.d;
       if (m.an !== this.atkN) { if (this.atkN >= 0) p.atkT = 12; this.atkN = m.an; }
+      if (m.dj !== this.djN) { if (this.djN >= 0) p._djF = Game.frame; this.djN = m.dj; } // pulo duplo
+      if (m.iv && !(p.inv > 0)) p.inv = 30; // piscando depois de levar golpe
       this.vx = p.vx; this.vy = p.vy;
-      this.maxHp = num(m.mx, 1, 1e12, 1); this.hp = num(m.hp, 0, this.maxHp, this.maxHp);
+      this.maxHp = num(m.mx, 1, 1e12, 1); this.hp = p.hp = num(m.hp, 0, this.maxHp, this.maxHp);
       p.state = m.st === 'dead' ? 'dead' : 'normal';
+      const rg = typeof m.rg === 'string' && m.rg.match(/^([a-z]+)(\d)$/);
+      this.ring = rg && RING_ELEMENTS[rg[1]] ? { id: 'pvp', el: rg[1], r: Math.min(3, +rg[2]) } : null;
+      const tf = num(m.tf, -1, 9, -1) | 0;
+      if (tf !== this.tf || Math.abs(num(m.tt, 0, 1e6, 0) - this.tt) > 30) this.tt = num(m.tt, 0, 1e6, 0);
+      this.tf = TRANSFORMS[tf] ? tf : -1;
     }
     draw(c, X, Y, f) {
-      const p = this.p, cx = this.x - X, cy = this.y - Y;
-      // flechas e magias do outro jogador (só visual: o dano vem pela rede)
-      for (const s of this.tiros) {
-        const x = s.x - cx, y = s.y - cy;
-        if (s.kind === 'orb') {
-          const cor = this.info.cls === 'sacerdote' ? '255,220,120' : '170,120,255', g = c.createRadialGradient(x, y, 0, x, y, 6);
-          g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.4, `rgba(${cor},.8)`); g.addColorStop(1, `rgba(${cor},0)`);
-          c.fillStyle = g; c.fillRect(x - 6, y - 6, 12, 12);
-        } else {
-          const a = Math.atan2(s.vy, s.vx); c.save(); c.translate(x, y); c.rotate(a);
-          c.fillStyle = '#e8d8b0'; c.fillRect(-8, -.5, 8, 1); c.fillStyle = '#fff'; c.fillRect(0, -1, 2, 2); c.restore();
-        }
+      const p = this.p, cam = { x: this.x - X, y: this.y - Y };
+      comRival(() => {
+        // flechas e magias do adversário (as mesmas do jogo)
+        for (const sh of Game.shots) sh.draw(c, sh.x - cam.x, sh.y - cam.y, f);
+        const pX = X, pY = Y, tfOn = this.tf >= 0 && p.state !== 'dead';
+        if (p.state === 'dead') c.globalAlpha = .4;
+        const blink = p.inv > 0 && Math.floor(p.inv / 4) % 2 === 0;
+        c.save(); c.translate(pX + p.w / 2, pY + p.h); c.scale(HERO_ZOOM, HERO_ZOOM); c.translate(-(pX + p.w / 2), -(pY + p.h)); Hero.zoom = HERO_ZOOM;
+        if (tfOn) Art.aura(c, p, pX, pY, f);
+        if (!blink) Art.player(c, p, pX, pY);
+        const SH = typeof AuraSheet !== 'undefined' && AuraSheet.ready;
+        if (SH && tfOn) AuraSheet.draw(c, p, pX, pY, this.tf, this.tt, f, .16, 'lighter');
+        if (!SH && tfOn && this.tf === 0) Art.goldAura(c, p, pX, pY, f, true);
+        if (!SH && tfOn && this.tf === 1) Art.blueAura(c, p, pX, pY, f, true);
+        if (!SH && tfOn && this.tf === 3) Art.kaiokenAura(c, p, pX, pY, f, true);
+        c.restore(); Hero.zoom = 1; c.globalAlpha = 1;
+      });
+      if (p.state !== 'dead') {
+        Game.drawName(this.info.nome, X + this.w / 2, Y - 10 - HERO_LIFT);
+        Game.drawHpBar(X + this.w / 2, Y - 8 - HERO_LIFT, this.hp / this.maxHp);
       }
-      if (p.state === 'dead') c.globalAlpha = .4;
-      c.save(); c.translate(X + this.w / 2, Y + this.h); c.scale(HERO_ZOOM, HERO_ZOOM); c.translate(-(X + this.w / 2), -(Y + this.h));
-      Hero.zoom = HERO_ZOOM;
-      if (this.flash > 3) c.filter = 'brightness(2.2)';
-      try { Art.player(c, p, X, Y, { cls: this.info.cls }); } catch (e) { }
-      c.restore(); Hero.zoom = 1; c.globalAlpha = 1;
-      Game.drawName(this.info.nome, X + this.w / 2, Y - 10 - HERO_LIFT);
     }
   }
+
+  // ---------- jogo "trocado" para o adversário ----------
+  let RS = null;
+  const rsNovo = () => ({ portals: [], waves: [], arrows: [], holies: [], rain: [], list: [], shots: [], defT: 0, buffT: 0 });
+  function comRival(fn) {
+    if (!D || !D.r || !RS) return;
+    const r = D.r, real = Game.player, cls0 = CLS;
+    const sv = { portals: Skills.portals, waves: Skills.waves, arrows: Skills.arrows, holies: Skills.holies, rain: Skills.rain, defT: Skills.defT, buffT: Skills.buffT };
+    const list = SkillFX.list, shots = Game.shots, enemies = Game.enemies, tfLv = S.transformLv, tfT = S.transformT;
+    const hit = Game.hitEnemy, ring = Rings.equipped, mx = Stats.maxHp, held = Input.held, outf = Outfits.of;
+    Object.assign(Skills, { portals: RS.portals, waves: RS.waves, arrows: RS.arrows, holies: RS.holies, rain: RS.rain, defT: RS.defT, buffT: RS.buffT });
+    SkillFX.list = RS.list; Game.shots = RS.shots;
+    Game.enemies = real.state === 'dead' ? [] : [real]; // o único alvo das coisas dele é o meu boneco
+    Game.player = r.p; CLS = r.info.cls;
+    S.transformLv = Math.max(0, r.tf); S.transformT = r.tf >= 0 ? Math.max(1, TRANSFORMS[r.tf].time - r.tt) : 0;
+    Game.hitEnemy = () => { };
+    Rings.equipped = () => r.ring;
+    Stats.maxHp = () => r.maxHp;
+    Input.held = k => k === 'up' ? r.p.up : k === 'down' ? r.p.down : false;
+    Outfits.of = () => r.info.outfit || '';
+    try { fn(r.p, real); } catch (e) { console.warn('PVP: adversário', e); }
+    finally {
+      Object.assign(RS, { portals: Skills.portals, waves: Skills.waves, arrows: Skills.arrows, holies: Skills.holies, rain: Skills.rain, defT: Skills.defT, buffT: Skills.buffT, list: SkillFX.list, shots: Game.shots });
+      Object.assign(Skills, sv);
+      SkillFX.list = list; Game.shots = shots; Game.enemies = enemies; Game.player = real; CLS = cls0;
+      S.transformLv = tfLv; S.transformT = tfT;
+      Game.hitEnemy = hit; Rings.equipped = ring; Stats.maxHp = mx; Input.held = held; Outfits.of = outf;
+    }
+  }
+  function rivalSkill(m) {
+    const cls = D.rival.cls, d = m.k === 'e' ? SKILLS2[cls] : SKILLS[cls];
+    if (!d || typeof Skills['cast_' + d.id] !== 'function') return;
+    if (D.r) { D.r.x = D.r.tx = num(m.x, -50, 5000, D.r.x); D.r.y = D.r.ty = num(m.y, -50, 5000, D.r.y); D.r.p.x = D.r.x; D.r.p.y = D.r.y; D.r.p.facing = m.f < 0 ? -1 : 1; }
+    comRival(fp => Skills['cast_' + d.id](fp));
+  }
+  function rivalTiro(m) {
+    comRival((fp, real) => {
+      const s = new Shot(m.k === 'orb' ? 'orb' : 'arrow', num(m.x, -50, 5000, 0), num(m.y, -50, 5000, 0), num(m.vx, -12, 12, 0), num(m.vy, -12, 12, 0), m.a && real.state !== 'dead' ? real : null);
+      Game.shots.push(s);
+      Sfx.play(s.kind === 'orb' ? 'djump' : 'dash');
+    });
+  }
+  function rivalTick() {
+    if (!RS || !D || !D.r) return;
+    comRival(fp => {
+      for (const sh of Game.shots) sh.update();
+      Game.shots = Game.shots.filter(s => !s.dead);
+      SkillFX.update(); Skills.updatePortals(); Skills.updateWaves(); Skills.updateArrows(); Skills.updateHolies();
+      if (Skills.defT > 0) { Skills.defT--; if (Skills.defT % 12 === 0) FX.burst(fp.cx, fp.cy, 2, ['#bfe8ff', '#ffffff'], { speed: .8, life: 14, spread: Math.PI * 2, grav: 0, glow: true }); }
+      if (Skills.buffT > 0) { Skills.buffT--; if (Skills.buffT % 12 === 0) FX.burst(fp.cx, fp.cy, 2, ['#ffd870', '#fff4c8'], { speed: .8, life: 14, spread: Math.PI * 2, grav: -.03, glow: true }); }
+      for (let i = Skills.rain.length - 1; i >= 0; i--) if (--Skills.rain[i].t <= 0) { Skills.drop(Skills.rain[i]); Skills.rain.splice(i, 1); }
+      // partículas da transformação subindo do corpo (como no Transform.tick)
+      if (D.r.tf >= 0 && Game.frame % (D.r.tf ? 2 : 3) === 0) { const tf = TRANSFORMS[D.r.tf], c = tf.colors || ['#ffd86a']; FX.parts.push({ x: fp.x + Math.random() * fp.w, y: fp.y + fp.h - Math.random() * 6, vx: (Math.random() - .5) * .3, vy: -.9 - Math.random() * .8, life: 24, max: 24, size: 1, color: c[Math.floor(Math.random() * c.length)], grav: 0, drag: 1, glow: true }); }
+    });
+  }
+  function desenharSkills(ctx, cx, cy) { if (RS && D && D.r) comRival(() => SkillFX.draw(ctx, cx, cy)); }
+  function skill(k) {
+    if (!D || D.fase !== 'luta') return;
+    const p = Game.player;
+    enviar({ t: 'sk', k, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, f: p.facing });
+  }
+
   const furia = () => (!D || D.t < FURIA_T) ? 1 : 1 + FURIA_MAIS * (1 + Math.floor((D.t - FURIA_T) / FURIA_PASSO));
 
   // ---------- duelo ----------
@@ -217,7 +291,7 @@ const Pvp = (() => {
       const L = { x: P.tx * T + 3, y: (P.ty + 1) * T - p.h }, R = { x: K.tx * T + 3, y: (K.ty + 1) * T - p.h };
       const meu = lado ? R : L, dele = lado ? L : R;
       p.reset(); p.x = meu.x; p.y = meu.y; p.facing = lado ? -1 : 1; p.hp = Stats.maxHp(); p.lastSafe = { x: p.x, y: p.y };
-      D.r = new Rival(rival, dele.x, dele.y); D.r.p.facing = lado ? 1 : -1;
+      D.r = new Rival(rival, dele.x, dele.y); RS = rsNovo(); D.r.p.facing = lado ? 1 : -1;
       Game.enemies.push(D.r);
       Game.snapCam();
       UI.area('Arena PVP');
@@ -238,6 +312,7 @@ const Pvp = (() => {
     }
     if (D.fase === 'luta') D.t++;
     if (!D.r) return; // ainda trocando de sala: nada de enviar posição da caçada
+    rivalTick();
     // flechas e cargas de magia não acabam no duelo; AUTO sempre desligado
     if (S.ammo < 50) S.ammo = 50;
     S.essence = ESS_MAX; // skills gastam Essência, que só vem de poção: no duelo fica cheia (a recarga das skills vale)
@@ -246,22 +321,25 @@ const Pvp = (() => {
     // golpe novo (para o outro ver a animação)
     if (p.atkT > D.lastAtk) D.atkN++;
     D.lastAtk = p.atkT;
+    if (p._djF !== D.djF) { D.djF = p._djF; D.djN = (D.djN || 0) + 1; } // pulo duplo
     if (++D.enviado >= ENVIO || (D.r && D.r.hits.length)) {
       D.enviado = 0;
       const hits = D.r ? D.r.hits.splice(0) : [];
-      enviar({ t: 'e', x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, vx: +p.vx.toFixed(2), vy: +p.vy.toFixed(2), f: p.facing, og: p.onGround ? 1 : 0, dash: p.dashT ? 1 : 0, ad: p.atkDir, ar: p.atkRanged ? 1 : 0, an: D.atkN, hp: Math.max(0, Math.round(p.hp)), mx: Stats.maxHp(), st: p.state, h: hits });
+      enviar({ t: 'e', x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, vx: +p.vx.toFixed(2), vy: +p.vy.toFixed(2), f: p.facing, og: p.onGround ? 1 : 0, dash: p.dashT ? 1 : 0, ad: p.atkDir, ar: p.atkRanged ? 1 : 0, an: D.atkN, dj: D.djN || 0, u: Input.held('up') ? 1 : 0, d: Input.held('down') ? 1 : 0, iv: p.inv > 0 ? 1 : 0, rg: (() => { const r = Rings.equipped(); return r ? r.el + r.r : ''; })(), tf: Transform.active() ? (S.transformLv || 0) : -1, tt: Transform.active() ? Transform.cur().time - S.transformT : 0, hp: Math.max(0, Math.round(p.hp)), mx: Stats.maxHp(), st: p.state, h: hits });
     }
   }
   function enviar(m) { if (D && D.canal) D.canal.send({ type: 'broadcast', event: 'm', payload: m }); }
-  function atirou(kind, x, y, vx, vy) { if (D && D.fase === 'luta') enviar({ t: 'tiro', k: kind, x: Math.round(x), y: Math.round(y), vx: +vx.toFixed(2), vy: +vy.toFixed(2) }); }
+  function atirou(kind, x, y, vx, vy, alvo) { if (D && D.fase === 'luta') enviar({ t: 'tiro', k: kind, x: Math.round(x), y: Math.round(y), vx: +vx.toFixed(2), vy: +vy.toFixed(2), a: alvo ? 1 : 0 }); }
   function recebeu(m) {
     if (!D || !m) return;
     D.visto = Date.now();
     if (m.t === 'e') {
       if (D.r) D.r.estado(m);
       if (Array.isArray(m.h) && D.fase === 'luta') for (const d of m.h.slice(0, 40)) levar(num(d, 0, 1e12, 0));
+    } else if (m.t === 'sk' && D.r && D.fase === 'luta') {
+      rivalSkill(m);
     } else if (m.t === 'tiro' && D.r) {
-      D.r.tiros.push({ kind: m.k === 'orb' ? 'orb' : 'arrow', x: num(m.x, -50, 5000, 0), y: num(m.y, -50, 5000, 0), vx: num(m.vx, -12, 12, 0), vy: num(m.vy, -12, 12, 0), t: 0 });
+      rivalTiro(m);
     } else if (m.t === 'fim') {
       if (D.fase !== 'fim') fim(true, `Você derrotou ${D.rival.nome}!`);
     } else if (m.t === 'wo') {
@@ -311,7 +389,7 @@ const Pvp = (() => {
   function sair(msg, voltar) {
     if (!D) return;
     const a = D.antes, canal = D.canal;
-    D = null; Game.pvp = null;
+    D = null; Game.pvp = null; RS = null;
     if (canal && sb) setTimeout(() => sb.removeChannel(canal), 500);
     S.auto = a.auto; S.ammo = a.ammo; S.essence = a.essence;
     UI.bossBar(false); hudFechar();
@@ -374,5 +452,5 @@ const Pvp = (() => {
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', montar); else montar();
 
-  return { convidar, tick, congelado, atirou, morri, desistir, get online() { return [...online.values()]; }, get duelo() { return D; } };
+  return { convidar, tick, skill, desenharSkills, congelado, atirou, morri, desistir, get online() { return [...online.values()]; }, get duelo() { return D; } };
 })();
