@@ -748,6 +748,8 @@ HeroSheet.applyAtk = function () {
       const j0 = out.jump[0], jm = mass(j0), jcx = j0.ax - jm[0], jcy = j0.ay - jm[1];
       const air = b => { const q = fr(A.px.pulo, b), bm = mass(q.body), m = [bm[0] + q.body.l - q.l, bm[1] + q.body.t - q.t]; q.ax = Math.round(m[0] + jcx); q.ay = Math.round(m[1] + jcy); return q; };
       const up = A.pulo[r].slice(0, 4).map(air), down = A.pulo[r].slice(4).map(air);
+      // Sacerdote, Arqueiro e Mago: o corpo do golpe com as mesmas cores das outras poses (js/hero-cores.js)
+      if (typeof Recor !== 'undefined' && Recor.ON && Recor.ATK_NOVO[cls]) try { Recor.atkNovo(cls, out, [atk0, up, down]); } catch (e) { console.warn('CORES ATK', cls, e); }
       out._atkAntigo = { atk0: out.atk0, atk1: out.atk1, atk2: out.atk2, up: out.up, down: out.down };
       delete out.atk1; delete out.atk2;
       Object.assign(out, { atk0, up, down, _atkNovo: true });

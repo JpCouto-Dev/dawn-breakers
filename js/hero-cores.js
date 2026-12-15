@@ -81,6 +81,27 @@ const Recor = {
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(im, 0, 0);
     const o = Object.assign({}, q, { cv }); delete o._orb; return o;
   },
+  // golpes novos (principais-ataque-*.png, HeroSheet.applyAtk): chegam depois das cores e vinham com as cores cruas
+  // da prancha (Sacerdote mais branco/azulado ao atacar, 2026-12-15). Pinta só o corpo (q.body) com as cores do
+  // andar; o efeito do golpe (luz, gelo...) fica como veio
+  // Arqueiro e Mago também vinham mais claros ao atacar; o Andarilho já batia e o acerto estragava o golpe para cima
+  ATK_NOVO: { sacerdote: 1, arqueiro: 1, mago: 1 },
+  // pontos que o acerto não pode mexer: a magia azul de gelo do Mago, que encosta no cajado
+  guarda(cls, r, g, b) { if (cls !== 'mago') return false; const [h, s, v] = this.hsv(r, g, b); return h >= 180 && h <= 240 && s > .35 && v > .5; },
+  atkNovo(cls, F, listas) {
+    const R = this.rampa(cls, F.run), fa = this.fila(cls, 'atk', listas.flat().map(q => q.body));
+    for (const L of listas) for (let i = 0; i < L.length; i++) {
+      const q = L[i], b = q.body, pb = this.pintar(cls, 'atk', b, R, fa);
+      if (cls === 'mago') {
+        const o = this.ler(b).data, g2 = pb.cv.getContext('2d', { willReadFrequently: true }), im = g2.getImageData(0, 0, b.w, b.h), d = im.data;
+        for (let k = 0; k < d.length; k += 4) if (o[k + 3] && this.guarda(cls, o[k], o[k + 1], o[k + 2])) { d[k] = o[k]; d[k + 1] = o[k + 1]; d[k + 2] = o[k + 2]; }
+        g2.putImageData(im, 0, 0);
+      }
+      const cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h;
+      const g = cv.getContext('2d'); g.drawImage(q.cv, 0, 0); g.drawImage(pb.cv, b.l - q.l, b.t - q.t);
+      L[i] = Object.assign({}, q, { cv, body: pb });
+    }
+  },
   ATK: ['atk0', 'atk1', 'atk2', 'up', 'down', 'land'], NOVO: ['idle', 'lookUp', 'lookDown', 'jump'],
   classe(cls) {
     const F = Hero.cache['anim:' + cls], C = cls === 'sacerdote' ? HeroSheet.SAC : HeroSheet.CLS[cls], R = this.rampa(cls, F.run), o = {};

@@ -70,6 +70,7 @@ const Icons = {
     boot: ['...bbbbbb...', '...bOOOOb...', '...bBBBBb...', '...bBWBBb...', '...bBWBBb...', '...bBBBBb...', '...bBBBBbb..', '...bBBBBBBb.', '..bBBBBBBBBb', '..bBBBBBBBBb', '..aaaaaaaaaa'],
     // elmo e calça: Inventário do corpo (2026-12-14)
     helmet: ['.....Rr.....', '....ssss....', '..ssSWSSss..', '.sSSWSSSSSs.', '.sSWSSSSSSs.', 'sSSSSSSSSSSs', 'sSaaaaaaaaSs', 'sSSSSaaSSSSs', 'sSSSSaaSSSSs', '.sSSSaaSSSs.', '.sSSs..sSSs.', '..ss....ss..'],
+    amulet: ['.Y........Y.', '.O........O.', '..Y......Y..', '..O......O..', '...Y....Y...', '....OYYO....', '.....YY.....', '....YRRY....', '...YRWRrY...', '...YRRRrY...', '....YrrY....', '.....YY.....'],
     pants: ['.bbbbbbbbbb.', '.bOOOYYOOOb.', '.bBBBBBBBBb.', '.bBWBBBBBBb.', '.bWBBbbBBBb.', '.bWBBbbBBBb.', '.bWBb..bBBb.', '.bWBb..bBBb.', '.bWBb..bBBb.', '.bBBb..bBBb.', '.bBBb..bBBb.', '.bbbb..bbbb.'],
     crystal: ['.....CW.....', '....CWCc....', '...CWCCCc...', '..CWCCCCcc..', '..CCCCCCcc..', '..cCCCCCcc..', '...cCCCcc...', '....cCcc....', '.....cc.....'],
     chest: ['..bbbbbbbb..', '.bBBBBBBBBb.', '.bBOOOOOOBb.', '.bbbbYYbbbb.', '.bBBBYoBBBb.', '.bBBBBBBBBb.', '.bBOOOOOOBb.', '.bbbbbbbbbb.'],

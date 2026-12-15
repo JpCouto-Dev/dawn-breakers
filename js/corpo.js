@@ -15,7 +15,7 @@ const CORPO_GRID = [
   ['pocao', 'bota', 'municao'],
 ];
 const CORPO_SLOTS = {
-  amuleto: { n: 'Amuleto', ic: 'orb', soon: true },
+  amuleto: { n: 'Amuleto', ic: 'amulet', soon: true },
   elmo: { n: 'Elmo', ic: 'helmet', soon: true },
   mochila: { n: 'Mochila', ic: 'pack' },
   arma: { n: 'Arma', ic: 'sword', gear: true },
