@@ -109,3 +109,7 @@
 
 /* ---------- toasts e pílula da área ---------- */
 .toast, #area-pill { border-radius: 3px; box-shadow: 0 0 0 2px #0c0906, inset 0 1px 0 #ffffff14, 0 4px 12px #000a; }
+
+/* ---------- ícones da barra de cima (arte enviada no Discord em 2026-12-15, img/hud) ---------- */
+.nav-btn i .hud-ico { height: 30px; width: auto; max-width: 40px; object-fit: contain; image-rendering: auto; filter: drop-shadow(0 2px 0 #0008); }
+@media (max-width: 1240px) { .nav-btn i .hud-ico { height: 25px; max-width: 34px; } }
