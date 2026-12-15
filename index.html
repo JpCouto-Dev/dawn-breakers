@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Hollow JP · v0.2 idle</title>
-  <link rel="stylesheet" href="css/style.css?v=64">
+  <link rel="stylesheet" href="css/style.css?v=65">
   <link rel="stylesheet" href="css/skin.css?v=2">
 </head>
 <body>
@@ -53,7 +53,8 @@
         <button class="nav-btn" data-panel="p-forja" title="Forja: melhorar equipamentos"><i>⚒️</i><span>Forja</span></button>
         <button class="nav-btn" data-panel="p-tarefas" title="Tarefas diárias e desafios (L)"><i>📜</i><span>Tarefas</span><em id="nav-quest-count" class="badge attr">0</em></button>
         <button class="nav-btn" data-panel="p-status" title="Status (U)"><i>📈</i><span>Status</span><em id="nav-attr-count" class="badge attr">0</em></button>
-        <button class="nav-btn" data-panel="p-inv" title="Inventário (I)"><i>🎒</i><span>Inventário</span><em id="nav-bag-count" class="badge">0</em></button>
+        <button class="nav-btn" data-panel="p-corpo" title="Inventário: o que está no corpo (G)"><i>🛡️</i><span>Inventário</span></button>
+        <button class="nav-btn" data-panel="p-inv" title="Mochila (I)"><i>🎒</i><span>Mochila</span><em id="nav-bag-count" class="badge">0</em></button>
         <button class="nav-btn" data-panel="p-auto" title="Automação (O)"><i>⚙️</i><span>Automação</span></button>
         <button class="nav-btn" data-panel="p-mapa" title="Mapa (M)"><i>🗺️</i><span>Mapa</span></button>
         <button class="nav-btn" data-panel="p-registro" title="Registro"><i>📊</i><span>Analyzer</span></button>
@@ -149,7 +150,7 @@
 
       <!-- INVENTÁRIO (substitui a Mochila; js/inventory.js) -->
       <section class="panel inv" id="p-inv" data-pos="left:calc(var(--gx, 0px) + 8px);top:calc(var(--gy, 0px) + 8px)">
-        <div class="ph"><span class="pico">🎒</span><div class="ptitle">Inventário</div><span id="inv-sub" class="inv-sub"></span>
+        <div class="ph"><span class="pico">🎒</span><div class="ptitle">Mochila</div><span id="inv-sub" class="inv-sub"></span>
           <div class="pbtns"><button data-act="lock">🔓</button><button data-act="min">▭</button><button data-act="close">✕</button></div></div>
         <div class="pb">
           <div class="inv-top">
@@ -173,6 +174,19 @@
           </div>
           <div id="inv-loot" class="inv-loot hidden"></div>
           <div id="inv-bar" class="inv-bar"></div>
+        </div>
+      </section>
+
+      <!-- INVENTÁRIO DO CORPO (TESTE 2026-12-14, estilo Tibia; js/corpo.js) -->
+      <section class="panel" id="p-corpo" data-pos="right:12px;top:92px">
+        <div class="ph"><span class="pico">🛡️</span><div class="ptitle"><small>NO CORPO</small>INVENTÁRIO</div>
+          <div class="pbtns"><button data-act="lock">🔓</button><button data-act="min">▭</button><button data-act="close">✕</button></div></div>
+        <div class="pb">
+          <div class="cp-top"><canvas id="cp-hero" width="64" height="64"></canvas><div><b id="cp-head"></b><small>Clique num espaço para ver o item</small></div></div>
+          <div id="cp-grid" class="cp-grid"></div>
+          <div id="cp-detail" class="cp-detail"></div>
+          <div class="cp-th">Bônus dos equipamentos</div>
+          <ul id="cp-total" class="cp-total"></ul>
         </div>
       </section>
 
@@ -349,7 +363,7 @@
     </main>
   </div>
 
-  <script src="js/input.js?v=17"></script>
+  <script src="js/input.js?v=18"></script>
   <script src="js/classes.js?v=26"></script>
   <script src="js/rooms.js?v=14"></script>
   <script src="js/gear.js?v=15"></script>
@@ -363,10 +377,10 @@
   <script src="js/hero-anim.js?v=17"></script>
   <script src="js/hero.js?v=30"></script>
   <script src="js/hero-cores.js?v=1"></script>
-  <script src="js/hero-sheet.js?v=36"></script>
+  <script src="js/hero-sheet.js?v=38"></script>
   <script src="js/outfits.js?v=13"></script>
-  <script src="js/ui.js?v=61"></script>
-  <script src="js/game.js?v=105"></script>
+  <script src="js/ui.js?v=62"></script>
+  <script src="js/game.js?v=106"></script>
   <script src="js/intro.js?v=8"></script>
   <script src="js/bosses.js?v=10"></script>
   <script src="js/quests.js?v=11"></script>
@@ -377,10 +391,11 @@
   <script src="js/auras.js?v=15"></script>
   <script src="js/bot.js?v=24"></script>
   <script src="js/impact.js?v=5"></script>
-  <script src="js/icons.js?v=5"></script>
+  <script src="js/icons.js?v=6"></script>
   <script src="js/mobile.js?v=4"></script>
   <script src="js/admin.js?v=6"></script>
   <script src="js/inventory.js?v=9"></script>
+  <script src="js/corpo.js?v=1"></script>
   <script src="js/loot.js?v=9"></script>
   <script src="js/update.js?v=3"></script>
   <script src="js/automacao.js?v=1"></script>

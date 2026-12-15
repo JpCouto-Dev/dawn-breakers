@@ -67,7 +67,10 @@ const Icons = {
     moon: ['....YYYY....', '..YYYO......', '.YYYO.......', '.YYO........', 'YYYO........', 'YYYO........', 'YYYO........', '.YYYO.......', '.YYYYO......', '..YYYYYOO...', '....YYYY....'],
     ghost: ['...EEEE...', '..EEEEEE..', '.EEEEEEEE.', '.EaEEEaEE.', '.EaEEEaEE.', '.EEEEEEEE.', '.EEEEEEEE.', '.EEEEEEEE.', '.EeEEeEEe.', '.e..e..e..'],
     // inventário
-    boot: ['....bBBb....', '....bBBb....', '....bBBb....', '....bBBb....', '....bBBb....', '....bBBbb...', '...bBBBBBb..', '..bBBBBBBBb.', '..bBBBBBBBBb', '..bbbbbbbbbb', '..aaaaaaaaaa'],
+    boot: ['...bbbbbb...', '...bOOOOb...', '...bBBBBb...', '...bBWBBb...', '...bBWBBb...', '...bBBBBb...', '...bBBBBbb..', '...bBBBBBBb.', '..bBBBBBBBBb', '..bBBBBBBBBb', '..aaaaaaaaaa'],
+    // elmo e calça: Inventário do corpo (2026-12-14)
+    helmet: ['.....Rr.....', '....ssss....', '..ssSWSSss..', '.sSSWSSSSSs.', '.sSWSSSSSSs.', 'sSSSSSSSSSSs', 'sSaaaaaaaaSs', 'sSSSSaaSSSSs', 'sSSSSaaSSSSs', '.sSSSaaSSSs.', '.sSSs..sSSs.', '..ss....ss..'],
+    pants: ['.bbbbbbbbbb.', '.bOOOYYOOOb.', '.bBBBBBBBBb.', '.bBWBBBBBBb.', '.bWBBbbBBBb.', '.bWBBbbBBBb.', '.bWBb..bBBb.', '.bWBb..bBBb.', '.bWBb..bBBb.', '.bBBb..bBBb.', '.bBBb..bBBb.', '.bbbb..bbbb.'],
     crystal: ['.....CW.....', '....CWCc....', '...CWCCCc...', '..CWCCCCcc..', '..CCCCCCcc..', '..cCCCCCcc..', '...cCCCcc...', '....cCcc....', '.....cc.....'],
     chest: ['..bbbbbbbb..', '.bBBBBBBBBb.', '.bBOOOOOOBb.', '.bbbbYYbbbb.', '.bBBBYoBBBb.', '.bBBBBBBBBb.', '.bBOOOOOOBb.', '.bbbbbbbbbb.'],
     quiver: ['.......s.W..', '......s.W.s.', '.....sWs.s..', '....bBbs....', '...bBBb.....', '..bBBb......', '.bBOBb......', '.bBBb.......', 'bBOb........', 'bBb.........', 'bb..........'],

@@ -717,15 +717,15 @@ HeroSheet.applyNovo = function () {
 })();
 // ---------- Golpes novos das 4 classes (pranchas enviadas no Discord em 2026-12-14) ----------
 // principais-ataque-chao.png: golpe parado no chão, 8 quadros. principais-ataque-pulo.png: quadros 1-4 = pulo
-// atacando para cima, 5-8 = pulo atacando para baixo. As duas já sem o fundo cinza (recortadas fora do jogo);
-// uma linha por classe. Trocam atk0 (sem atk1/atk2), up e down. O recorte (fora do jogo) já tirou o efeito da
-// prancha (bola de luz, fumaça, meia-lua: tudo fora do contorno escuro), porque o efeito do golpe é o do anel. Os golpes antigos ficam em out._atkAntigo.
+// atacando para cima, 5-8 = pulo atacando para baixo. Usadas como vieram (PNG com fundo transparente), uma linha
+// por classe, com o efeito desenhado (meia-lua, flecha, luz, gelo). Trocam atk0 (sem atk1/atk2), up e down;
+// a caixa pega o quadro inteiro e a âncora sai só do corpo. Os golpes antigos ficam em out._atkAntigo.
 HeroSheet.ATK = {
-  SRC: { chao: 'img/herois/principais-ataque-chao.png?v=2', pulo: 'img/herois/principais-ataque-pulo.png?v=2' },
+  SRC: { chao: 'img/herois/principais-ataque-chao.png?v=3', pulo: 'img/herois/principais-ataque-pulo.png?v=3' },
   ROW: { arqueiro: 0, sacerdote: 1, andarilho: 2, mago: 3 },
   REF: 1, // quadro do golpe no chão usado para medir a altura (boneco de pé, igual ao parado)
-  chao: [[[7,25,146,177],[183,25,330,175],[353,25,493,175],[520,25,662,175],[685,25,831,175],[850,25,1001,175],[1018,25,1170,175],[1187,24,1338,175]],[[22,210,147,368],[200,210,309,367],[367,210,480,367],[534,210,652,367],[698,210,818,366],[858,210,975,366],[1022,210,1136,365],[1189,210,1304,365]],[[7,402,146,553],[181,402,315,552],[347,402,473,550],[516,402,641,550],[680,402,833,550],[847,402,1001,550],[1015,402,1170,550],[1182,402,1337,550]],[[11,585,148,742],[187,584,319,743],[353,582,486,745],[516,584,654,747],[679,585,828,740],[847,585,1001,744],[1015,585,1143,739],[1182,585,1310,741]]],
-  pulo: [[[20,36,152,178],[189,36,310,178],[356,36,486,178],[523,36,641,178],[686,34,813,168],[855,34,983,168],[1023,34,1150,168],[1191,34,1318,168]],[[28,226,130,366],[196,226,302,366],[364,225,469,366],[532,225,636,366],[694,224,812,359],[862,223,980,358],[1031,223,1148,358],[1199,223,1316,359]],[[17,394,141,556],[185,395,308,556],[353,395,476,556],[520,395,644,556],[681,413,828,548],[849,413,995,548],[1018,413,1164,548],[1185,413,1332,548]],[[19,601,141,742],[187,600,309,742],[354,595,479,742],[522,601,646,742],[684,595,813,731],[852,596,981,732],[1020,595,1149,731],[1188,596,1317,732]]],
+  chao: [[[8,25,145,177],[184,25,330,174],[353,26,493,175],[520,26,661,175],[685,25,830,175],[851,25,1000,175],[1018,25,1170,175],[1187,25,1338,174]],[[22,211,146,368],[200,210,309,367],[368,210,480,367],[535,210,652,367],[698,210,829,366],[859,210,994,365],[1023,210,1172,365],[1189,210,1337,365]],[[7,403,145,553],[181,402,315,551],[347,402,472,549],[516,402,641,549],[680,402,833,550],[848,402,1000,549],[1015,402,1170,550],[1183,402,1337,550]],[[11,585,148,742],[187,584,318,742],[354,582,486,742],[516,585,653,742],[680,585,827,739],[847,586,999,739],[1015,585,1171,739],[1182,585,1337,739]]],
+  pulo: [[[21,36,151,178],[189,29,321,178],[357,37,486,178],[524,7,655,178],[687,35,813,167],[855,35,993,179],[1024,35,1161,180],[1192,35,1317,167]],[[29,211,136,365],[197,209,307,366],[365,211,480,366],[532,210,646,366],[695,224,818,360],[863,224,989,364],[1031,224,1160,365],[1199,224,1325,364]],[[17,395,140,556],[185,394,308,556],[353,392,476,556],[521,391,644,555],[682,414,827,547],[850,413,996,547],[1018,413,1166,547],[1186,413,1331,547]],[[19,580,142,741],[187,579,313,741],[354,579,483,741],[522,579,657,741],[685,596,826,746],[853,596,995,746],[1021,596,1162,747],[1189,596,1331,747]]],
   px: null,
 };
 HeroSheet.loadAtk = function () {
@@ -740,12 +740,13 @@ HeroSheet.applyAtk = function () {
     try {
       const r = A.ROW[cls], ref = A.chao[r][A.REF], lx = this._lx = this.LX[cls] || 1;
       const s = out.idle[0].h / (ref[3] - ref[1]);
-      const fr = (S, b) => this.frame(S.d, S.W, b, s, false);
+      // quadro inteiro (com o efeito), ancorado pelo corpo (a maior mancha), para o efeito não mexer o boneco
+      const fr = (S, b) => { const body = this.frame(S.d, S.W, b, s, false), q = this.frame(S.d, S.W, b, s, false, true); q.ax = body.ax + body.l - q.l; q.ay = body.ay + body.t - q.t; q.body = body; return q; };
       const atk0 = A.chao[r].map(b => fr(A.px.chao, b));
       // no ar: o centro do corpo fica onde está no 1º quadro do pulo (a espada/arco não puxa o boneco)
       const mass = q => { const d = q.cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, q.w, q.h).data; let sx = 0, sy = 0, n = 0; for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (d[(y * q.w + x) * 4 + 3]) { sx += x; sy += y; n++; } return n ? [sx / n, sy / n] : [q.w / 2, q.h / 2]; };
       const j0 = out.jump[0], jm = mass(j0), jcx = j0.ax - jm[0], jcy = j0.ay - jm[1];
-      const air = b => { const q = fr(A.px.pulo, b), m = mass(q); q.ax = Math.round(m[0] + jcx); q.ay = Math.round(m[1] + jcy); return q; };
+      const air = b => { const q = fr(A.px.pulo, b), bm = mass(q.body), m = [bm[0] + q.body.l - q.l, bm[1] + q.body.t - q.t]; q.ax = Math.round(m[0] + jcx); q.ay = Math.round(m[1] + jcy); return q; };
       const up = A.pulo[r].slice(0, 4).map(air), down = A.pulo[r].slice(4).map(air);
       out._atkAntigo = { atk0: out.atk0, atk1: out.atk1, atk2: out.atk2, up: out.up, down: out.down };
       delete out.atk1; delete out.atk2;

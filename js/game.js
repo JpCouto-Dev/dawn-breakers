@@ -1968,7 +1968,7 @@ function step() {
   if (Input.realHit('autom')) UI.togglePanel('p-auto');
   if (Input.realHit('status')) UI.togglePanel('p-status');
   if (Input.realHit('quests')) UI.togglePanel('p-tarefas');
-  if (Input.realHit('gear')) Inv.open('equip');
+  if (Input.realHit('gear')) UI.togglePanel('p-corpo'); // era Inv.open('equip'); TESTE 2026-12-14: G abre o Inventário do corpo
   if (Input.realHit('auto')) UI.toggleAuto();
   if (Game.pvp && Pvp.congelado()) { Pvp.tick(); return; } // contagem 3, 2, 1 do duelo: ninguém se mexe
   Game.update();

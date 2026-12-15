@@ -266,6 +266,7 @@ const UI = {
     // Inventário (substitui a Mochila e a lista do painel Equipamento, que fica escondido)
     $('p-equip').classList.add('hidden'); $('p-aneis').classList.add('hidden'); // a invocação de anéis também foi para o Inventário
     Inv.init();
+    if (typeof Corpo !== 'undefined') Corpo.init(); // Inventário do corpo (TESTE 2026-12-14)
     // botões nunca ficam com foco (senão Espaço/Enter os acionaria)
     document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); }, true);
     document.addEventListener('mouseup', () => { if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); });
@@ -422,7 +423,7 @@ const UI = {
     const p = $(id);
     const hide = !p.classList.contains('hidden');
     p.classList.toggle('hidden', hide);
-    if (!hide) { if (id === 'p-inv') this.placeInv(p); this.front(p); }
+    if (!hide) { if (id === 'p-inv') this.placeInv(p); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); }
     this.saveLayout(p, { hidden: hide });
     this.updateNav();
     this.dirty = true; this.full = true;
@@ -515,6 +516,7 @@ const UI = {
     if (World.room) $('rg-area').textContent = World.room.name.replace('Arena · ', '').toUpperCase();
 
     Inv.render();
+    if (typeof Corpo !== 'undefined') Corpo.render(this.full);
     this.renderBestiary();
     this.renderMap();
     if (this.full || this.tick % 30 === 0) {
@@ -987,7 +989,7 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
     $('pause-controls').innerHTML = controlsHTML();
     const hint = document.querySelector('#dialog .dlg-hint'); if (hint) hint.textContent = Input.keyText('up') + ' / ' + Input.keyText('jump') + ' / Enter para fechar';
     // dica das teclas nos botões da barra
-    const tip = { 'p-equip': ['gear', 'Equipamento'], 'p-tarefas': ['quests', 'Tarefas diárias e desafios'], 'p-status': ['status', 'Status'], 'p-inv': ['bag', 'Inventário'], 'p-auto': ['autom', 'Automação'], 'p-mapa': ['map', 'Mapa'] };
+    const tip = { 'p-equip': ['gear', 'Equipamento'], 'p-tarefas': ['quests', 'Tarefas diárias e desafios'], 'p-status': ['status', 'Status'], 'p-inv': ['bag', 'Mochila'], 'p-corpo': ['gear', 'Inventário: o que está no corpo'], 'p-auto': ['autom', 'Automação'], 'p-mapa': ['map', 'Mapa'] };
     for (const [p, [a, n]] of Object.entries(tip)) { const b = document.querySelector('#navbar [data-panel="' + p + '"]'); if (b) b.title = n + ' (' + Input.keyText(a) + ')'; }
     const menu = document.querySelector('#navbar [data-action="menu"]'); if (menu) menu.title = 'Menu (' + Input.keyText('pause') + ')';
     if ($('tb-menu')) $('tb-menu').title = 'Menu (' + Input.keyText('pause') + ')';
