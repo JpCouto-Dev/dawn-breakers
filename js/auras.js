@@ -1,32 +1,63 @@
 'use strict';
 // ============================================================
-//  Auras das transformações: uma prancha do usuário (img/vfx/aura-*-v2.png) por
+//  Auras das transformações: uma prancha do usuário (img/vfx/aura-*.png) por
 //  forma, 12 quadros em grade de 6 x 2. A aura nasce no #00 a #03, fica repetindo
 //  do #04 ao #07 (do #07 volta direto ao #04) e apaga no #08 a #11. A Azul é a prancha da Dourada
 //  pintada de azul.
+//  O Kaioken tem 24 quadros (6 x 4): nasce no #00 e #01, repete do #02 ao #20 e apaga no #21 a #23.
 // ============================================================
 const AURA_ALPHA = .75; // um pouco transparente (pedido do usuário: dá para ver o fundo através da aura)
+// loop = primeiro e último quadro que repetem (antes nasce, depois apaga até o fim); T = ticks por quadro do loop
 // w/h = tamanho do quadro; ax/ab = meio e base do fogo; ah = altura da maior chama (#05); alt = altura dela no jogo
 const AURAS = [
   { src: 'img/vfx/aura-dourada-v2.png?v=1', w: 436, h: 618, ax: 218, ab: 553, ah: 519, alt: 66 },
   { azul: true, w: 436, h: 618, ax: 218, ab: 553, ah: 519, alt: 66 },
   { src: 'img/vfx/aura-instinto-v2.png?v=1', w: 452, h: 634, ax: 226, ab: 600, ah: 551, alt: 66 * 1.15 },
-  { src: 'img/vfx/aura-kaioken-v2.png?v=1', w: 452, h: 634, ax: 226, ab: 600, ah: 551, alt: 66 * 1.15 * 1.15 },
+  { src: 'img/vfx/aura-kaioken-v3.png?v=1', w: 389, h: 392, ax: 194.5, ab: 376, ah: 360, alt: 66 * 1.15 * 1.15, loop: [2, 20], T: 5, fim: 23, vapor: true },
 ];
 const AuraSheet = {
   ready: true, // sempre as pranchas: enquanto uma carrega, a aura dela só não aparece
-  LOOP: [4, 5, 6, 7], T: 10, NASCE: 4, APAGA: 5, // T, NASCE e APAGA = ticks por quadro no loop, no começo e no fim
+  LOOP: [4, 7], T: 10, FIM: 11, NASCE: 4, APAGA: 5, // pranchas de 12 quadros; NASCE e APAGA = ticks por quadro no começo e no fim
   load() {
     for (const A of AURAS) {
       if (!A.src) continue;
       const im = new Image();
       im.onload = () => {
         A.im = im;
+        if (A.vapor) A.vap = this.soTopo(A);
         if (A === AURAS[0]) { try { AURAS[1].im = this.pintaAzul(im); } catch (e) { console.warn('AuraSheet azul', e); } }
       };
       im.onerror = () => console.warn('AuraSheet: não carregou ' + A.src);
       im.src = A.src;
     }
+  },
+  // Vapor (pedido do usuário, Kaioken evaporando e subindo): cópia da prancha em que a chama vai sumindo até a base
+  soTopo(A) {
+    const cv = document.createElement('canvas'); cv.width = A.im.width; cv.height = A.im.height;
+    const g = cv.getContext('2d'); g.drawImage(A.im, 0, 0); g.globalCompositeOperation = 'destination-in';
+    const m = document.createElement('canvas'); m.width = 1; m.height = cv.height;
+    const mg = m.getContext('2d');
+    for (let y = 0; y < cv.height; y += A.h) {
+      const gr = mg.createLinearGradient(0, y, 0, y + A.h);
+      gr.addColorStop(0, '#000'); gr.addColorStop(.35, '#000'); gr.addColorStop(.8, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      mg.fillStyle = gr; mg.fillRect(0, y, 1, A.h);
+    }
+    g.drawImage(m, 0, 0, cv.width, cv.height);
+    return cv;
+  },
+  // três nuvens em rodízio: cada uma solta do fogo com o desenho daquele instante, sobe, afina e some
+  VAPOR: { vida: 72, n: 3, sobe: 44, alfa: .7 },
+  fumaca(c, A, lv, el, x, base, k) {
+    const V = this.VAPOR, env = Math.max(0, Math.min(1, (el - 8) / 20, (TRANSFORMS[lv].time - el) / 15));
+    if (!A.vap || !env) return;
+    const a0 = c.globalAlpha;
+    for (let j = 0; j < V.n; j++) {
+      const u = ((el + j * V.vida / V.n) % V.vida) / V.vida, nasceu = el - u * V.vida; if (nasceu < 0) continue;
+      const i = this.quadro(nasceu, lv), kx = k * (1 - .22 * u), ky = k * (1 + .1 * u);
+      c.globalAlpha = a0 * env * V.alfa * Math.min(1, u * 5) * (1 - u);
+      c.drawImage(A.vap, (i % 6) * A.w, Math.floor(i / 6) * A.h, A.w, A.h, x - A.ax * kx + Math.sin(u * 5 + j * 2) * 1.5 * u, base - A.ab * ky - V.sobe * u, A.w * kx, A.h * ky);
+    }
+    c.globalAlpha = a0;
   },
   // Azul (pedido do usuário): a mesma animação da Dourada, pintada de azul. Troca só o tom de cada pixel
   // (brilho e saturação ficam): vermelho-laranja vira azul fundo, amarelo vira azul-claro, o branco continua branco
@@ -51,16 +82,17 @@ const AuraSheet = {
   },
   // el = ticks desde que transformou; o apagar ocupa os últimos ticks da transformação
   quadro(el, lv) {
-    const rem = TRANSFORMS[lv].time - el;
-    if (rem < 4 * this.APAGA) return Math.min(11, 12 - Math.ceil(rem / this.APAGA));
-    if (el < 4 * this.NASCE) return Math.max(0, Math.floor(el / this.NASCE));
-    return this.LOOP[Math.floor((el - 4 * this.NASCE) / this.T) % this.LOOP.length];
+    const A = AURAS[lv], [a, b] = A.loop || this.LOOP, fim = A.fim || this.FIM, rem = TRANSFORMS[lv].time - el;
+    if (rem < (fim - b) * this.APAGA) return Math.min(fim, fim + 1 - Math.ceil(rem / this.APAGA));
+    if (el < a * this.NASCE) return Math.max(0, Math.floor(el / this.NASCE));
+    return a + Math.floor((el - a * this.NASCE) / (A.T || this.T)) % (b - a + 1);
   },
   // desenha atrás do boneco, com a base da chama no pé dele
   draw(c, p, X, Y, lv, el, f, alpha = 1, op = 'source-over') {
     const A = AURAS[lv]; if (!A || !A.im) return false;
     const k = A.alt / A.ah, i = this.quadro(el, lv);
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.globalCompositeOperation = op; c.globalAlpha = alpha * (op === 'source-over' ? AURA_ALPHA : 1);
+    if (A.vapor && op === 'source-over') this.fumaca(c, A, lv, el, X + p.w / 2, Y + p.h + 3, k);
     c.drawImage(A.im, (i % 6) * A.w, Math.floor(i / 6) * A.h, A.w, A.h, X + p.w / 2 - A.ax * k, Y + p.h + 3 - A.ab * k, A.w * k, A.h * k);
     c.restore();
     return true;
