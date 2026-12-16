@@ -595,7 +595,7 @@ const ITEMS = {
 };
 
 const ABILITIES = {
-  dash: { name: 'Capa Sombria', icon: '🌑', desc: 'Pressione K, C ou Shift para avançar rapidamente, inclusive no ar.' },
+  dash: { name: 'Capa Sombria', icon: '🌑', get desc() { return 'Pressione ' + Input.keyText('dash') + ' para avançar rapidamente, inclusive no ar.'; } },
   double: { name: 'Asas de Musgo', icon: '🍃', desc: 'Pressione pular de novo no ar para dar um segundo salto.' },
 };
 

@@ -35,10 +35,11 @@ const Input = (() => {
   const KEYS_KEY = 'musgo_keys';
   const copy = m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.slice()]));
   const map = copy(DEFAULT);
-  try { const saved = JSON.parse(Store.get(KEYS_KEY) || 'null'); if (saved) for (const a in saved) if (map[a] && Array.isArray(saved[a])) map[a] = saved[a].filter(c => typeof c === 'string').slice(0, 4);
+  const loadKeys = () => { try { const saved = JSON.parse(Store.get(KEYS_KEY) || 'null'); if (saved) for (const a in saved) if (map[a] && Array.isArray(saved[a])) map[a] = saved[a].filter(c => typeof c === 'string').slice(0, 4);
     // teclas salvas antes de existir a habilidade E: o E deixa de abrir o Equipamento (que fica com o G)
     if (saved && !saved.skill2 && map.gear.includes('KeyE')) { map.gear = map.gear.filter(c => c !== 'KeyE'); if (!map.gear.length) map.gear = ['KeyG']; }
-  } catch (e) { }
+  } catch (e) { } };
+  loadKeys();
   // ações de jogo: quando o bot está no controle, elas vêm do bot
   const GAME = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'heal'];
   const block = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab']);
@@ -70,12 +71,12 @@ const Input = (() => {
       else { down.delete(c); released.add(c); }
     },
     // ---- troca de teclas ----
-    map, capture: null,
+    map, capture: null, loadKeys, // loadKeys: lê de novo as teclas salvas (ex.: vieram da conta)
     // ações que a pessoa pode trocar, na ordem da tela
     ACTIONS: [
       ['left', 'Andar para a esquerda'], ['right', 'Andar para a direita'], ['up', 'Cima / interagir / banco'], ['down', 'Baixo / descer plataforma'],
       ['jump', 'Pular'], ['attack', 'Atacar'], ['dash', 'Dash'], ['heal', 'Poção de Vida'],
-      ['auto', 'Modo automático'], ['map', 'Mapa'], ['bag', 'Mochila'], ['gear', 'Inventário'], ['status', 'Status'], ['quests', 'Tarefas'], ['autom', 'Automação'], ['skill', 'Habilidade (Q)'], ['skill2', 'Habilidade da arma (E)'], ['pause', 'Menu / pausa'],
+      ['auto', 'Modo automático'], ['map', 'Mapa'], ['bag', 'Mochila'], ['gear', 'Inventário'], ['status', 'Status'], ['quests', 'Tarefas'], ['autom', 'Automação'], ['skill', 'Habilidade de classe'], ['skill2', 'Habilidade da arma'], ['pause', 'Menu / pausa'],
     ],
     // a tecla sai de qualquer outra ação (uma tecla = uma ação só)
     setKey(a, i, code) {

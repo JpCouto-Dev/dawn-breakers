@@ -994,6 +994,11 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
     const menu = document.querySelector('#navbar [data-action="menu"]'); if (menu) menu.title = 'Menu (' + Input.keyText('pause') + ')';
     if ($('tb-menu')) $('tb-menu').title = 'Menu (' + Input.keyText('pause') + ')';
     if ($('nav-auto')) $('nav-auto').title = 'Modo automático (' + Input.keyText('auto') + ')';
+    // dentro do jogo: teclas da barra de habilidades e do painel do Mapa, e os textos que citam teclas
+    const mh = document.querySelector('#p-mapa .map-hint'); if (mh) mh.textContent = Input.keyText('map') + ' fecha';
+    const mx = document.querySelector('#p-mapa [data-act="close"]'); if (mx) mx.title = 'Fechar (' + Input.keyText('map') + ')';
+    if (typeof Bar !== 'undefined' && Bar.el) Bar.keys();
+    this.dirty = true;
   },
   setupKeys() {
     $('keys-list').addEventListener('click', e => {

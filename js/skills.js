@@ -1174,7 +1174,7 @@ const Bar = {
       <div class="sb-box">
         ${['q', 'e', 'p'].map(k => `<div class="sb-col" data-k="${k}">
           <div class="sb-slot ${k === 'e' ? 'locked' : ''}"><i class="dm tl"></i><i class="dm tr"></i><i class="dm bl"></i><i class="dm br"></i><img alt=""><b class="sb-cd"></b></div>
-          <span class="sb-key">${k === 'q' ? 'Q' : k === 'e' ? 'E' : 'Passiva'}</span>
+          <span class="sb-key">${k === 'p' ? 'Passiva' : ''}</span>
         </div>`).join('')}
       </div>
       <button class="sb-hide" title="Esconder / mostrar a barra"><svg viewBox="0 0 20 12"><path d="M3 3l7 6 7-6"/></svg></button>`;
@@ -1187,7 +1187,16 @@ const Bar = {
       c.addEventListener('mouseenter', () => this.tip(c.dataset.k));
       c.addEventListener('mouseleave', () => this.tip(null));
     });
+    this.keys();
     this.paint(true);
+  },
+  // teclas embaixo dos slots: as que a pessoa escolheu em Menu > Controles (UI.refreshControls chama a cada troca)
+  keys() {
+    for (const [k, a] of [['q', 'skill'], ['e', 'skill2']]) {
+      const t = Input.keyText(a), s = this.el.querySelector(`[data-k="${k}"] .sb-key`);
+      s.textContent = t.length > 7 ? Input.label(Input.keys(a)[0]) : t; s.title = t; // não cabe: mostra só a primeira
+    }
+    if (this.tipFor) this.tip(this.tipFor);
   },
   iconQ() { const d = SKILLS[CLS]; return d && d.icon ? d.icon : Icons.build(SKILL_ICON_FALLBACK[CLS] || 'sword').src; },
   // atualiza o que muda (recarga, anel, classe); barato: só mexe no DOM quando algo mudou
@@ -1232,12 +1241,12 @@ const Bar = {
     if (k === 'q') {
       const d = Skills.def();
       ico = `<img class="${d.icon ? 'art' : 'px'}" src="${this.iconQ()}">`; name = d.name;
-      sub = `${CLASSES[CLS].name} • Habilidade de classe`;
+      sub = `${CLASSES[CLS].name} • Habilidade de classe (${Input.keyText('skill')})`;
       body = line('Recarga', `${Skills.cdOf('q')} s • tempo até poder usar de novo`) + line('Custo', `${d.cost} Essência`) + line('Força', d.tip.forca) + line('Alcance', d.tip.alcance) + line('Atinge', d.tip.atinge);
     } else if (k === 'e' && Skills.def2()) {
       const d = Skills.def2();
       ico = `<img class="${d.icon ? 'art' : 'px'}" src="${d.icon || Icons.build('orb').src}">`; name = d.name;
-      sub = `${CLASSES[CLS].name} • Habilidade da arma (E)`;
+      sub = `${CLASSES[CLS].name} • Habilidade da arma (${Input.keyText('skill2')})`;
       body = line('Recarga', `${Skills.cdOf('e')} s • tempo até poder usar de novo`) + line('Custo', `${d.cost} Essência`) + line('Força', d.tip.forca) + line('Alcance', d.tip.alcance) + line('Atinge', d.tip.atinge) + line('Anel', 'o efeito ganha a cor do elemento do anel equipado');
     } else if (k === 'e') {
       ico = `<img class="px lock" src="${Icons.build('lock').src}">`; name = 'Habilidade da arma';

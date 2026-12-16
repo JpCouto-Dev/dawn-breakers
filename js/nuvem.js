@@ -147,6 +147,7 @@ const Nuvem = (() => {
     if (data && data.dados && Object.keys(data.dados).length) {
       for (const k in data.dados) if (PREF(k) && typeof data.dados[k] === 'string' && !(k in aqui)) Store.set(k, data.dados[k]);
     }
+    Input.loadKeys(); UI.refreshControls(); // teclas que vieram da conta já valem e aparecem na tela
     prefsJSON = JSON.stringify(lerPrefs());
     await sb.from('preferencias').upsert({ dono: user.id, dados: JSON.parse(prefsJSON) });
   }
