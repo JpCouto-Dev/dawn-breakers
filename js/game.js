@@ -73,7 +73,7 @@ function migrateEcon(o) {
 function readSave(id = SLOT) {
   if (!id) return null;
   try {
-    const s = JSON.parse(Store.get(saveKey(id)));
+    const s = JSON.parse((Store.get(saveKey(id)) || 'null').replace(/ do Andarilho"/g, ' do Guerreiro"')); // itens lendários com o nome antigo da classe
     if (s && s.bench) {
       const d = defaultSave();
       const o = Object.assign(d, s, { stats: Object.assign(d.stats, s.stats), weekly: s.weekly || d.weekly });

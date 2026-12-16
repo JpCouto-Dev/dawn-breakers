@@ -35,7 +35,7 @@ const GEAR_SLOTS = {
   capa: { name: 'Capa', icon: '🧣', main: 'xp', bases: ['Manto', 'Capa', 'Xale', 'Véu', 'Mortalha', 'Asa', 'Sudário'] },
 };
 const GEAR_MATERIALS = ['de Musgo', 'de Raiz', 'de Casco', 'de Pedra', 'de Seiva', 'dos Ventos', 'Celeste', 'de Cristal', 'do Pântano', 'de Âmbar', 'da Cidadela', 'do Vazio', 'do Vazio'];
-const LEGEND_TITLES = ['do Andarilho', 'do Rei Esquecido', 'da Última Luz', 'do Musgo Eterno', 'das Mil Asas'];
+const LEGEND_TITLES = ['do Guerreiro', 'do Rei Esquecido', 'da Última Luz', 'do Musgo Eterno', 'das Mil Asas'];
 
 const GEAR_BAG_MAX = Infinity; // Inventário sem limite (pedido do usuário)
 const GEAR_DROP_CHANCE = 1 / 120; // por inimigo comum derrotado

@@ -26,7 +26,7 @@ const ROOMS = {
     world: { x: 0, y: 0 },
     theme: { top: '#0c1d15', bot: '#173521', tree: '#14301f', far: '#1d3f2c', dark: 0.42 },
     doors: { '1': { to: 'trilha', door: '1' }, '2': { to: 'copa', door: '1' } },
-    lore: 'Uma pedra antiga, coberta de musgo, sussurra:\n\n"Andarilho... o musgo lembra de tudo. Siga as raízes para o leste."\n\nO modo AUTO caça por você. Aperte qualquer tecla de jogo para assumir o controle.',
+    lore: 'Uma pedra antiga, coberta de musgo, sussurra:\n\n"Guerreiro... o musgo lembra de tudo. Siga as raízes para o leste."\n\nO modo AUTO caça por você. Aperte qualquer tecla de jogo para assumir o controle.',
     map: [
       row('###', '2222', ['#', 41]),
       row('###', '....', ['#', 41]),
@@ -393,7 +393,7 @@ const ROOMS = {
     world: { x: 120, y: 46 },
     theme: { top: '#08050f', bot: '#160e24', tree: '#120a1e', far: '#22163a', dark: 0.6 },
     doors: { '1': { to: 'cidadela', door: '2' } },
-    lore: 'Um trono vazio, coberto de musgo negro:\n\n"Quem chega até aqui já não é andarilho. É o próximo guardião."',
+    lore: 'Um trono vazio, coberto de musgo negro:\n\n"Quem chega até aqui já não é guerreiro. É o próximo guardião."',
     map: [
       row(['#', 48]),
       row(['#', 48]),

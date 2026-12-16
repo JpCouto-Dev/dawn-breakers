@@ -753,7 +753,7 @@ const UI = {
     const sp = Cls.supply();
     if (!this.visible('p-loja')) return;
     let html = '';
-    if (!sp) html = '<div class="hint">O Andarilho luta com a agulha e não precisa de suprimentos. Arqueiro e Mago compram flechas e cargas de magia aqui.</div>';
+    if (!sp) html = '<div class="hint">O Guerreiro luta com a agulha e não precisa de suprimentos. Arqueiro e Mago compram flechas e cargas de magia aqui.</div>';
     else {
       const c = Cls.packCost();
       html = `<div class="shop-item">

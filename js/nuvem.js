@@ -89,14 +89,14 @@ const Nuvem = (() => {
         const sl = local.get(c.slot);
         if (!sl) { // personagem que só existe na nuvem: desce para este navegador
           if (Slots.list.length >= MAX_SLOTS) continue;
-          Slots.list.push({ id: c.slot, cls: c.classe, name: c.nome });
+          Slots.list.push({ id: c.slot, cls: c.classe, name: Slots.nomeNovo(c.classe, c.nome) });
           Store.set(Slots.key(c.slot), JSON.stringify(c.save)); mudou = true;
           continue;
         }
         if (jogando && c.slot === SLOT) continue; // o que está aberto agora é o que vale
         let loc = null; try { loc = JSON.parse(Store.get(Slots.key(c.slot)) || 'null'); } catch (e) { }
         const tN = (c.save && c.save.lastSeen) || 0, tL = (loc && loc.lastSeen) || 0;
-        if (tN > tL) { Store.set(Slots.key(c.slot), JSON.stringify(c.save)); sl.name = c.nome; mudou = true; }
+        if (tN > tL) { Store.set(Slots.key(c.slot), JSON.stringify(c.save)); sl.name = Slots.nomeNovo(sl.cls, c.nome); mudou = true; }
       }
       if (mudou) Slots.save(true);
       // sobe tudo o que é mais novo aqui (ou que a nuvem ainda não tem)

@@ -14,7 +14,7 @@ const SKILLS = {
     id: 'corte', name: 'Corte Giratório', cost: 20, cd: 10, icon: 'img/skills/corte-giratorio.png',
     tip: {
       forca: 'gira a espada: 2x o dano em cada alvo e +40% de defesa por 5 s',
-      alcance: 'em volta do Andarilho', atinge: 'todos os inimigos ao redor',
+      alcance: 'em volta do Guerreiro', atinge: 'todos os inimigos ao redor',
     },
   },
   mago: {

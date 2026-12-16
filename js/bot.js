@@ -19,7 +19,7 @@ const Bot = {
 
   controlling() { return S.auto && this.manualT <= 0 && Game.mode === 'play'; },
 
-  onRoom() { this.homeT = 0; this.highT = 0; this.hroute = null; this.kiteT = 0; this.hopDir = 0; this.kiteDir = 0; this.hopCD = 0; this.route = null; this.openDoor = null; this.walkT = 0; this.ignore.clear(); this.stuck = 0; this.chaseT = 0; this.jumpT = 0; this.flushRate(true); },
+  onRoom() { this.climb = null; this.homeT = 0; this.highT = 0; this.hroute = null; this.kiteT = 0; this.hopDir = 0; this.kiteDir = 0; this.hopCD = 0; this.route = null; this.openDoor = null; this.walkT = 0; this.ignore.clear(); this.stuck = 0; this.chaseT = 0; this.jumpT = 0; this.flushRate(true); },
 
   // mede ganhos reais por hora em cada área (usado nos ganhos offline)
   track(frags, xp) {
@@ -119,7 +119,7 @@ const Bot = {
     }
     this.status = kind === 'enemy' ? (tgt.e.isBoss ? `Lutando: ${tgt.e.def.name}` : `Caçando ${BESTIARY[tgt.e.kind].name}${tgt.e.rare ? ' ' + RARE_TYPES[tgt.e.rare].name + ' ' + RARE_TYPES[tgt.e.rare].icon : ''}`)
       : kind === 'echo' ? 'Recuperando o eco' : kind === 'coin' ? 'Coletando fragmentos' : kind === 'stash' ? 'Coletando cristais' : kind === 'relic' ? 'Pegando a relíquia' : kind === 'door' ? `Indo para ${huntName(Game.walk.id, Game.walk.d)}` : kind === 'home' ? 'Descendo para o chão do mapa' : 'Aguardando inimigos';
-    const pathing = kind === 'door' || kind === 'home';
+    let pathing = kind === 'door' || kind === 'home';
     if (kind !== 'door') this.openDoor = null;
 
     // perseguição longa demais = ignora esse alvo por um tempo
@@ -132,9 +132,14 @@ const Bot = {
     const dx = tgt.x - p.cx, dy = tgt.y - p.cy;
     let dir = Math.abs(dx) > 4 ? Math.sign(dx) : 0;
 
+    // alvo alto demais para o pulo (ex.: mariposas da Copa das Árvores): sobe pelas plataformas até ele
+    const up = !pathing && !Game.arena && !(tgt.e && (tgt.e.isBoss || (Cls.ranged() && Cls.canShoot()))) ? this.climbRoute(p, tgt) : null;
+    if (up) { pathing = true; const ux = up.x - p.cx; dir = this.walkSteer(p, up, Math.abs(ux) > 4 ? Math.sign(ux) : 0, H, jump); }
+
     this.kiting = false;
-    let rm = kind === 'enemy' && Cls.ranged() && Cls.canShoot() ? this.rangedMove(p, tgt.e, dx, dy, H, jump) : null;
-    if (rm !== null) dir = rm;
+    let rm = !up && kind === 'enemy' && Cls.ranged() && Cls.canShoot() ? this.rangedMove(p, tgt.e, dx, dy, H, jump) : null;
+    if (up) { if (p.onGround && this.jumpT === 0 && this.attackIfPossible(p, foes, H)) dir = 0; }
+    else if (rm !== null) dir = rm;
     else if (kind === 'enemy') {
       const e = tgt.e;
       const gap = Math.abs(dx) - (e.w / 2 + p.w / 2);
@@ -176,13 +181,13 @@ const Bot = {
         const below = p.onGround && (e.y + e.h) > (p.y + p.h) + 6 && Math.abs(dx) < 3 * T;
         if ((Math.abs(dx) < 10 + e.w / 2 || this.inBlade(p, e)) && !above && !step && !below) dir = 0;
         else if (below) dir = Math.sign(dx) || p.facing;
-        if (above && close && dy > -110 && p.onGround) jump(20);
+        if (above && close && dy > -190 && p.onGround) jump(20); // sem caminho até ele: pula para chamar a atenção
         else if (step && Math.abs(dx) < 30 + e.w / 2 && p.onGround) jump(16);
         // pulo duplo para alcançar alvos altos
         if (above && !e.isBoss && !p.onGround && S.abilities.double && p.canDouble && p.vy > -1 && dy < -30) { c.hit.add('jump'); c.held.add('jump'); this.jumpT = 14; }
       }
     } else if (kind === 'idle' && Math.abs(dx) < 10) dir = 0;
-    else if (pathing) dir = this.walkSteer(p, tgt, dir, H, jump);
+    else if (kind === 'door' || kind === 'home') dir = this.walkSteer(p, tgt, dir, H, jump);
 
     // descer de galhos
     if (!pathing && dy > 28 && p.onGround && p.standingOnOneWay() && Math.abs(dx) < 80) { H('down'); c.hit.add('jump'); }
@@ -237,8 +242,9 @@ const Bot = {
   },
   // busca em largura nas células onde o personagem fica de pé: andar, cair, descer do galho e pular
   // (com pulo duplo se tiver); termina ao tocar uma célula da porta d. Retorna os movimentos.
-  pathTo(d, sx, sy, goal) {
-    const W = World.w, HH = World.h, JH = S.abilities.double ? 5 : 3, JX = 4;
+  // far: aceita também saltos longos de plataforma em plataforma (5 e 6 blocos, com o pulo duplo)
+  pathTo(d, sx, sy, goal, far) {
+    const W = World.w, HH = World.h, JH = S.abilities.double ? 5 : 3, JX = 4, FX = far && S.abilities.double ? 6 : JX;
     const at = (x, y) => World.at(x, y);
     const pass = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= HH) return false; const t = at(x, y); return t !== '#' && t !== '^' && (!World.isDoor(t) || t === d); };
     const isD = (x, y) => at(x, y) === d;
@@ -258,11 +264,12 @@ const Bot = {
       for (let h = 1; h <= JH; h++) {
         if (!pass(x, y - h)) break;
         if (isD(x, y - h)) { out.push({ x, y: y - h, door: true, type: 'jump', h }); break; }
-        for (const s of [-1, 1]) for (let k = 1; k <= JX; k++) {
+        for (const s of [-1, 1]) for (let k = 1; k <= (h <= 3 ? FX : JX); k++) {
           const nx = x + s * k;
           if (!pass(nx, y - h)) break;
+          if (FX > JX) { let livre = true; for (let j = 0; j < h; j++) if (!pass(nx, y - j)) livre = false; if (!livre && k > JX) break; }
           const f = fall(nx, y - h);
-          if (f) out.push({ ...f, type: 'jump', h });
+          if (f) out.push({ ...f, type: 'jump', h, far: k > JX });
           if (f && f.door) break;
         }
       }
@@ -311,6 +318,25 @@ const Bot = {
     const m = this.route && this.route.mv;
     return m ? { x: m.x * T + 8, y: m.y * T + 8, mv: m } : null;
   },
+  // ---------- subir até um alvo alto ----------
+  climb: null,
+  climbRoute(p, t) {
+    const ref = t.e || t.x + ',' + t.y, dy = t.y - p.cy, C = this.climb;
+    if (C && C.ref !== ref) this.climb = null;
+    if (!p.onGround) return this.climb && this.climb.mv ? this.passo(this.climb.mv) : null; // no meio do salto: termina
+    if (!this.climb && dy > -(S.abilities.double ? 95 : 60)) return null; // o pulo normal já alcança
+    const sx = Math.floor(p.cx / T), sy = Math.floor((p.y + p.h - 1) / T);
+    // lugar bom: de pé logo abaixo do alvo, perto o bastante para o golpe ou um pulo
+    const goal = (x, y) => { const alto = (y + 1) * T - t.y; return alto > -8 && alto < 52 && Math.abs(x * T + 8 - t.x) <= 2 * T; };
+    if (goal(sx, sy)) { this.climb = null; return null; }
+    const c = this.climb;
+    if (c && c.sx === sx && c.sy === sy && Game.frame - c.f <= 30) return c.mv ? this.passo(c.mv) : null;
+    const path = this.pathTo(null, sx, sy, goal, true);
+    let i = 0; if (path) while (path[i].type === 'walk' && path[i + 1] && path[i + 1].type === 'walk' && path[i + 1].y === path[i].y && path[i].y === sy) i++;
+    this.climb = { ref, sx, sy, f: Game.frame, mv: path ? path[i] : null }; // sem caminho: a lógica normal segue
+    return path ? this.passo(path[i]) : null;
+  },
+  passo(m) { return { x: m.x * T + 8, y: m.y * T + 8, mv: m }; },
   homeT: 0, hroute: null, highT: 0,
   homeRoute(p) {
     this.homeT--;
@@ -336,8 +362,8 @@ const Bot = {
     if (m.type === 'jump') {
       if (p.onGround && p.vy >= 0) jump(20);
       // sobe reto até a altura do pulo e só então vai para o lado (não bate na quina de cima)
-      if (p.y + p.h > (m.sy - m.h + 1) * T + 2 && !m.door) dir = 0;
-      if (m.h > 3 && !p.onGround && p.vy > -1 && S.abilities.double && p.canDouble) { c.hit.add('jump'); c.held.add('jump'); this.jumpT = 14; }
+      if (p.y + p.h > (m.sy - m.h + 1) * T + 2 && !m.door && !m.far) dir = 0; // (salto longo: já sai correndo)
+      if ((m.h > 3 || m.far) && !p.onGround && p.vy > -1 && S.abilities.double && p.canDouble) { c.hit.add('jump'); c.held.add('jump'); this.jumpT = 14; }
     }
     return dir;
   },

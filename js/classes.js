@@ -1,12 +1,12 @@
 'use strict';
 // ============================================================
-//  Personagens: Andarilho (agulha, corpo a corpo), Arqueiro
+//  Personagens: Guerreiro (por dentro, 'andarilho'; agulha, corpo a corpo), Arqueiro
 //  (flechas) e Mago (cargas de magia + Essência). Flechas e cargas
 //  são vendidas na Loja. Cada personagem tem o próprio save.
 // ============================================================
 
 const CLASSES = {
-  andarilho: { name: 'Andarilho', icon: '🗡️', tag: 'Corpo a corpo', desc: 'Golpes rápidos de agulha, de perto. Não gasta nada para atacar.' },
+  andarilho: { name: 'Guerreiro', icon: '🗡️', tag: 'Corpo a corpo', desc: 'Golpes rápidos de agulha, de perto. Não gasta nada para atacar.' },
   arqueiro: { name: 'Arqueiro', icon: '🏹', tag: 'Distância · flechas', desc: 'Atira flechas de longe, mirando sozinho. As flechas são compradas na Loja.' },
   mago: { name: 'Mago', icon: '🔮', tag: 'Magia · cargas e Essência', desc: 'Orbes que perseguem o alvo e explodem em área. Cada magia gasta uma carga (da Loja) e Essência.' },
   // por enquanto joga como o Mago (magia de luz); mais para frente vira o curandeiro do grupo
@@ -20,7 +20,7 @@ const LEGACY_KEY = { andarilho: 'musgo_save_v2', arqueiro: 'musgo_save_v2_arquei
 const Slots = {
   list: [],
   load() {
-    try { const l = JSON.parse(Store.get(SLOTS_KEY) || 'null'); if (Array.isArray(l)) this.list = l.filter(x => x && x.id && CLASSES[x.cls]).slice(0, MAX_SLOTS); } catch (e) { }
+    try { const l = JSON.parse(Store.get(SLOTS_KEY) || 'null'); if (Array.isArray(l)) this.list = l.filter(x => x && x.id && CLASSES[x.cls]).slice(0, MAX_SLOTS); for (const x of this.list) x.name = this.nomeNovo(x.cls, x.name); } catch (e) { }
     if (!Store.get(SLOTS_KEY)) { // primeira vez: traz os saves antigos
       for (const c in LEGACY_KEY) if (Store.get(LEGACY_KEY[c])) this.list.push({ id: c, cls: c, name: CLASSES[c].name });
       this.save();
@@ -28,6 +28,8 @@ const Slots = {
   },
   save(quiet) { Store.set(SLOTS_KEY, JSON.stringify(this.list)); if (!quiet && typeof Nuvem !== 'undefined') Nuvem.slotsMudaram(); },
   get(id = SLOT) { return this.list.find(x => x.id === id) || null; },
+  // a classe Andarilho virou Guerreiro (pedido do usuário, 2026-12-16): quem usava o nome padrão antigo acompanha
+  nomeNovo(cls, name) { return cls === 'andarilho' && name === 'Andarilho' ? CLASSES[cls].name : name; },
   key(id) { return LEGACY_KEY[id] || 'musgo_save_v3_' + id; },
   clean(name) { return String(name || '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX); },
   create(cls, name) {
