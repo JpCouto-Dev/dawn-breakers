@@ -9,10 +9,18 @@
 // prancha nova: troque o nome do arquivo (-v2, -v3...), para ninguém ficar com a antiga no cache
 const SKINS = [
   { id: 'escarlate', nome: 'Lâmina Escarlate', cls: 'andarilho', rar: 4, preco: 1200, fim: null, src: 'img/outfits/andarilho-escarlate-v1.png', mini: 'img/outfits/mini-escarlate-v1.png' },
-  { id: 'amanha', nome: 'Lâmina do Amanhã', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-amanha-v1.png', mini: 'img/outfits/mini-amanha-v1.png' },
+  { id: 'amanha', nome: 'Lâmina do Amanhã', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-amanha-v1.png', mini: 'img/outfits/mini-amanha-v1.png',
+    formas: ['amanha-dourado', 'amanha-azul', 'amanha-prata', 'amanha-prata'] },
   { id: 'crepusculo', nome: 'Caçador do Crepúsculo', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-crepusculo-v1.png', mini: 'img/outfits/mini-crepusculo-v1.png' },
   { id: 'brasa', nome: 'Aprendiz da Brasa', cls: 'mago', rar: 2, preco: 600, fim: null, src: 'img/outfits/mago-brasa-v1.png', mini: 'img/outfits/mini-brasa-v1.png' },
   { id: 'profano', nome: 'Pálido Profano', cls: 'sacerdote', rar: 4, preco: 1200, fim: null, src: 'img/outfits/sacerdote-profano-v1.png', mini: 'img/outfits/mini-profano-v1.png' },
+];
+// pranchas que um outfit veste durante a transformação (formas: uma por índice de TRANSFORMS). Não são outfits:
+// não aparecem na lista nem na loja. repete = quadro que veio vazio na arte -> quadro usado no lugar
+const SKIN_FORMAS = [
+  { id: 'amanha-dourado', cls: 'andarilho', src: 'img/outfits/andarilho-amanha-dourado-v1.png' },
+  { id: 'amanha-azul', cls: 'andarilho', src: 'img/outfits/andarilho-amanha-azul-v1.png' },
+  { id: 'amanha-prata', cls: 'andarilho', src: 'img/outfits/andarilho-amanha-prata-v1.png', repete: [['jump', 3, 2]] },
 ];
 // onde o texto da prancha ("dj #03") entra na caixa de cada quadro: [x0, y0, x1, y1] a partir do canto da caixa.
 // A prancha continua com as etiquetas; o recorte só não mostra esses pedaços (nenhum pixel do boneco cai neles)
@@ -22,6 +30,9 @@ const SKIN_TEXTO = {
   brasa:{idle0:[[0,0,15,2]],idle1:[[0,0,12,2]],idle2:[[0,0,13,2]],idle3:[[0,0,12,2]],idle4:[[0,0,13,2]],idle5:[[0,0,15,2]],run0:[[0,0,33,1]],run1:[[0,0,28,1]],run2:[[0,0,35,1]],run3:[[0,0,33,1]],run11:[[0,0,31,1]],jump0:[[0,93,20,94]],jump1:[[0,0,31,6]],jump2:[[0,0,35,11]],jump3:[[0,0,44,10]],fall0:[[0,0,36,4]],fall1:[[0,93,20,94]],fall2:[[0,83,29,85]],dj0:[[0,0,19,3],[0,95,36,97]],dj1:[[0,0,20,12],[0,105,37,108]],dj2:[[0,0,22,13],[0,105,39,108]],dj3:[[0,0,31,19]],dj4:[[0,0,18,16]],dj5:[[0,0,14,15]],lookUp0:[[0,0,41,5]],lookUp1:[[2,0,14,3]],lookUp2:[[2,0,14,1]],lookDown0:[[0,0,61,1]],atk00:[[0,0,26,2]],atk07:[[2,0,32,2]],up0:[[0,0,12,2]],up1:[[0,0,16,7]],up2:[[0,0,17,7]],up3:[[0,0,16,6]],up4:[[0,0,18,6]],down0:[[0,0,51,2]],down1:[[0,0,47,4]],hit0:[[0,0,14,2]],hit1:[[0,0,24,2],[18,94,40,95]],hit2:[[0,0,22,3],[15,95,36,96]],hit3:[[0,0,22,3],[0,95,45,97]],death0:[[0,0,33,2]],sombra0:[[0,0,47,1]],solto4:[[2,0,33,2]]},
   amanha:{idle0:[[0,0,29,5]],idle1:[[0,0,27,5]],idle2:[[0,0,29,5]],idle3:[[0,0,29,6]],idle4:[[0,0,29,6]],idle5:[[0,0,30,6]],run0:[[0,0,36,4]],run1:[[0,0,33,4]],run2:[[0,0,33,4]],run3:[[0,0,37,4]],run4:[[0,0,34,4]],run5:[[0,0,36,4]],run6:[[0,0,30,5]],run7:[[0,0,30,4]],run8:[[0,0,30,4]],run9:[[0,0,31,4]],run10:[[0,0,35,5]],run11:[[0,0,32,5]],jump0:[[0,0,36,4]],jump1:[[0,0,34,11]],jump2:[[0,0,38,13]],jump3:[[0,0,46,12]],fall0:[[0,0,36,6]],fall1:[[0,0,25,8]],dj0:[[0,0,19,8]],dj1:[[0,0,18,4]],dj3:[[0,0,18,6]],dj4:[[0,0,23,10]],dj5:[[0,0,25,9]],lookUp0:[[0,0,55,8]],lookUp1:[[0,0,45,6]],lookUp2:[[0,0,44,7]],atk00:[[0,0,35,4]],atk01:[[0,0,40,1]],atk07:[[0,0,35,3]],up0:[[0,0,24,5]],up1:[[0,0,19,13]],up2:[[0,0,21,14]],up3:[[0,0,22,3]],up4:[[0,0,24,4]],down0:[[0,0,51,4]],down1:[[0,0,49,5]],down2:[[0,0,49,2]],down3:[[0,0,54,1]],down4:[[0,0,54,1]],hit0:[[0,0,20,4]],hit1:[[0,0,18,4]],hit2:[[0,0,17,5]],hit3:[[0,0,18,4]],death0:[[0,0,40,4]],sombra0:[[0,0,57,4]]},
   crepusculo:{idle0:[[0,0,19,4]],idle1:[[0,0,18,4]],idle2:[[0,0,20,4]],idle3:[[0,0,20,4]],idle4:[[0,0,19,4]],idle5:[[0,0,19,4]],jump0:[[0,0,7,3]],jump1:[[0,0,33,8]],jump2:[[0,0,38,11]],jump3:[[0,0,45,10]],fall0:[[0,0,34,3]],dj0:[[0,0,18,5]],dj1:[[0,0,18,3],[0,96,35,99]],dj3:[[0,0,18,5]],dj4:[[0,0,22,11]],dj5:[[0,0,25,11]],lookUp0:[[0,0,5,1],[2,0,15,1],[13,0,25,4],[25,0,55,1]],lookUp1:[[6,0,18,3]],lookUp2:[[3,0,15,3]],atk00:[[0,0,37,1]],atk01:[[0,0,35,1]],atk02:[[0,0,44,1]],atk03:[[0,0,49,1]],up0:[[0,0,24,1]],up1:[[0,0,20,3]],up2:[[0,1,19,17]],up3:[[0,7,18,23]],up4:[[0,0,24,1]],down2:[[0,91,35,94]],down3:[[0,92,32,106]],hit2:[[13,91,42,92]],death0:[[0,0,40,3]]},
+  'amanha-dourado':{idle0:[[0,0,29,5]],idle1:[[0,0,27,5]],idle2:[[0,0,29,5]],idle3:[[0,0,29,6]],idle4:[[0,0,29,6]],idle5:[[0,0,30,6]],run0:[[0,0,36,4]],run1:[[0,0,33,4]],run2:[[0,0,33,4]],run3:[[0,0,37,4]],run4:[[0,0,34,4]],run5:[[0,0,36,4]],run6:[[0,0,30,5]],run7:[[0,0,30,4]],run8:[[0,0,30,4]],run9:[[0,0,31,4]],run10:[[0,0,35,5]],run11:[[0,0,32,5]],jump0:[[0,0,36,4]],jump1:[[0,0,34,11]],jump2:[[8,0,29,11],[25,0,38,10],[0,0,8,13]],jump3:[[0,0,7,9],[4,0,16,12],[16,0,37,10],[34,0,46,10]],fall0:[[0,0,36,6]],fall1:[[0,0,25,8]],dj0:[[0,0,19,8]],dj1:[[0,0,18,4]],dj3:[[0,0,18,6]],dj4:[[0,0,23,10]],dj5:[[0,0,25,9]],lookUp0:[[0,0,6,4],[2,0,16,4],[13,0,25,7],[25,0,46,4],[43,0,55,4]],lookUp1:[[0,0,8,3],[5,0,17,6],[17,0,38,3],[36,0,45,3]],lookUp2:[[0,0,5,3],[2,0,14,7],[14,0,36,3],[32,0,44,3]],atk00:[[0,0,35,4]],atk01:[[0,0,40,1]],atk07:[[0,0,35,3]],up0:[[0,0,24,5]],up1:[[0,0,19,13]],up2:[[0,0,21,14]],up3:[[0,0,22,3]],up4:[[0,0,24,4]],down0:[[0,0,51,4]],down1:[[0,0,49,5]],down2:[[0,0,49,2]],down3:[[0,0,54,1]],down4:[[0,0,54,1]],hit0:[[0,0,20,4]],hit1:[[0,0,18,4]],hit2:[[0,0,17,5]],hit3:[[0,0,18,4]],death0:[[0,0,40,4]],sombra0:[[0,0,57,4]]},
+  'amanha-azul':{idle0:[[0,0,29,5]],idle1:[[0,0,27,5]],idle2:[[0,0,29,5]],idle3:[[0,0,29,6]],idle4:[[0,0,29,6]],idle5:[[0,0,30,6]],run0:[[0,0,36,4]],run1:[[0,0,33,4]],run2:[[0,0,33,4]],run3:[[0,0,37,4]],run4:[[0,0,34,4]],run5:[[0,0,36,4]],run6:[[0,0,30,5]],run7:[[0,0,30,4]],run8:[[0,0,30,4]],run9:[[0,0,31,4]],run10:[[0,0,35,5]],run11:[[0,0,32,5]],jump0:[[0,0,36,4]],jump1:[[0,0,6,11],[6,0,28,8],[25,0,34,8]],jump2:[[8,0,29,11],[25,0,38,10],[0,0,8,13]],jump3:[[0,0,7,9],[4,0,16,12],[16,0,37,10],[34,0,46,10]],fall0:[[0,0,36,6]],fall1:[[0,0,25,8]],dj0:[[0,0,19,8]],dj1:[[0,0,18,4]],dj3:[[0,0,18,6]],dj4:[[0,0,23,10]],dj5:[[0,0,25,9]],lookUp0:[[0,0,6,4],[2,0,16,4],[13,0,25,7],[25,0,46,4],[43,0,55,4]],lookUp1:[[0,0,8,3],[5,0,17,6],[17,0,38,3],[36,0,45,3]],lookUp2:[[0,0,5,3],[2,0,14,7],[14,0,36,3],[32,0,44,3]],atk00:[[0,0,35,4]],atk01:[[0,0,40,1]],atk07:[[0,0,35,3]],up0:[[0,0,24,5]],up1:[[0,0,19,13]],up2:[[0,0,21,14]],up3:[[0,0,22,3]],up4:[[0,0,24,4]],down0:[[0,0,51,4]],down1:[[0,0,49,5]],down2:[[0,0,49,2]],down3:[[0,0,54,1]],down4:[[0,0,54,1]],hit0:[[0,0,20,4]],hit1:[[0,0,18,4]],hit2:[[0,0,17,5]],hit3:[[0,0,18,4]],death0:[[0,0,40,4]],sombra0:[[0,0,57,4]]},
+  'amanha-prata':{idle0:[[0,0,29,5]],idle1:[[0,0,27,5]],idle2:[[0,0,29,5]],idle3:[[0,0,29,6]],idle4:[[0,0,29,6]],idle5:[[0,0,30,6]],run0:[[0,0,36,4]],run1:[[0,0,33,4]],run2:[[0,0,33,4]],run3:[[0,0,37,4]],run4:[[0,0,34,4]],run5:[[0,0,36,4]],run6:[[0,0,30,5]],run7:[[0,0,30,4]],run8:[[0,0,30,4]],run9:[[0,0,31,4]],run10:[[0,0,35,5]],run11:[[0,0,32,5]],jump0:[[0,0,36,4]],jump1:[[0,0,6,11],[6,0,28,8],[25,0,34,7]],jump2:[[7,0,29,11],[0,0,8,13],[29,0,35,8]],jump3:[[0,0,46,12]],fall0:[[0,0,36,6]],fall1:[[0,0,25,8]],dj0:[[0,0,19,8]],dj1:[[0,0,18,4]],dj3:[[0,0,18,6]],dj5:[[0,0,25,9]],lookUp0:[[0,0,6,4],[2,0,16,4],[13,0,25,7],[25,0,46,4],[43,0,55,4]],lookUp1:[[0,0,8,3],[5,0,17,6],[17,0,38,3],[36,0,45,3]],lookUp2:[[0,0,5,3],[2,0,14,7],[14,0,36,3],[32,0,44,3]],atk00:[[0,0,35,4]],atk01:[[0,0,40,1]],atk07:[[0,0,35,3]],up0:[[0,0,24,5]],up1:[[0,0,19,13]],up2:[[0,0,21,14]],up3:[[0,0,22,3]],up4:[[0,0,24,4]],down0:[[0,0,51,4]],down1:[[0,0,21,5],[21,0,42,5],[40,0,49,5]],down2:[[0,0,49,2]],down3:[[0,0,54,1]],down4:[[0,0,54,1]],hit0:[[0,0,20,4]],hit1:[[0,0,18,4]],hit2:[[0,0,17,5]],hit3:[[0,0,18,4]],death0:[[0,0,9,4],[10,0,31,4],[28,0,40,4],[0,0,1,4]],sombra0:[[0,0,57,4]],dj4:[[0,0,20,7],[0,0,16,8]]},
 };
 
 // ---------- o que é da conta ----------
@@ -44,15 +55,17 @@ const Skins = {
 
   // baixa e recorta a prancha uma vez; promessa: true se deu certo. Se falhou, a próxima chamada tenta de novo
   carrega(id) {
-    const s = this.get(id), e = this.est[id]; if (!s) return Promise.resolve(false);
+    const s = this.get(id) || SKIN_FORMAS.find(x => x.id === id), e = this.est[id]; if (!s) return Promise.resolve(false);
     if (e && e.st !== 'erro') return e.p;
     const n = this.est[id] = { st: 'indo', F: null };
     n.p = Loader.img(s.src).then(im => {
       Loader.itens.delete(s.src);
       if (!im) throw new Error('não carregou ' + s.src);
-      n.F = Hero.corta(s.cls, im, SKIN_TEXTO[id]); n.st = 'ok';
+      n.F = Hero.corta(s.cls, im, SKIN_TEXTO[id]);
+      for (const [a, i, j] of s.repete || []) n.F[a][i] = n.F[a][j];
+      n.st = 'ok';
       this.pintaRetratos(); return true;
-    }).catch(err => { n.st = 'erro'; console.error('Outfit ' + s.nome + ':', err.message); this.render(); return false; });
+    }).catch(err => { n.st = 'erro'; n.t = Date.now(); console.error('Outfit ' + (s.nome || id) + ':', err.message); this.render(); return false; });
     return n.p;
   },
   // quadros do outfit, ou null enquanto ele não chegou (aí sai o visual padrão, sempre com aviso na tela)
@@ -61,6 +74,21 @@ const Skins = {
     if (e) return e.F;
     this.avisa(id); return null;
   },
+  // quadros da forma, se quem está em cena está transformado e o outfit tem uma; senão null (fica o visual normal do
+  // outfit, também enquanto a prancha da forma baixa). No PVP, S e CLS já são os do adversário na vez dele
+  forma(id) {
+    const s = this.get(id); if (!s || !s.formas || !Transform.active()) return null;
+    const k = s.formas[S.transformLv || 0], e = this.est[k];
+    if (e && e.F) return e.F;
+    if (k && (!e || (e.st === 'erro' && Date.now() - e.t > 30000))) this.carregaForma(k, s);
+    return null;
+  },
+  carregaForma(k, s) {
+    const de = this.est[k];
+    this.carrega(k).then(ok => { if (!ok && !de) UI.toast(`Uma transformação do outfit ${s.nome} não carregou. Mostrando o visual normal dele.`, 'warn'); });
+  },
+  // baixa as formas antes, em segundo plano, para a troca ser na hora
+  adianta(id) { const s = this.get(id); for (const k of new Set((s && s.formas) || [])) if (!this.est[k]) this.carregaForma(k, s); },
   avisa(id) {
     const s = this.get(id); if (!s) return;
     if (typeof UI !== 'undefined' && Game.mode !== 'title') UI.toast(`Carregando o outfit ${s.nome}...`, 'info');
@@ -75,6 +103,7 @@ const Skins = {
   entrou() {
     const k = this.key(CLS, S.outfit);
     if (k && !(this.est[k] && this.est[k].F)) { delete this.est[k]; this.avisa(k); }
+    this.adianta(k);
     this.sel = k; this.render();
   },
 
@@ -86,7 +115,7 @@ const Skins = {
       if (SLOT !== slot || this.sel !== id) return; // trocou de personagem ou escolheu outro enquanto baixava
     }
     if ((S.outfit || '') === id) return this.render();
-    S.outfit = id; writeSave(); Sfx.play('relic');
+    S.outfit = id; this.adianta(id); writeSave(); Sfx.play('relic');
     this.pintaRetratos(); this.render();
   },
   clica(id) {
@@ -146,7 +175,7 @@ const Skins = {
     $('of-padrao').textContent = eq ? 'Padrão' : 'Padrão (em uso)';
     const s = this.get(this.sel), e = s && this.est[s.id];
     $('of-nome').textContent = s ? s.nome : 'Visual padrão';
-    $('of-info').textContent = s ? RARITIES[s.rar].name + (s.fim ? ' · evento até ' + s.fim.split('-').reverse().join('/') : '') : CLASSES[CLS].name;
+    $('of-info').textContent = s ? RARITIES[s.rar].name + (s.fim ? ' · evento até ' + s.fim.split('-').reverse().join('/') : '') + (s.formas ? ' · muda com a aura' : '') : CLASSES[CLS].name;
     $('of-erro').textContent = !s ? '' : e && e.st === 'erro' ? 'A prancha deste outfit não carregou. Clique nele para tentar de novo.' : !e || e.st === 'indo' ? 'Carregando...' : '';
     if (s && !e) this.carrega(s.id).then(() => this.render());
     if (!this._raf) this._raf = requestAnimationFrame(t => this.corre(t));

@@ -115,9 +115,10 @@ const Hero = {
   },
   hasAnim(cls) { return !!this.cache['anim:' + cls]; },
   // quadros da classe com o outfit (sem informar: o do personagem atual, se for a classe dele)
-  anim(cls, out = cls === CLS ? Outfits.of() : '') {
+  anim(cls, out) {
+    const cena = out === undefined; if (cena) out = cls === CLS ? Outfits.of() : ''; // em cena: a transformação pode trocar a prancha
     const k = typeof Skins !== 'undefined' && Skins.key(cls, out);
-    return (k && Skins.anim(k)) || this.cache['anim:' + cls] || null;
+    return (k && ((cena && Skins.forma(k)) || Skins.anim(k))) || this.cache['anim:' + cls] || null;
   },
 
   // há quantos quadros de jogo o boneco está na mesma pose (recomeça se ficou um tempo sem ela)
@@ -253,7 +254,7 @@ Object.assign(Art, {
     Hero.blit(c, Q.cv, ox, oy);
     c.restore();
   },
-  portrait(c, size, cls = CLS, out) {
+  portrait(c, size, cls = CLS, out = cls === CLS ? Outfits.of() : '') {
     c.clearRect(0, 0, size, size);
     const F = Hero.anim(cls, out); if (!F) return;
     const Q = F.idle[Hero.PAUSA[cls] || 0], s = Math.round(34 * HERO_SIZE / Hero.K);
