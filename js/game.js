@@ -598,6 +598,7 @@ const tierMul = (t, k) => Math.pow(k, (t || 1) - 1);
 // vida dos inimigos: cresce 1,6x por tier até o 6; depois 1,25x (senão os tiers altos viram esponjas)
 const hpTier = t => (t = t || 1) <= 6 ? Math.pow(1.6, t - 1) : Math.pow(1.6, 5) * Math.pow(1.25, t - 6);
 
+const KB_ANDARILHO = 3; // recuo do bicho no golpe básico do Andarilho (1 = o das outras classes)
 class Enemy {
   constructor(x, y, w, h, hp, kind) {
     Object.assign(this, { x, y, w, h, hp, maxHp: hp, kind, vx: 0, vy: 0, flash: 0, kbT: 0, dead: false, onGround: false, loot: 0, xp: 0 });
@@ -818,7 +819,7 @@ class Flyer extends Enemy {
       this.vx += (this.hx - this.x) * .002;
       this.vy += (this.hy + Math.sin(this.t * .05) * 4 - this.y) * .004;
     }
-    const max = this.kbT > 0 ? 4 : this.swoopT > 0 ? 2.6 : 1.1 + this.tier * .03, sp = Math.hypot(this.vx, this.vy);
+    const max = this.kbT > 0 ? 12 : this.swoopT > 0 ? 2.6 : 1.1 + this.tier * .03, sp = Math.hypot(this.vx, this.vy);
     if (sp > max) { this.vx *= max / sp; this.vy *= max / sp; }
     this.vx *= .99; this.vy *= .99;
     moveBody(this);
@@ -900,7 +901,7 @@ class Wasp extends Enemy {
     const p = Game.player;
     const dx = p.cx - this.cx, dy = (p.cy - 2) - this.cy, d = Math.hypot(dx, dy) || 1;
     let max = 1.2;
-    if (this.kbT > 0) { this.kbT--; this.vx *= .9; this.vy *= .9; max = 4; }
+    if (this.kbT > 0) { this.kbT--; this.vx *= .9; this.vy *= .9; max = 12; }
     else if (this.state === 'hover') {
       if (d < 160 && p.state === 'normal') {
         this.facing = Math.sign(dx) || 1;
@@ -1379,6 +1380,8 @@ const Game = {
     const dmg = Math.max(1, Math.round((base + Math.floor(Math.random() * 3) - 1) * mult)) * (crit ? 2 : 1);
     const dir = o.dir !== undefined ? o.dir : p.atkDir === 'fwd' ? p.facing : Math.sign(e.cx - p.cx) || p.facing;
     e.hurt(dmg, dir);
+    // golpe básico do Andarilho (pedido do usuário): o bicho recua 3x mais; chefes continuam sem recuo
+    if (CLS === 'andarilho' && !o.ranged && !e.isBoss && e.kbT > 0) e.vx *= KB_ANDARILHO;
     Rings.onHit(e, dmg, o);
     S.stats.damage += dmg; S.stats.hits++; Session.damage += dmg;
     // sem ganho de Essência por acerto (pedido do usuário): Essência vem das poções e do anel sombrio
