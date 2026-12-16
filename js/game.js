@@ -463,11 +463,11 @@ class Player {
   // Andarilho (pedido do usuário): o dano vai até onde vai o desenho da lâmina (Hero.slash, medido na tela),
   // que cresce um pouco com a raridade do anel. Começa no corpo, para acertar quem está colado.
   bladeBox(dir, facing) {
-    const k = Hero.raro(), cx = this.cx, cy = this.cy;
-    if (dir === 'fwd') { const far = 20 + 20 * k, h = 12.4 * k, x = facing > 0 ? cx + 3 : cx - far; return { x, y: cy - 3 - h, w: far - 3, h: h * 2 }; }
-    const hw = 21 * k, x = cx + 3 * facing - hw;
-    if (dir === 'up') { const top = cy - 30 - 13 * k; return { x, y: top, w: hw * 2, h: this.y + 2 - top }; }
-    const y = this.y + this.h - 2; return { x, y, w: hw * 2, h: cy + 14 + 13 * k - y };
+    const k = Hero.raro(), g = Hero.cresce(dir), n = Hero.ALCANCE.andarilho, cx = this.cx, cy = this.cy;
+    if (dir === 'fwd') { const far = 20 + 20 * k + n, h = 12.4 * k * g, x = facing > 0 ? cx + 3 : cx - far; return { x, y: cy - 3 - h, w: far - 3, h: h * 2 }; }
+    const hw = 21 * k * g, x = cx + 3 * facing - hw;
+    if (dir === 'up') { const top = cy - 30 - 13 * k - n; return { x, y: top, w: hw * 2, h: this.y + 2 - top }; }
+    const y = this.y + this.h - 2; return { x, y, w: hw * 2, h: cy + 14 + 13 * k + n - y };
   }
   atkBox() { return this.atkT < 5 || this.atkRanged ? null : this.boxFor(this.atkDir); }
 

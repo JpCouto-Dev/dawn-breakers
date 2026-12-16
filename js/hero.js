@@ -169,14 +169,18 @@ const Hero = {
     return (C[r.el] = cv);
   },
   raro() { const r = typeof Rings !== 'undefined' && Rings.equipped(); return r ? 1 + r.r * .08 : 1; },
+  // Andarilho (pedido do usuário): a ponta do golpe vai 3 px mais longe nas três direções. A lâmina cresce a partir
+  // do corpo (40 px de comprimento para frente, 26 para cima/baixo); o dano (bladeBox) usa a mesma conta
+  ALCANCE: { andarilho: 3 },
+  cresce(d) { const n = this.ALCANCE[CLS] || 0; return 1 + n / ((d === 'fwd' ? 40 : 26) * this.raro()); },
   slash(c, p, X, Y) {
     const F = this.anim(CLS); if (!F || !(p.atkT > 0)) return;
-    const d = p.atkDir, q = d === 'up' ? F.slash_up : d === 'down' ? F.slash_down : F.slash;
-    const prog = 1 - p.atkT / 12, s = .5 * this.K * HERO_ZOOM * this.raro() * (.8 + .2 * Math.min(1, prog * 2.6));
+    const d = p.atkDir, m = (this.ALCANCE[CLS] || 0) / 2, q = d === 'up' ? F.slash_up : d === 'down' ? F.slash_down : F.slash;
+    const prog = 1 - p.atkT / 12, s = .5 * this.K * HERO_ZOOM * this.raro() * this.cresce(d) * (.8 + .2 * Math.min(1, prog * 2.6));
     c.save();
     c.globalAlpha = (p.atkT > 4 ? 1 : p.atkT / 4) * Math.min(1, prog * 4);
     c.translate(X + p.w / 2, Y + p.h / 2); if (p.facing < 0) c.scale(-1, 1);
-    c.translate(d === 'up' ? 3 : d === 'down' ? 3 : 20, d === 'up' ? -30 : d === 'down' ? 13 : -3);
+    c.translate(d === 'up' || d === 'down' ? 3 : 20 + m, d === 'up' ? -30 - m : d === 'down' ? 13 + m : -3);
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(this.deAnel(q), -q.w * s / 2, -q.h * s / 2, q.w * s, q.h * s);
     c.restore();
