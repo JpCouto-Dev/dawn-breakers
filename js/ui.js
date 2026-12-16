@@ -1050,7 +1050,7 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
     for (const sl of Slots.list) {
       const sv = readSave(sl.id), c = CLASSES[sl.cls];
       html += `<button class="t-cls ${sl.id === SLOT ? 'sel' : ''}" data-slot="${sl.id}">
-        <canvas width="96" height="96" data-por="${sl.cls}" data-out="${sl.outfit || ''}"></canvas>
+        <canvas width="96" height="96" data-por="${sl.cls}" data-out="${(sv && sv.outfit) || ''}"></canvas>
         <b>${sl.name}</b><em>${c.icon} ${c.name}</em>
         <span class="t-save">${sv ? `Nível ${sv.level} · ◆ ${fmt(sv.frags)}` : 'Novo'}</span>
       </button>`;
@@ -1090,7 +1090,7 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
         <canvas width="96" height="96" data-por="${id}"></canvas>
         <b>${c.icon} ${c.name}</b><em>${c.tag}</em><small>${c.desc}</small></button>`;
     $('t-pick').innerHTML = html;
-    document.querySelectorAll('#t-pick canvas').forEach(cv => Art.portrait(cv.getContext('2d'), 96, cv.dataset.por));
+    document.querySelectorAll('#t-pick canvas').forEach(cv => Art.portrait(cv.getContext('2d'), 96, cv.dataset.por, ''));
     $('t-name').placeholder = CLASSES[this._newCls].name;
     // escolher outfit (só das classes que têm outfit; por enquanto o Guerreiro)
     const OL = Outfits.LIST[this._newCls], box = $('t-outfit');
@@ -1120,8 +1120,9 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
     if (!SLOT) return this.openCreate(false);
     Sfx.init();
     $('title').classList.add('hidden');
-    this.drawPortraits(); this._res = null;
+    this._res = null;
     if (cont && readSave()) Game.continueGame(); else Game.newGame();
+    Skins.entrou(); this.drawPortraits(); // depois de abrir o save: o outfit está nele
   },
 };
 

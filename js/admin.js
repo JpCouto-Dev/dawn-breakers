@@ -55,6 +55,9 @@ const Admin = {
           </div>
           <div class="ad-row"><button class="ad-btn gold" data-ad="ringeq">Criar e equipar</button><button class="ad-btn" data-ad="ring">Só criar</button></div>
         </fieldset>
+        <fieldset><legend>Outfits (teste)</legend>
+          <div class="ad-row"><button class="ad-btn gold" data-ad="ofsim">Liberar todos</button><button class="ad-btn" data-ad="ofnao">Bloquear todos</button></div>
+        </fieldset>
         <fieldset><legend>Fragmentos</legend>
           <div class="ad-row"><label>Quantidade <input type="number" id="ad-frags" min="1" max="1000000000" value="1000" style="width:110px"></label></div>
           <div class="ad-row"><button class="ad-btn" data-ad="frags">◆ Dar comuns</button><button class="ad-btn gold" data-ad="gold">✦ Dar dourados</button></div>
@@ -117,6 +120,12 @@ const Admin = {
     }
     if (a === 'frags') { const n = this.num('ad-frags'); S.frags += n; return this.done(`+◆ ${fmt(n)}`); }
     if (a === 'gold') { const n = this.num('ad-frags'); S.gold = (S.gold || 0) + n; return this.done(`+✦ ${fmt(n)} dourados`); }
+    if (a === 'ofsim' || a === 'ofnao') {
+      Conta.testeLiberar(a === 'ofsim');
+      if (a === 'ofnao') Skins.clica('');
+      Skins.render();
+      return this.done(a === 'ofsim' ? 'outfits liberados (clique na foto do Perfil)' : 'outfits bloqueados');
+    }
     if (a === 'wear' || a === 'bag') return this.gear(a === 'wear');
     if (a === 'ring' || a === 'ringeq') return this.ring(a === 'ringeq');
   },

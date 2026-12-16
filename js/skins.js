@@ -1,0 +1,174 @@
+'use strict';
+// ============================================================
+//  Outfits (pedido do satochato em 2026-12-16): só visual, não mexe em nenhum atributo.
+//  Cada outfit é uma prancha completa da classe, na mesma grade da prancha padrão (Hero.Q faz o recorte).
+//  Etapa 1: janela de outfits do Perfil. A loja cash (etapa 2) vai usar esta mesma lista e a Conta.
+// ============================================================
+
+// preco = em cash; fim = data de saída da loja ('AAAA-MM-DD') para outfit de evento, null = permanente; rar = índice de RARITIES
+// prancha nova: troque o nome do arquivo (-v2, -v3...), para ninguém ficar com a antiga no cache
+const SKINS = [
+  { id: 'escarlate', nome: 'Lâmina Escarlate', cls: 'andarilho', rar: 4, preco: 1200, fim: null, src: 'img/outfits/andarilho-escarlate-v1.png', mini: 'img/outfits/mini-escarlate-v1.png' },
+  { id: 'crepusculo', nome: 'Caçador do Crepúsculo', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-crepusculo-v1.png', mini: 'img/outfits/mini-crepusculo-v1.png' },
+  { id: 'brasa', nome: 'Aprendiz da Brasa', cls: 'mago', rar: 2, preco: 600, fim: null, src: 'img/outfits/mago-brasa-v1.png', mini: 'img/outfits/mini-brasa-v1.png' },
+  { id: 'profano', nome: 'Pálido Profano', cls: 'sacerdote', rar: 4, preco: 1200, fim: null, src: 'img/outfits/sacerdote-profano-v1.png', mini: 'img/outfits/mini-profano-v1.png' },
+];
+// onde o texto da prancha ("dj #03") entra na caixa de cada quadro: [x0, y0, x1, y1] a partir do canto da caixa.
+// A prancha continua com as etiquetas; o recorte só não mostra esses pedaços (nenhum pixel do boneco cai neles)
+const SKIN_TEXTO = {
+  escarlate:{idle0:[[0,0,29,5]],idle1:[[0,0,27,5]],idle2:[[0,0,29,5]],idle3:[[0,0,29,6]],idle4:[[0,0,29,6]],idle5:[[0,0,30,6]],run0:[[0,0,36,4]],run1:[[0,0,33,4]],run2:[[0,0,33,4]],run3:[[0,0,37,4]],run4:[[0,0,34,4]],run5:[[0,0,36,4]],run6:[[0,0,30,5]],run7:[[0,0,30,4]],run8:[[0,0,30,4]],run9:[[0,0,31,4]],run10:[[0,0,35,5]],run11:[[0,0,32,5]],jump0:[[0,0,36,4]],jump1:[[0,0,34,11]],jump2:[[0,0,38,13]],jump3:[[0,0,46,12]],fall0:[[0,0,36,6]],fall1:[[0,0,25,8]],dj0:[[0,0,19,8]],dj1:[[0,0,18,4]],dj3:[[0,0,18,6]],dj4:[[0,0,22,10]],dj5:[[0,0,25,9]],lookUp0:[[0,0,55,8]],lookUp1:[[0,0,45,6]],lookUp2:[[0,0,44,7]],atk00:[[0,0,35,4]],atk01:[[0,0,40,1]],atk07:[[0,0,35,3]],up0:[[0,0,24,5]],up1:[[0,0,19,13]],up2:[[0,0,21,14]],up3:[[0,0,22,3]],up4:[[0,0,24,4]],down0:[[0,0,51,4]],down1:[[0,0,49,5]],down2:[[0,0,49,2]],down3:[[0,0,54,1]],down4:[[0,0,54,1]],hit0:[[0,0,20,4]],hit1:[[0,0,18,4]],hit2:[[0,0,17,5]],hit3:[[0,0,18,4]],death0:[[0,0,40,4]],sombra0:[[0,0,57,4]]},
+  profano:{idle0:[[0,0,18,3]],idle1:[[0,0,16,3]],idle2:[[0,0,18,2]],idle3:[[0,0,17,3]],idle4:[[0,0,17,2]],idle5:[[0,0,17,2]],run0:[[0,0,40,1]],run1:[[0,0,33,1]],run2:[[0,0,35,1]],run3:[[0,0,39,1]],run4:[[0,0,41,1]],run5:[[0,0,38,1]],run7:[[0,0,34,1]],run8:[[0,0,34,1]],run9:[[0,0,37,1]],run10:[[0,0,41,1]],run11:[[0,0,33,1]],jump0:[[0,93,21,94]],jump1:[[0,0,31,6]],jump2:[[0,0,35,10]],jump3:[[0,0,45,9]],fall0:[[0,0,36,3]],fall2:[[0,81,30,83]],dj0:[[0,0,19,3]],dj1:[[0,0,20,8],[0,101,37,104]],dj2:[[0,0,22,8],[0,101,39,103]],dj3:[[0,0,26,7]],dj4:[[0,0,23,5]],dj5:[[0,0,23,2]],lookUp0:[[0,0,40,5]],lookUp1:[[0,0,36,5]],lookUp2:[[0,0,38,5]],lookDown0:[[0,0,60,1]],atk00:[[0,0,26,1]],up0:[[0,0,15,2]],up1:[[0,0,13,12]],up2:[[0,0,16,11]],up3:[[0,0,16,8]],up4:[[0,0,18,6]],down0:[[0,0,45,2],[0,95,24,98]],down2:[[0,0,50,9],[0,102,29,104]],down3:[[0,0,53,9],[0,102,32,112]],hit0:[[0,0,14,1]],hit1:[[0,0,17,3]],hit2:[[0,0,16,2],[9,94,30,95]],hit3:[[0,0,15,3],[0,95,38,96]],death0:[[0,0,33,3]],sombra0:[[0,0,47,1]],solto1:[[1,0,31,2]],solto4:[[0,0,11,3],[15,0,27,3],[24,0,36,6],[36,0,66,3],[5,0,19,6]],solto5:[[6,0,19,2]]},
+  brasa:{idle0:[[0,0,15,2]],idle1:[[0,0,12,2]],idle2:[[0,0,13,2]],idle3:[[0,0,12,2]],idle4:[[0,0,13,2]],idle5:[[0,0,15,2]],run0:[[0,0,33,1]],run1:[[0,0,28,1]],run2:[[0,0,35,1]],run3:[[0,0,33,1]],run11:[[0,0,31,1]],jump0:[[0,93,20,94]],jump1:[[0,0,31,6]],jump2:[[0,0,35,11]],jump3:[[0,0,44,10]],fall0:[[0,0,36,4]],fall1:[[0,93,20,94]],fall2:[[0,83,29,85]],dj0:[[0,0,19,3],[0,95,36,97]],dj1:[[0,0,20,12],[0,105,37,108]],dj2:[[0,0,22,13],[0,105,39,108]],dj3:[[0,0,31,19]],dj4:[[0,0,18,16]],dj5:[[0,0,14,15]],lookUp0:[[0,0,41,5]],lookUp1:[[2,0,14,3]],lookUp2:[[2,0,14,1]],lookDown0:[[0,0,61,1]],atk00:[[0,0,26,2]],atk07:[[2,0,32,2]],up0:[[0,0,12,2]],up1:[[0,0,16,7]],up2:[[0,0,17,7]],up3:[[0,0,16,6]],up4:[[0,0,18,6]],down0:[[0,0,51,2]],down1:[[0,0,47,4]],hit0:[[0,0,14,2]],hit1:[[0,0,24,2],[18,94,40,95]],hit2:[[0,0,22,3],[15,95,36,96]],hit3:[[0,0,22,3],[0,95,45,97]],death0:[[0,0,33,2]],sombra0:[[0,0,47,1]],solto4:[[2,0,33,2]]},
+  crepusculo:{idle0:[[0,0,19,4]],idle1:[[0,0,18,4]],idle2:[[0,0,20,4]],idle3:[[0,0,20,4]],idle4:[[0,0,19,4]],idle5:[[0,0,19,4]],jump0:[[0,0,7,3]],jump1:[[0,0,33,8]],jump2:[[0,0,38,11]],jump3:[[0,0,45,10]],fall0:[[0,0,34,3]],dj0:[[0,0,18,5]],dj1:[[0,0,18,3],[0,96,35,99]],dj3:[[0,0,18,5]],dj4:[[0,0,22,11]],dj5:[[0,0,25,11]],lookUp0:[[0,0,5,1],[2,0,15,1],[13,0,25,4],[25,0,55,1]],lookUp1:[[6,0,18,3]],lookUp2:[[3,0,15,3]],atk00:[[0,0,37,1]],atk01:[[0,0,35,1]],atk02:[[0,0,44,1]],atk03:[[0,0,49,1]],up0:[[0,0,24,1]],up1:[[0,0,20,3]],up2:[[0,1,19,17]],up3:[[0,7,18,23]],up4:[[0,0,24,1]],down2:[[0,91,35,94]],down3:[[0,92,32,106]],hit2:[[13,91,42,92]],death0:[[0,0,40,3]]},
+};
+
+// ---------- o que é da conta ----------
+// ÚNICO lugar que guarda a posse dos outfits. Hoje fica neste navegador; quando houver validação no servidor,
+// só as funções daqui mudam. A compra (etapa 2) entra aqui como UMA operação: confere, debita e libera junto.
+const Conta = {
+  KEY: 'dawn_conta',
+  ler() { try { const d = JSON.parse(Store.get(this.KEY) || '{}'); return { outfits: Array.isArray(d.outfits) ? d.outfits : [] }; } catch (e) { return { outfits: [] }; } },
+  gravar(d) { Store.set(this.KEY, JSON.stringify(d)); },
+  tem(id) { return this.ler().outfits.includes(id); },
+  // só para teste (painel ADMIN)
+  testeLiberar(on) { const d = this.ler(); d.outfits = on ? SKINS.map(s => s.id) : []; this.gravar(d); },
+};
+
+const Skins = {
+  est: {}, filtro: 'todas', sel: '', _raf: 0,
+  get(id) { return SKINS.find(s => s.id === id) || null; },
+  // id do outfit se ele existe e é da classe; senão '' (visual padrão)
+  key(cls, id) { const s = id && this.get(id); return s && s.cls === cls ? s.id : ''; },
+
+  // baixa e recorta a prancha uma vez; promessa: true se deu certo. Se falhou, a próxima chamada tenta de novo
+  carrega(id) {
+    const s = this.get(id), e = this.est[id]; if (!s) return Promise.resolve(false);
+    if (e && e.st !== 'erro') return e.p;
+    const n = this.est[id] = { st: 'indo', F: null };
+    n.p = Loader.img(s.src).then(im => {
+      Loader.itens.delete(s.src);
+      if (!im) throw new Error('não carregou ' + s.src);
+      n.F = Hero.corta(s.cls, im, SKIN_TEXTO[id]); n.st = 'ok';
+      this.pintaRetratos(); return true;
+    }).catch(err => { n.st = 'erro'; console.error('Outfit ' + s.nome + ':', err.message); this.render(); return false; });
+    return n.p;
+  },
+  // quadros do outfit, ou null enquanto ele não chegou (aí sai o visual padrão, sempre com aviso na tela)
+  anim(id) {
+    const e = this.est[id];
+    if (e) return e.F;
+    this.avisa(id); return null;
+  },
+  avisa(id) {
+    const s = this.get(id); if (!s) return;
+    if (typeof UI !== 'undefined' && Game.mode !== 'title') UI.toast(`Carregando o outfit ${s.nome}...`, 'info');
+    this.carrega(id).then(ok => { if (!ok) UI.toast(`O outfit ${s.nome} não carregou. Mostrando o visual padrão.`, 'warn'); });
+  },
+  pintaRetratos() {
+    document.querySelectorAll('canvas[data-por][data-out]').forEach(cv => Art.portrait(cv.getContext('2d'), cv.width, cv.dataset.por, cv.dataset.out));
+    if (typeof UI !== 'undefined') { UI.drawPortraits(); UI.dirty = true; }
+    if (typeof Corpo !== 'undefined') Corpo.render(true);
+  },
+  // entrou no jogo com um personagem
+  entrou() {
+    const k = this.key(CLS, S.outfit);
+    if (k && !(this.est[k] && this.est[k].F)) { delete this.est[k]; this.avisa(k); }
+    this.sel = k; this.render();
+  },
+
+  async equipa(id) {
+    const s = this.get(id), slot = SLOT;
+    if (id) {
+      if (!s || s.cls !== CLS || !Conta.tem(id)) return;
+      if (!await this.carrega(id)) { UI.toast(`O outfit ${s.nome} não carregou. Nada foi trocado.`, 'warn'); return; }
+      if (SLOT !== slot || this.sel !== id) return; // trocou de personagem ou escolheu outro enquanto baixava
+    }
+    if ((S.outfit || '') === id) return this.render();
+    S.outfit = id; writeSave(); Sfx.play('relic');
+    this.pintaRetratos(); this.render();
+  },
+  clica(id) {
+    this.sel = id; this.render();
+    if (!id || Conta.tem(id)) return this.equipa(id);
+    Sfx.play('ui'); this.carrega(id).then(() => this.render());
+    UI.toast('Outfit bloqueado. A loja cash chega em breve.', 'info');
+  },
+
+  // ---------- janela ----------
+  monta() {
+    const p = document.createElement('section');
+    p.className = 'panel'; p.id = 'p-outfits'; p.dataset.pos = 'left:50%;top:92px;transform:translateX(-50%)';
+    p.innerHTML = `
+      <div class="ph"><span class="pico">✦</span><div class="ptitle"><small id="of-quem"></small>OUTFITS</div>
+        <div class="pbtns"><button data-act="lock">🔓</button><button data-act="close">✕</button></div></div>
+      <div class="pb of-pb">
+        <div class="of-lado">
+          <div class="of-filtros">${[['todas', 'Todas'], ['possuidas', 'Possuídas'], ['bloqueadas', 'Bloqueadas']].map(([k, n]) => `<button class="tab" data-f="${k}">${n}</button>`).join('')}</div>
+          <div class="of-lista" id="of-lista"></div>
+          <button class="sbtn of-padrao" id="of-padrao">Padrão</button>
+        </div>
+        <div class="of-prev"><canvas id="of-cv" width="440" height="360"></canvas><div class="of-erro" id="of-erro"></div><b id="of-nome"></b><small id="of-info"></small></div>
+      </div>`;
+    document.getElementById('p-perfil').parentNode.appendChild(p);
+    DEFAULT_HIDDEN.push('p-outfits');
+    p.addEventListener('click', e => {
+      const f = e.target.closest('[data-f]'), c = e.target.closest('[data-skin]');
+      if (f) { this.filtro = f.dataset.f; Sfx.play('ui'); this.render(); }
+      else if (c) this.clica(c.dataset.skin);
+      else if (e.target.closest('#of-padrao')) this.clica('');
+    });
+    const foto = document.getElementById('portrait');
+    foto.title = 'Outfits'; foto.addEventListener('click', () => { this.abre(); Sfx.play('ui'); });
+  },
+  abre() {
+    this.sel = this.key(CLS, S.outfit);
+    if (!UI.visible('p-outfits')) UI.togglePanel('p-outfits'); else UI.front(document.getElementById('p-outfits'));
+    this.render();
+  },
+  render() {
+    const $ = id => document.getElementById(id);
+    if (!$('p-outfits') || !UI.visible('p-outfits')) return;
+    const eq = this.key(CLS, S.outfit), meus = SKINS.filter(s => s.cls === CLS);
+    const L = meus.filter(s => this.filtro === 'todas' || Conta.tem(s.id) === (this.filtro === 'possuidas'));
+    $('of-quem').textContent = `${(Slots.get() || {}).name || ''} · ${CLASSES[CLS].name}`;
+    document.querySelectorAll('#p-outfits [data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === this.filtro));
+    $('of-lista').innerHTML = L.map(s => {
+      const R = RARITIES[s.rar], tem = Conta.tem(s.id), on = s.id === eq, er = (this.est[s.id] || {}).st === 'erro';
+      return `<button class="of-card ${tem || on ? '' : 'trava'} ${on ? 'eq' : ''} ${s.id === this.sel ? 'sel' : ''}" data-skin="${s.id}" style="--rc:${R.color}">
+        <span class="of-foto"><img src="${s.mini}" alt="" draggable="false">${tem || on ? '' : '<i>🔒</i>'}</span>
+        <b>${s.nome}</b><em>${R.name}</em>
+        <span class="of-st">${er ? 'Erro ao carregar' : on ? 'Equipada' : tem ? 'Possuída' : fmt(s.preco) + ' cash'}</span></button>`;
+    }).join('') || `<div class="of-vazio">${this.filtro === 'possuidas' ? 'Nenhum outfit desta classe ainda.' : 'Nenhum outfit bloqueado.'}</div>`;
+    $('of-lista').querySelectorAll('img').forEach(im => im.addEventListener('error', () => { im.parentNode.classList.add('falhou'); }));
+    $('of-padrao').classList.toggle('gold', !eq);
+    $('of-padrao').textContent = eq ? 'Padrão' : 'Padrão (em uso)';
+    const s = this.get(this.sel), e = s && this.est[s.id];
+    $('of-nome').textContent = s ? s.nome : 'Visual padrão';
+    $('of-info').textContent = s ? RARITIES[s.rar].name + (s.fim ? ' · evento até ' + s.fim.split('-').reverse().join('/') : '') : CLASSES[CLS].name;
+    $('of-erro').textContent = !s ? '' : e && e.st === 'erro' ? 'A prancha deste outfit não carregou. Clique nele para tentar de novo.' : !e || e.st === 'indo' ? 'Carregando...' : '';
+    if (s && !e) this.carrega(s.id).then(() => this.render());
+    if (!this._raf) this._raf = requestAnimationFrame(t => this.corre(t));
+  },
+  // prévia grande: corrida em loop, no passo do jogo (12 quadros = 96 px, a RUN px por tique = 4 tiques por quadro)
+  corre(t) {
+    this._raf = 0;
+    if (!UI.visible('p-outfits')) return;
+    this._raf = requestAnimationFrame(n => this.corre(n));
+    const cv = document.getElementById('of-cv'), c = cv.getContext('2d');
+    const s = this.get(this.sel), F = s ? (this.est[s.id] || {}).F : Hero.anim(CLS, '');
+    c.clearRect(0, 0, cv.width, cv.height); if (!F) return;
+    const q = F.run[Math.floor(t / 1000 * 60 * RUN / 8) % F.run.length], k = 3.1, x = cv.width / 2, y = cv.height - 34;
+    c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(x, y + 2, 80, 11, 0, 0, Math.PI * 2); c.fill();
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(q.cv, x - q.ax * k, y - q.ay * k, q.w * k, q.h * k);
+  },
+};
+
+// o resto do jogo (PVP, inventário do corpo) pergunta o outfit por aqui; ele fica no save do personagem
+Outfits.of = () => S.outfit || '';
+Skins.monta();
+// personagens que já estão de outfit: a prancha entra no carregamento inicial
+for (const sl of Slots.list) {
+  let o = ''; try { o = (JSON.parse(Store.get(Slots.key(sl.id)) || '{}') || {}).outfit; } catch (e) { }
+  const k = Skins.key(sl.cls, o); if (k) Loader.espera(Skins.carrega(k));
+}

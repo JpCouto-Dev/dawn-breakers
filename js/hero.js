@@ -94,23 +94,31 @@ const Hero = {
       Loader.usa(this.SRC[cls], im => { this.build(cls, im); this.pronto(cls); });
     }
   },
-  build(cls, im) {
+  build(cls, im) { this.cache['anim:' + cls] = this.corta(cls, im); },
+  // recorta uma prancha na grade da classe (a padrão ou a de um outfit, js/skins.js). texto = pedaços de cada
+  // quadro em que aparece a etiqueta da prancha, deixados de fora
+  corta(cls, im, texto) {
     const out = {};
-    for (const a in this.Q[cls]) out[a] = this.Q[cls][a].map(([x0, y0, x1, y1, ax, ay]) => {
+    for (const a in this.Q[cls]) out[a] = this.Q[cls][a].map(([x0, y0, x1, y1, ax, ay], i) => {
       const w = x1 - x0, h = y1 - y0, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-      cv.getContext('2d').drawImage(im, x0, y0, w, h, 0, 0, w, h);
+      const g = cv.getContext('2d'); g.drawImage(im, x0, y0, w, h, 0, 0, w, h);
+      for (const [a0, b0, a1, b1] of (texto && texto[a + i]) || []) g.clearRect(a0, b0, a1 - a0, b1 - b0);
       return { cv, ax, ay, w, h };
     });
     out.solto.forEach((q, i) => { out[this.SOLTO[i]] = q; });
-    this.cache['anim:' + cls] = out;
+    return out;
   },
   // retratos que já tinham sido desenhados vazios
   pronto(cls) {
-    document.querySelectorAll('canvas[data-por="' + cls + '"]').forEach(cv => Art.portrait(cv.getContext('2d'), cv.width, cls));
+    document.querySelectorAll('canvas[data-por="' + cls + '"]').forEach(cv => Art.portrait(cv.getContext('2d'), cv.width, cls, cv.dataset.out || ''));
     if (typeof UI !== 'undefined') { if (typeof CLS !== 'undefined' && CLS === cls && UI.drawPortraits) UI.drawPortraits(); UI.dirty = true; }
   },
   hasAnim(cls) { return !!this.cache['anim:' + cls]; },
-  anim(cls) { return this.cache['anim:' + cls] || null; },
+  // quadros da classe com o outfit (sem informar: o do personagem atual, se for a classe dele)
+  anim(cls, out = cls === CLS ? Outfits.of() : '') {
+    const k = typeof Skins !== 'undefined' && Skins.key(cls, out);
+    return (k && Skins.anim(k)) || this.cache['anim:' + cls] || null;
+  },
 
   // há quantos quadros de jogo o boneco está na mesma pose (recomeça se ficou um tempo sem ela)
   desde(p, pose) {
@@ -245,9 +253,9 @@ Object.assign(Art, {
     Hero.blit(c, Q.cv, ox, oy);
     c.restore();
   },
-  portrait(c, size, cls = CLS) {
+  portrait(c, size, cls = CLS, out) {
     c.clearRect(0, 0, size, size);
-    const F = Hero.anim(cls); if (!F) return;
+    const F = Hero.anim(cls, out); if (!F) return;
     const Q = F.idle[Hero.PAUSA[cls] || 0], s = Math.round(34 * HERO_SIZE / Hero.K);
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(Q.cv, Q.ax - s / 2, 3, s, s, 0, 0, size, size);
