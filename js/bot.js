@@ -140,11 +140,13 @@ const Bot = {
       const gap = Math.abs(dx) - (e.w / 2 + p.w / 2);
       if (e.isBoss && !e.ghost && Math.abs(dy) < 30) {
         // chefes no chão: mantém distância de golpe sem encostar
-        if (gap < 6) {
+        // Andarilho: luta na ponta da lâmina (pedido do usuário); as outras classes, sem flecha/magia, de perto
+        const lam = this.bladeReach(p), perto = lam ? lam - 20 : 6, longe = lam ? lam - 5 : 15;
+        if (gap < perto) {
           const away = -Math.sign(dx) || 1;
           const wallBehind = World.isSolid(Math.floor((p.cx + away * 14) / T), Math.floor((p.y + p.h - 1) / T));
           if (wallBehind) { dir = -away; jump(20); } else dir = away;
-        } else if (gap > 15) dir = Math.sign(dx);
+        } else if (gap > longe) dir = Math.sign(dx);
         else { dir = 0; this.attackIfPossible(p, [e], H); }
       } else if (this.attackIfPossible(p, [e], H)) dir = 0;
       else if (e.isBoss && e.flier && e.state !== 'rest') {
@@ -172,7 +174,7 @@ const Bot = {
         // fica a uma distância de golpe, sem encostar
         // (monstro logo abaixo, colado no degrau: o golpe não alcança, então desce até ele)
         const below = p.onGround && (e.y + e.h) > (p.y + p.h) + 6 && Math.abs(dx) < 3 * T;
-        if (Math.abs(dx) < 10 + e.w / 2 && !above && !step && !below) dir = 0;
+        if ((Math.abs(dx) < 10 + e.w / 2 || this.inBlade(p, e)) && !above && !step && !below) dir = 0;
         else if (below) dir = Math.sign(dx) || p.facing;
         if (above && close && dy > -110 && p.onGround) jump(20);
         else if (step && Math.abs(dx) < 30 + e.w / 2 && p.onGround) jump(16);
@@ -396,12 +398,24 @@ const Bot = {
     return 0;
   },
 
+  // Andarilho: quanto a lâmina passa do corpo para a frente (0 = outra classe)
+  bladeReach(p) { return CLS === 'andarilho' ? p.boxFor('fwd', 1).w - 2 : 0; },
+  // o bicho já está ao alcance da lâmina (com 4 px de folga)? Então espera a recarga ali, sem colar nele (pedido do usuário)
+  inBlade(p, e) {
+    if (!this.bladeReach(p) || !p.onGround) return false;
+    const f = Math.sign(e.cx - p.cx) || p.facing;
+    return !this.risky(p, f) && overlap(insetBox(p.boxFor('fwd', f), 4), e);
+  },
+  // golpe para frente empurra para trás: não ataca de costas para espinhos
+  risky(p, f) {
+    const bx = f > 0 ? p.x - 22 : p.x + p.w + 22; const foot = Math.floor((p.y + p.h - 1) / T);
+    for (let ty = foot; ty <= foot + 4; ty++) if (World.at(Math.floor(bx / T), ty) === '^' || World.at(Math.floor((p.x + (f > 0 ? -8 : p.w + 8)) / T), ty) === '^') return true;
+    return false;
+  },
   attackIfPossible(p, foes, H) {
     if (p.atkCD > 0 || p.dashT) return false;
     if (Cls.ranged() && Cls.canShoot()) return this.shootIfPossible(p, foes, H);
-    // golpe para frente empurra para trás: não ataca de costas para espinhos
-    const risky = f => { const bx = f > 0 ? p.x - 22 : p.x + p.w + 22; const foot = Math.floor((p.y + p.h - 1) / T);
-      for (let ty = foot; ty <= foot + 4; ty++) if (World.at(Math.floor(bx / T), ty) === '^' || World.at(Math.floor((p.x + (f > 0 ? -8 : p.w + 8)) / T), ty) === '^') return true; return false; };
+    const risky = f => this.risky(p, f);
     for (const e of foes) {
       if (e.dead || e.untargetable) continue;
       const eb = { x: e.x - 2 + e.vx * 3, y: e.y - 2 + e.vy * 3, w: e.w + 4, h: e.h + 4 };
