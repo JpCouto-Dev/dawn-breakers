@@ -292,10 +292,23 @@ const Nuvem = (() => {
     await sincronizar();
     ligarChat();
   }
+  // o jogo se chamava Hollow JP: quem já estava logado passa para a chave nova sem precisar entrar de novo
+  const CHAVE = 'dawnbreakers-auth', CHAVE_ANTIGA = 'hollowjp-auth';
+  function migrarLogin() {
+    try {
+      for (const fim of ['', '-code-verifier', '-user']) {
+        const v = localStorage.getItem(CHAVE_ANTIGA + fim);
+        if (v === null) continue;
+        if (localStorage.getItem(CHAVE + fim) === null) localStorage.setItem(CHAVE + fim, v);
+        localStorage.removeItem(CHAVE_ANTIGA + fim);
+      }
+    } catch (e) { }
+  }
   function iniciar() {
+    migrarLogin();
     try {
       if (typeof supabase === 'undefined') throw new Error('biblioteca não carregou');
-      sb = supabase.createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'hollowjp-auth' } });
+      sb = supabase.createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: CHAVE } });
     } catch (e) { console.warn('Nuvem desligada:', e.message); sb = null; }
     montar();
     if (!sb) return;

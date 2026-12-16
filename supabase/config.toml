@@ -1,4 +1,4 @@
-# Supabase do Hollow JP (projeto hollow-jp, região São Paulo).
+# Supabase do Dawn Breakers (projeto criado como hollow-jp, região São Paulo).
 # As mudanças do banco ficam em supabase/migrations: com a ligação do GitHub ativa,
 # cada migração nova que chega na branch main é aplicada no banco de produção.
 project_id = "hollow-jp"
