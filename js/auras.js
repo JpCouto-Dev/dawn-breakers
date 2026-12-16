@@ -15,7 +15,7 @@ const AURAS = [
 ];
 const AuraSheet = {
   ready: true, // sempre as pranchas: enquanto uma carrega, a aura dela só não aparece
-  LOOP: [4, 5, 6, 7, 6, 5], T: 5, NASCE: 4, APAGA: 5, // T, NASCE e APAGA = ticks por quadro no loop, no começo e no fim
+  LOOP: [4, 5, 6, 7, 6, 5], T: 10, NASCE: 4, APAGA: 5, // T, NASCE e APAGA = ticks por quadro no loop, no começo e no fim
   load() {
     for (const A of AURAS) {
       if (!A.src) continue;
