@@ -1,8 +1,8 @@
 'use strict';
 // ============================================================
 //  Auras das transformações: uma prancha do usuário (img/vfx/aura-*-v2.png) por
-//  forma, 12 quadros em grade de 6 x 2. A aura nasce no #00 a #03, fica indo e
-//  voltando do #04 ao #07 e apaga no #08 a #11. A Azul é a prancha da Dourada
+//  forma, 12 quadros em grade de 6 x 2. A aura nasce no #00 a #03, fica repetindo
+//  do #04 ao #07 (do #07 volta direto ao #04) e apaga no #08 a #11. A Azul é a prancha da Dourada
 //  pintada de azul.
 // ============================================================
 const AURA_ALPHA = .75; // um pouco transparente (pedido do usuário: dá para ver o fundo através da aura)
@@ -15,7 +15,7 @@ const AURAS = [
 ];
 const AuraSheet = {
   ready: true, // sempre as pranchas: enquanto uma carrega, a aura dela só não aparece
-  LOOP: [4, 5, 6, 7, 6, 5], T: 10, NASCE: 4, APAGA: 5, // T, NASCE e APAGA = ticks por quadro no loop, no começo e no fim
+  LOOP: [4, 5, 6, 7], T: 10, NASCE: 4, APAGA: 5, // T, NASCE e APAGA = ticks por quadro no loop, no começo e no fim
   load() {
     for (const A of AURAS) {
       if (!A.src) continue;
