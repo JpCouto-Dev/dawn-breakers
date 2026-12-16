@@ -14,14 +14,8 @@ const VFX = {
   tints: new Map(),
 
   load() {
-    let left = 2;
-    const done = () => { if (--left === 0) this.finish(); };
-    for (const n of ['a', 'b']) {
-      const im = new Image();
-      im.onload = () => { try { this.cutSheet(im, n); } catch (e) { console.warn('VFX', e); } done(); };
-      im.onerror = done;
-      im.src = `img/vfx/prancha-${n}.webp?v=1`;
-    }
+    const jobs = ['a', 'b'].map(n => Loader.usa(`img/vfx/prancha-${n}.webp?v=1`, im => this.cutSheet(im, n)));
+    Loader.espera(Promise.all(jobs).then(() => this.finish()).catch(e => console.warn('VFX', e)));
   },
   finish() {
     // nas partículas só entram as peças pequenas (estrelinhas, brilhos, chamas curtas);

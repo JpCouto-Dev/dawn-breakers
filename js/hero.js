@@ -91,10 +91,7 @@ const Hero = {
 
   load() {
     for (const cls in this.SRC) {
-      const im = new Image();
-      im.onload = () => { this.build(cls, im); this.pronto(cls); };
-      im.onerror = () => console.error('Prancha do herói não carregou:', this.SRC[cls]);
-      im.src = this.SRC[cls];
+      Loader.usa(this.SRC[cls], im => { this.build(cls, im); this.pronto(cls); });
     }
   },
   build(cls, im) {

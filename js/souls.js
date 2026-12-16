@@ -14,8 +14,7 @@ const Souls = {
   H: 15,    // altura da célula no jogo (px)
 
   load() {
-    const im = new Image();
-    im.onload = () => {
+    Loader.usa('img/particulas.png?v=1', im => {
       for (const R of [this.ROW1, this.ROW2]) for (const [a, b] of R.x) {
         const cx = (a + b) / 2, w = this.CELL, h = R.y[1] - R.y[0], c = document.createElement('canvas');
         c.width = w; c.height = h;
@@ -23,8 +22,7 @@ const Souls = {
         this.f.push(c);
       }
       this.ready = true;
-    };
-    im.src = 'img/particulas.png?v=1';
+    });
   },
   put(c, i, x, y, k = 1, a = 1) {
     const im = this.f[i]; if (!im) return;

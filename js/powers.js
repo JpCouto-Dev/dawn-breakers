@@ -44,8 +44,7 @@ const Powers = {
   LUZ: [[150, 90, 20], [255, 196, 70], [255, 238, 170], [255, 255, 255]],
 
   load() {
-    const im = new Image();
-    im.onload = () => {
+    Loader.usa('img/poderes/poderes.webp?v=1', im => {
       for (const el in this.BOX) {
         this.img[el] = {};
         for (const t in this.BOX[el]) this.img[el][t] = this.BOX[el][t].map(b => this.cut(im, b));
@@ -58,8 +57,7 @@ const Powers = {
       this.img.luz = {};
       for (const t in this.img.fogo) this.img.luz[t] = this.img.fogo[t].map(c => this.recolor(c, this.LUZ));
       this.ready = true;
-    };
-    im.src = 'img/poderes/poderes.webp?v=1';
+    });
   },
   cut(im, [x0, y0, x1, y1]) {
     const m = 2, w = x1 - x0 + m * 2, h = y1 - y0 + m * 2, c = document.createElement('canvas');

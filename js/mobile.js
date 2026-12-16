@@ -68,4 +68,4 @@ const Mobile = {
     setInterval(sync, 250); sync();
   },
 };
-window.addEventListener('load', () => Mobile.init());
+Loader.aoCarregar(() => Mobile.init());

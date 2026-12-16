@@ -41,15 +41,14 @@ const Outfits = {
   load() {
     for (const id in this.SHEET) {
       if (!Object.values(this.LIST).some(L => L.some(o => o.id === id))) continue;   // outfit fora da lista: nem baixa a prancha
-      const S = this.SHEET[id], im = new Image();
-      im.onload = () => {
+      const S = this.SHEET[id];
+      Loader.usa(S.src, im => {
         this.img[id] = im;
         for (const k in Hero.cache) if (k.startsWith('anim:' + S.cls + '#' + id)) delete Hero.cache[k];
         // retratos da tela de entrada que já estavam desenhados com o visual padrão
         document.querySelectorAll('canvas[data-out="' + id + '"]').forEach(cv => Art.portrait(cv.getContext('2d'), cv.width, S.cls, id));
         if (typeof UI !== 'undefined') UI.dirty = true;
-      };
-      im.src = S.src;
+      });
     }
   },
   buildSheet(outfit, base) {

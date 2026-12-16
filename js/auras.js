@@ -25,14 +25,11 @@ const AuraSheet = {
   load() {
     for (const A of AURAS) {
       if (!A.src) continue;
-      const im = new Image();
-      im.onload = () => {
+      Loader.usa(A.src, im => {
         A.im = im;
         if (A.vapor) A.vap = this.soTopo(A);
         if (A === AURAS[0]) { try { AURAS[1].im = this.pintaAzul(im); } catch (e) { console.warn('AuraSheet azul', e); } }
-      };
-      im.onerror = () => console.warn('AuraSheet: não carregou ' + A.src);
-      im.src = A.src;
+      });
     }
   },
   // Vapor (pedido do usuário, Kaioken evaporando e subindo): cópia da prancha em que a chama vai sumindo até a base

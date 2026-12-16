@@ -1995,7 +1995,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('beforeunload', () => { if (Game.mode !== 'title') writeSave(); });
 
-window.addEventListener('load', () => {
+Loader.aoCarregar(() => {
   resize();
   UI.init();
   World.load('clareira');
@@ -2003,5 +2003,6 @@ window.addEventListener('load', () => {
   Game.player.x = sp.tx * T; Game.player.y = sp.ty * T;
   Game.cam.x = 60; Game.cam.y = World.h * T - VIEW_H;
   UI.showTitle(!!readSave());
-  requestAnimationFrame(loop);
+  Game.render(); // primeiro quadro já pronto atrás da tela de loading
+  Loader.aoAbrir(() => { last = performance.now(); requestAnimationFrame(loop); });
 });

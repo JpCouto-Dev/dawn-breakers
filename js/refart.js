@@ -22,17 +22,17 @@ const RefArt = {
     for (const [k, v] of Object.entries(REF_ART.deco)) add('deco_' + k, v.src);
     for (const [m, def] of Object.entries(REF_ART.mob)) for (const [a, list] of Object.entries(def.anim)) list.forEach((v, i) => add(`mob_${m}_${a}_${i}`, v.src));
     // pôr do sol com castelo e pontes (pedido do usuário, img/medio/por-do-sol-*): fundo das hunts do Normal em 3 faixas com parallax
-    for (const n of [1, 2, 3]) jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { this.img['bgN_p' + n] = im; res(); }; im.onerror = res; im.src = `img/medio/por-do-sol-${n}.webp?v=1`; }));
+    for (const n of [1, 2, 3]) jobs.push(Loader.usa(`img/medio/por-do-sol-${n}.webp?v=1`, im => { this.img['bgN_p' + n] = im; }));
     // caverna aberta para o pôr do sol (pedido do usuário, img/medio/caverna-*): fundo das hunts do Médio em 3 camadas com parallax
-    for (const n of [1, 2, 3]) jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { this.img['bgM_p' + n] = im; res(); }; im.onerror = res; im.src = `img/medio/caverna-${n}.webp?v=1`; }));
+    for (const n of [1, 2, 3]) jobs.push(Loader.usa(`img/medio/caverna-${n}.webp?v=1`, im => { this.img['bgM_p' + n] = im; }));
     // enfeites de outono (pedido do usuário): também só nas hunts do Normal; cada item é recortado das pranchas
-    for (const n of [1, 2]) jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { this.cutDeco(im, 'N', n); res(); }; im.onerror = res; im.src = `img/deco-normal-${n}.webp?v=1`; }));
+    for (const n of [1, 2]) jobs.push(Loader.usa(`img/deco-normal-${n}.webp?v=1`, im => { this.cutDeco(im, 'N', n); }));
     // enfeites e plataformas da caverna de runas (pedido do usuário): hunts do Médio
-    jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { this.cutDeco(im, 'M', 1); res(); }; im.onerror = res; im.src = 'img/medio/atlas.png?v=1'; }));
+    jobs.push(Loader.usa('img/medio/atlas.png?v=1', im => { this.cutDeco(im, 'M', 1); }));
     // caverna de lava com estátuas (pedido do usuário): fundo, enfeites e plataformas das hunts do Difícil
-    for (const n of [1, 2, 3]) jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { this.img['bgD_p' + n] = im; res(); }; im.onerror = res; im.src = n === 2 ? 'img/dificil/estatuas.webp?v=1' : `img/dificil/lava-${n}.webp?v=1`; })); // fundo em 3 camadas
-    jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { this.cutDeco(im, 'D', 1); res(); }; im.onerror = res; im.src = 'img/deco-dificil.webp?v=1'; }));
-    Promise.all(jobs).then(() => { this.ready = true; this.refresh(); });
+    for (const n of [1, 2, 3]) jobs.push(Loader.usa(n === 2 ? 'img/dificil/estatuas.webp?v=1' : `img/dificil/lava-${n}.webp?v=1`, im => { this.img['bgD_p' + n] = im; })); // fundo em 3 camadas
+    jobs.push(Loader.usa('img/deco-dificil.webp?v=1', im => { this.cutDeco(im, 'D', 1); }));
+    Loader.espera(Promise.all(jobs).then(() => { this.ready = true; this.refresh(); }));
   },
   // corta a imagem nas 3 camadas (sem as linhas de emenda) e reduz para 1/3, como as outras referências
   sliceBg(im, pre, B) {

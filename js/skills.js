@@ -122,8 +122,7 @@ const SkillFX = {
   },
   ringEl() { const r = typeof Rings !== 'undefined' && Rings.equipped(); return r ? r.el : null; },
   load() {
-    const im = new Image();
-    im.onload = () => {
+    Loader.usa('img/vfx/prancha-b.webp?v=1', im => {
       const cut = ([x0, y0, x1, y1]) => { const c = document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0; c.getContext('2d').drawImage(im, x0, y0, c.width, c.height, 0, 0, c.width, c.height); return c; };
       for (const k in this.BOX) this.pc[k] = cut(this.BOX[k]);
       const rc = (src, P) => typeof Powers !== 'undefined' ? Powers.recolor(src, P) : src;
@@ -133,8 +132,7 @@ const SkillFX = {
       this.pc.pillarGold = rc(this.pc.pillar, this.GOLD);
       this.ready = true;
       try { SKILLS2.mago.icon = this.portalIcon(); SKILLS2.andarilho.icon = this.waveIcon(); SKILLS2.arqueiro.icon = this.arrowIcon(); SKILLS2.sacerdote.icon = this.holyIcon(); if (typeof Bar !== 'undefined') Bar._key = null; } catch (e) { console.warn('ícone do Portal', e); }
-    };
-    im.src = 'img/vfx/prancha-b.webp?v=1';
+    });
   },
   add(o) { if (!this.ready) return; o.t = 0; o.el = this.ringEl(); this.list.push(o); if (this.list.length > 24) this.list.shift(); },
   // avança no passo do jogo (acompanha a velocidade do ADMIN)
@@ -597,7 +595,7 @@ const SkillFX = {
   hcol(el) { return el && el !== 'none' ? this.PCOL[el] : ['#c07a10', '#ffc840', '#fff4c8']; },
   // cruz sagrada (sprite do usuário: cruz de ouro com rubis e entalhes, img/skills/cruz-sagrada.png, 96x128).
   // Com anel, o ouro vira a cor do elemento (os rubis e o contorno ficam iguais).
-  _crossSrc: (() => { const i = new Image(); i.src = 'img/skills/cruz-sagrada.png?v=1'; return i; })(),
+  _crossSrc: Loader.el('img/skills/cruz-sagrada.png?v=1'),
   crossImg(el) {
     const src = this._crossSrc; if (!src.complete || !src.naturalWidth) return null;
     const k = 'cross-' + (el || 'none'); this._img = this._img || {};
@@ -1276,7 +1274,7 @@ const Bar = {
   },
 };
 
-addEventListener('load', () => {
+Loader.aoCarregar(() => {
   Bar.build();
   setInterval(() => Bar.paint(), 100);
 });
