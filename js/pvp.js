@@ -189,7 +189,7 @@ const Pvp = (() => {
         for (const sh of Game.shots) sh.draw(c, sh.x - cam.x, sh.y - cam.y, f);
         const pX = X, pY = Y, tfOn = this.tf >= 0 && p.state !== 'dead';
         if (p.state === 'dead') c.globalAlpha = .4;
-        const blink = p.inv > 0 && Math.floor(p.inv / 4) % 2 === 0;
+        const blink = p.state !== 'dead' && p.inv > 0 && Math.floor(p.inv / 4) % 2 === 0;
         c.save(); c.translate(pX + p.w / 2, pY + p.h); c.scale(HERO_ZOOM, HERO_ZOOM); c.translate(-(pX + p.w / 2), -(pY + p.h)); Hero.zoom = HERO_ZOOM;
         if (tfOn) Art.aura(c, p, pX, pY, f);
         if (!blink) Art.player(c, p, pX, pY);

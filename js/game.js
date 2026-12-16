@@ -1780,7 +1780,7 @@ const Game = {
 
     const pX = p.x - cx, pY = p.y - cy;
     if (p.state !== 'dead' || p.deadT > 60) {
-      const blink = p.inv > 0 && Math.floor(p.inv / 4) % 2 === 0;
+      const blink = p.state !== 'dead' && p.inv > 0 && Math.floor(p.inv / 4) % 2 === 0;
       if (p.state === 'hazard') ctx.globalAlpha = Math.abs(p.hazT - 15) / 15;
       // heróis e auras 20% maiores (pedido do usuário): cresce a partir do pé; a caixa de colisão não muda
       ctx.save(); ctx.translate(pX + p.w / 2, pY + p.h); ctx.scale(HERO_ZOOM, HERO_ZOOM); ctx.translate(-(pX + p.w / 2), -(pY + p.h)); Hero.zoom = HERO_ZOOM;

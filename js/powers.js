@@ -90,57 +90,6 @@ const Powers = {
     c.drawImage(im, -w * ax, -h * ay, w, h);
   },
 
-  // ---------- golpe da espada ----------
-  slash(c, p, X, Y) {
-    const P = this.pick('s'); if (!P) return false;
-    const dur = 12, prog = 1 - p.atkT / dur, f = p.facing;
-    const cx = X + p.w / 2, cy = Y + p.h / 2;
-    const ang = p.atkDir === 'up' ? -Math.PI / 2 : p.atkDir === 'down' ? Math.PI / 2 : 0;
-    const H = (26 + P.k * 4) * (.75 + .25 * Math.min(1, prog * 2.5));
-    c.save();
-    c.globalAlpha = (p.atkT > 4 ? 1 : p.atkT / 4) * Math.min(1, prog * 4);
-    c.translate(cx + (p.atkDir === 'fwd' ? f * 8 : 0), cy + (p.atkDir === 'up' ? -8 : p.atkDir === 'down' ? 9 : 0));
-    if (p.atkDir === 'fwd' && f < 0) c.scale(-1, 1);
-    c.rotate(ang);
-    c.globalCompositeOperation = P.el === 'sombrio' ? 'source-over' : 'lighter';
-    c.imageSmoothingEnabled = true;
-    this.put(c, P.im, H, .3, .5);
-    c.restore();
-    return true;
-  },
-
-  // ---------- flecha e orbe ----------
-  shot(c, s, X, Y, f) {
-    // Sacerdote: bolinha com a cruz (com anel, fica na cor do elemento e ganha o brilho dele por trás)
-    const SO = s.kind !== 'arrow' && CLS === 'sacerdote' && Hero.cache['anim:sacerdote'] && Hero.cache['anim:sacerdote']._fx.orb;
-    if (SO) {
-      const r = typeof Rings !== 'undefined' && Rings.equipped(), h = (12 + (r ? r.r * .7 : 0)) * (1 + Math.sin(f * .45) * .05);
-      c.save(); c.translate(X, Y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-      if (r) {
-        const col = RING_ELEMENTS[r.el].colors, gr = c.createRadialGradient(0, 0, 0, 0, 0, h * .85);
-        gr.addColorStop(0, col[1] + 'aa'); gr.addColorStop(1, col[0] + '00');
-        c.globalCompositeOperation = r.el === 'sombrio' ? 'source-over' : 'lighter'; c.fillStyle = gr; c.beginPath(); c.arc(0, 0, h * .85, 0, Math.PI * 2); c.fill();
-        c.globalCompositeOperation = 'source-over';
-      }
-      c.drawImage(r ? HeroSheet.sacOrbOf(r.el) || SO : SO, -h / 2, -h / 2, h, h);
-      c.restore();
-      return true;
-    }
-    const arrow = s.kind === 'arrow', P = this.pick(arrow ? 'a' : 'm'); if (!P) return false;
-    c.save(); c.translate(X, Y);
-    c.globalCompositeOperation = P.el === 'sombrio' ? 'source-over' : 'lighter';
-    c.imageSmoothingEnabled = true;
-    if (arrow) {
-      c.rotate(Math.atan2(s.vy, s.vx));
-      const L = [18, 22, 28, 34][P.k], h = Math.min(14, P.im.height * L / P.im.width);
-      c.drawImage(P.im, -L * .85, -h / 2, L, h);
-    } else {
-      const h = (13 + P.k * 2) * (1 + Math.sin(f * .45) * .06);
-      this.put(c, P.im, h, .5, .5);
-    }
-    c.restore();
-    return true;
-  },
   // explosão da magia (desenhada por cima, depois da luz)
   boom(x, y) {
     const P = this.pick('b'); if (!P) return;

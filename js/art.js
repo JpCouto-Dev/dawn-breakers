@@ -223,109 +223,8 @@ const Art = {
   },
 
   // ---------- personagens: desenhados em js/hero.js ----------
-  slash(c, p, X, Y) {
-    if (p.atkT <= 0) return;
-    if (typeof Powers !== 'undefined' && Powers.ready && Powers.slash(c, p, X, Y)) return; // golpe da prancha de poderes (js/powers.js)
-    const dur = 12, prog = 1 - p.atkT / dur;
-    const sweep = Math.min(1, prog * 2.6);
-    const alpha = p.atkT > 4 ? 1 : p.atkT / 4;
-    const cx = X + p.w / 2, cy = Y + p.h / 2;
-    let ox = 0, oy = 0, a0, a1;
-    const f = p.facing;
-    if (p.atkDir === 'up') { ox = 0; oy = -8; a0 = Math.PI * 1.1; a1 = Math.PI * 1.9; }
-    else if (p.atkDir === 'down') { ox = 0; oy = 10; a0 = Math.PI * .9; a1 = Math.PI * .1; }
-    else if (f > 0) { ox = 15; a0 = -Math.PI * .42; a1 = Math.PI * .42; }
-    else { ox = -15; a0 = Math.PI * 1.42; a1 = Math.PI * .58; }
-    const end = a0 + (a1 - a0) * sweep;
-    const ccw = (p.atkDir === 'down') || (p.atkDir === 'fwd' && f < 0);
-    const ring = Rings.equipped();
-    c.save();
-    c.globalAlpha = alpha;
-    c.lineCap = 'round';
-    if (ring) { this.ringSlash(c, ring, cx + ox, cy + oy, a0, end, ccw, alpha); c.restore(); return; }
-    // Guerreiro: o corte em meia-lua da prancha, girado para frente, para cima ou para baixo
-    const SL = CLS === 'andarilho' && Hero.hasAnim('andarilho') && Hero.anim('andarilho', false)._fx.slash;
-    if (SL) {
-      const ang = p.atkDir === 'up' ? -Math.PI / 2 : p.atkDir === 'down' ? Math.PI / 2 : 0;
-      const sc = .5 * (.8 + .2 * sweep);
-      c.globalAlpha = alpha * Math.min(1, prog * 4);
-      c.translate(cx + (p.atkDir === 'fwd' ? f * 12 : 0), cy + (p.atkDir === 'up' ? -12 : p.atkDir === 'down' ? 12 : 0));
-      if (p.atkDir === 'fwd' && f < 0) c.scale(-1, 1);
-      c.rotate(ang);
-      c.globalCompositeOperation = 'lighter';
-      c.drawImage(SL, -SL.width * sc * .45, -SL.height * sc / 2, SL.width * sc, SL.height * sc);
-      c.restore(); return;
-    }
-    // corte de fogo (sem anel): meia-lua grossa com línguas de chama e brasas
-    const fx = cx + ox, fy = cy + oy, fr = Game.frame || 0;
-    const moon = (col, R, T, lick) => {
-      const N = 18, out = [], inn = [];
-      for (let i = 0; i <= N; i++) {
-        const t = i / N, a = a0 + (end - a0) * t, th = T * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), .8) + .3;
-        const l = lick ? Math.max(0, Math.sin(t * 23 + fr * .9)) * lick * Math.sin(Math.PI * t) : 0;
-        out.push([fx + Math.cos(a) * (R + l), fy + Math.sin(a) * (R + l)]);
-        inn.push([fx + Math.cos(a) * (R - th), fy + Math.sin(a) * (R - th)]);
-      }
-      c.fillStyle = col; c.beginPath(); c.moveTo(out[0][0], out[0][1]);
-      for (const q of out) c.lineTo(q[0], q[1]);
-      for (let i = inn.length - 1; i >= 0; i--) c.lineTo(inn[i][0], inn[i][1]);
-      c.closePath(); c.fill();
-    };
-    c.globalCompositeOperation = 'lighter';
-    moon('rgba(200,30,10,.45)', 19, 12, 5);
-    moon('rgba(255,100,20,.85)', 18, 9.5, 3.5);
-    moon('#ffb030', 17.2, 6, 1.5);
-    moon('#fff4c8', 16.6, 2.5);
-    const tx = fx + Math.cos(end) * 16, ty = fy + Math.sin(end) * 16, g = c.createRadialGradient(tx, ty, 0, tx, ty, 8);
-    g.addColorStop(0, 'rgba(255,242,176,.9)'); g.addColorStop(.5, 'rgba(255,120,30,.5)'); g.addColorStop(1, 'rgba(255,60,20,0)');
-    c.fillStyle = g; c.fillRect(tx - 8, ty - 8, 16, 16);
-    c.globalCompositeOperation = 'source-over';
-    c.restore();
-    // brasas soltas ao longo do corte
-    if (p.atkT > 3 && p.emberF !== fr) {
-      p.emberF = fr;
-      for (let i = 0; i < 3; i++) {
-        const a = a0 + (end - a0) * Math.random(), r = 12 + Math.random() * 7;
-        FX.parts.push({ x: fx + Math.cos(a) * r - X + p.x, y: fy + Math.sin(a) * r - Y + p.y, vx: Math.cos(a) * (.4 + Math.random() * .8), vy: Math.sin(a) * .5 - .4, life: 18 + Math.random() * 14, max: 30, size: Math.random() < .3 ? 2 : 1, color: ['#ff6a1a', '#ffd060', '#e8401a'][i % 3], grav: -.02, drag: .95, glow: true });
-      }
-    }
-  },
-  // golpe com o elemento do anel: cores do elemento, maior e com mais camadas conforme a raridade
-  ringSlash(c, ring, x, y, a0, end, ccw, alpha) {
-    const k = ring.r, C = RING_ELEMENTS[ring.el].colors, R = 13 + k * 1.5, el = ring.el;
-    const arc = (col, w, rad, ja) => {
-      c.strokeStyle = col; c.lineWidth = w; c.beginPath();
-      if (!ja) { c.arc(x, y, rad, a0, end, ccw); c.stroke(); return; }
-      // traço irregular (raio elétrico / chama)
-      const n = 10;
-      for (let i = 0; i <= n; i++) {
-        const a = a0 + (end - a0) * i / n, rr = rad + (Math.random() - .5) * ja;
-        if (i) c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-      }
-      c.stroke();
-    };
-    const hex = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
-    c.globalCompositeOperation = el === 'sombrio' ? 'source-over' : 'lighter';
-    // brilho largo (cresce com a raridade)
-    arc(hex(C[0], .22 + k * .08), 6 + k * 3, R);
-    if (el === 'sombrio') arc('rgba(20,0,40,.75)', 3 + k, R);
-    // camada principal
-    const jag = el === 'eletrico' ? 3 + k * 1.5 : el === 'fogo' && k >= 2 ? 2.5 : 0;
-    arc(el === 'sombrio' ? C[0] : C[1], 2.5 + k * .5, R, jag);
-    arc(C[2], 1, R - 3);
-    // Ultra Rara e Lendária: segundo corte (eco) e brilho branco no centro
-    if (k >= 2) { arc(hex(C[0], .5), 1.5, R + 4, el === 'eletrico' ? 5 : 0); }
-    if (k >= 3) {
-      arc('rgba(255,255,255,.85)', 1.2, R, el === 'eletrico' ? 4 : 0);
-      arc(hex(C[1], .35), 10, R + 2);
-      // ponta do golpe brilhando
-      const tx = x + Math.cos(end) * R, ty = y + Math.sin(end) * R;
-      const g = c.createRadialGradient(tx, ty, 0, tx, ty, 7);
-      g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.4, hex(C[0], .6)); g.addColorStop(1, hex(C[0], 0));
-      c.fillStyle = g; c.fillRect(tx - 7, ty - 7, 14, 14);
-    }
-    c.globalCompositeOperation = 'source-over';
-  },
+  // golpe solto da prancha da classe, nas três direções (Hero.slash)
+  slash(c, p, X, Y) { Hero.slash(c, p, X, Y); },
 
   // desenha uma grade de meio-pixels (cada caractere = 0,5 px lógico)
   grid(c, rows, ox, oy, pal, flash) {
@@ -630,76 +529,8 @@ const Art = {
     });
   },
 
-  // flecha e orbe mágico do jogador
-  // sem anel: flecha em chamas (rastro longo e ponta em chevron) e bola de fogo com cauda
-  fireShot(c, s, X, Y, f) {
-    const arrow = s.kind === 'arrow', ang = Math.atan2(s.vy, s.vx);
-    // projéteis com o visual da prancha (flecha de luz e esfera azul)
-    const FX = Hero.hasAnim(CLS) && Hero.anim(CLS, false)._fx, img = FX && (arrow ? FX.arrow : FX.blast);
-    if (img) {
-      c.save(); c.translate(X, Y); c.rotate(ang); c.globalCompositeOperation = 'lighter';
-      if (arrow) { const sc = .42; c.drawImage(img, -img.width * sc * .85, -img.height * sc / 2, img.width * sc, img.height * sc); }
-      else { const sc = .2 + Math.sin(f * .5) * .015; c.rotate(f * .15); c.drawImage(img, -img.width * sc / 2, -img.height * sc / 2, img.width * sc, img.height * sc); }
-      c.restore(); return;
-    }
-    const tl = Math.min((s.t || 0) * 4 + 6, arrow ? 30 : 24);
-    c.save(); c.translate(X, Y); c.rotate(ang); c.globalCompositeOperation = 'lighter';
-    const tail = (col, len, w, wob) => {
-      c.fillStyle = col; c.beginPath(); c.moveTo(0, -w);
-      const N = 8;
-      for (let i = 1; i <= N; i++) { const t = i / N; c.lineTo(-len * t, -w * (1 - t) + Math.sin(f * .7 + i * 1.7) * wob * t); }
-      for (let i = N; i >= 1; i--) { const t = i / N; c.lineTo(-len * t, w * (1 - t) + Math.sin(f * .7 + i * 1.3 + 2) * wob * t); }
-      c.lineTo(0, w); c.closePath(); c.fill();
-    };
-    const W = arrow ? 1 : 2.6;
-    tail('rgba(200,30,10,.5)', tl, W * 2.4, 1.4);
-    tail('rgba(255,110,20,.8)', tl * .8, W * 1.6, 1);
-    tail('#ffc040', tl * .55, W * .9, .5);
-    const R = arrow ? 6 : 9 + Math.sin(f * .5);
-    const g = c.createRadialGradient(0, 0, 0, 0, 0, R);
-    g.addColorStop(0, 'rgba(255,250,220,1)'); g.addColorStop(.35, 'rgba(255,160,40,.85)'); g.addColorStop(1, 'rgba(255,50,10,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.fill();
-    if (arrow) {
-      c.globalCompositeOperation = 'source-over';
-      c.fillStyle = '#3a2014'; c.fillRect(-8, -.5, 9, 1);
-      // ponta de chama em chevron
-      c.fillStyle = '#ff7a1a'; c.beginPath(); c.moveTo(6, 0); c.lineTo(0, -3.2); c.lineTo(1.5, 0); c.lineTo(0, 3.2); c.closePath(); c.fill();
-      c.fillStyle = '#fff2b0'; c.beginPath(); c.moveTo(4.5, 0); c.lineTo(1.5, -1.4); c.lineTo(2.2, 0); c.lineTo(1.5, 1.4); c.closePath(); c.fill();
-      c.fillStyle = '#ffb040'; c.fillRect(-9, -2, 2, 1); c.fillRect(-9, 1, 2, 1);
-    } else {
-      c.fillStyle = '#ff8a1a'; c.beginPath(); c.arc(0, 0, 4.2, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#fff6d0'; c.beginPath(); c.arc(.8, 0, 2.4, 0, Math.PI * 2); c.fill();
-    }
-    c.restore();
-  },
-  shot(c, s, X, Y, f) {
-    if (typeof Powers !== 'undefined' && Powers.ready && Powers.shot(c, s, X, Y, f)) return; // flecha e orbe da prancha de poderes
-    const ring = Rings.equipped(), k = ring ? ring.r : -1, C = ring ? RING_ELEMENTS[ring.el].colors : null;
-    // anel: brilho do elemento em volta do projétil (maior na Lendária)
-    if (ring) {
-      const rad = 4 + k * 2 + (k >= 3 ? Math.sin(f * .5) * 1.5 : 0);
-      const g = c.createRadialGradient(X, Y, 0, X, Y, rad);
-      g.addColorStop(0, C[2]); g.addColorStop(.35, C[0] + 'cc'); g.addColorStop(1, C[0] + '00');
-      c.save(); c.globalCompositeOperation = ring.el === 'sombrio' ? 'source-over' : 'lighter';
-      c.fillStyle = g; c.beginPath(); c.arc(X, Y, rad, 0, Math.PI * 2); c.fill(); c.restore();
-    }
-    if (!ring) { this.fireShot(c, s, X, Y, f); return; }
-    if (s.kind === 'arrow') {
-      c.save(); c.translate(X, Y); c.rotate(Math.atan2(s.vy, s.vx));
-      c.fillStyle = '#c8a070'; c.fillRect(-7, -.5, 9, 1);
-      c.fillStyle = ring ? C[k >= 2 ? 2 : 1] : '#ffd060'; c.fillRect(2, -1, 2, 2); c.fillRect(4, -.5, 1, 1);
-      if (k >= 3) { c.fillStyle = C[0]; c.fillRect(-7, -1, 9, .5); c.fillRect(-7, .5, 9, .5); }
-      c.fillStyle = '#d8344a'; c.fillRect(-8, -1.5, 2, 1); c.fillRect(-8, .5, 2, 1);
-      c.restore();
-    } else {
-      const r = 3 + Math.sin(f * .4) * .6;
-      c.save(); c.globalCompositeOperation = 'lighter';
-      c.fillStyle = ring ? C[0] + '73' : 'rgba(255,90,20,.5)'; c.beginPath(); c.arc(X, Y, r + 2.5 + Math.max(0, k), 0, Math.PI * 2); c.fill();
-      c.fillStyle = ring ? C[ring.el === 'sombrio' ? 2 : 1] : '#ff9a2a'; c.beginPath(); c.arc(X, Y, r, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(X, Y, r * .45, 0, Math.PI * 2); c.fill();
-      c.restore();
-    }
-  },
+  // flecha e magia do jogador: projétil da prancha da classe, nas três direções (Hero.shot)
+  shot(c, s, X, Y) { Hero.shot(c, s, X, Y); },
 };
 
 // ---------- chefes semanais e projéteis ----------
@@ -1410,6 +1241,7 @@ Object.assign(Art, {
   redOutline(c, p, X, Y, pul) {
     if (typeof Hero === 'undefined' || !Hero.hasAnim(CLS)) return;
     const Q = Hero.animFrame(CLS, p, false); if (!Q || !Q.cv) return;
+    const K = Hero.K;
     const sil = (M, col) => {
       let R = M.get(Q.cv);
       if (!R) {
@@ -1423,10 +1255,10 @@ Object.assign(Art, {
     c.save();
     c.translate(Math.round((X + p.w / 2) * 2) / 2, Math.round(Y * 2) / 2);
     if (p.facing < 0) c.scale(-1, 1);
-    c.scale(.5, .5);
-    const ox = -Q.ax, oy = 28 - (Q.ay + 1);
+    c.scale(.5 * K, .5 * K);
+    const ox = -Q.ax, oy = 28 / K - (Q.ay + 1);
     // linha fina (1 meio-pixel) + halo bem leve; pulsa do vermelho para o branco
-    const ring = (im, alpha, d, n) => { c.globalAlpha = alpha; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; Hero.blit(c, im, ox + Math.cos(a) * d, oy + Math.sin(a) * d); } };
+    const ring = (im, alpha, d, n) => { c.globalAlpha = alpha; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; Hero.blit(c, im, ox + Math.cos(a) * d / K, oy + Math.sin(a) * d / K); } };
     ring(R, (.25 + .1 * pul) * (1 - pul), 1.6 + .6 * pul, 8);
     ring(Wh, (.25 + .1 * pul) * pul, 1.6 + .6 * pul, 8);
     ring(R, 1 - pul, 1, 8);

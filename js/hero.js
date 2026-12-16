@@ -1,250 +1,213 @@
 'use strict';
 // ============================================================
-//  Heróis (Andarilho, Arqueiro, Mago) desenhados a partir das
-//  artes de referência do jogo (dados em hero-art.js).
-//  A animação deforma a arte de forma contínua (cada pixel é
-//  puxado por um campo suave), então o desenho nunca se separa:
-//  pernas alternam e dobram, corpo quica e inclina, cabeça e capa
-//  acompanham com atraso, braço/arma estica no ataque.
-//  Os quadros são calculados uma vez e ficam em cache.
-//  Unidade = meio pixel lógico; os pés ficam em y = 28.
+//  Heróis (Andarilho, Arqueiro, Mago, Sacerdote)
+//  Uma prancha por classe (img/herois/<classe>-v2.png, artes enviadas no Discord em 2026-12-15) é a única
+//  fonte de tudo: animações, sombra, golpe solto (slash) e projétil (flecha). Aqui só tem o recorte: nenhum
+//  pixel é recolorido, limpo ou redimensionado ao carregar. Enquanto a prancha não chega, nada é desenhado.
+//  Unidade do desenho = meio pixel lógico; os pés ficam em y = 28.
 // ============================================================
 const Hero = {
   cache: {},
-  PAD: 8,
-  // hip/neck: linhas do quadril e do pescoço; split: coluna entre as pernas;
-  // cape: capa/bolsa atrás (x até cape, entre as linhas y0..y1); arma: [x, y, w, h]
-  rig: {
-    andarilho: { hip: 40, neck: 29, split: 28, cape: [21, 17, 38], arma: [49, 27, 27, 16] },
-    arqueiro: { hip: 41, neck: 26, split: 24, cape: [14, 22, 40], arma: [39, 4, 14, 42] },
-    mago: { hip: 47, neck: 33, split: 22, cape: [10, 34, 46], arma: [30, 33, 21, 12] },
+  zoom: 1, _hi: new WeakMap(),
+  // tamanho na tela: 1 pixel da prancha = K meio-pixels (o boneco parado, ~86 px na prancha, fica da mesma altura
+  // que tinha antes, ~67). Só muda o desenho: a caixa de colisão é outra coisa
+  K: .78,
+  // quadro do parado em que o boneco descansa (e o do retrato): o #05 do Sacerdote está de olhos abertos
+  PAUSA: { sacerdote: 5 },
+  SRC: { andarilho: 'img/herois/andarilho-v2.png', arqueiro: 'img/herois/arqueiro-v2.png', mago: 'img/herois/mago-v2.png', sacerdote: 'img/herois/sacerdote-v2.png' },
+  // quadros: [x0, y0, x1, y1, ax, ay]; ax/ay = eixo do corpo e chão, contados do canto da caixa
+  // solto: golpe para frente, cima e baixo; flecha para frente, cima e baixo (o Andarilho não atira)
+  Q: {
+    andarilho: {
+      idle: [[367, 121, 462, 217, 51, 90], [534, 121, 629, 217, 51, 90], [701, 121, 796, 217, 51, 90], [868, 121, 963, 217, 51, 90], [1036, 121, 1130, 217, 51, 90], [1202, 121, 1297, 217, 52, 90]],
+      run: [[358, 232, 466, 325, 62, 89], [526, 232, 637, 325, 62, 89], [695, 232, 805, 324, 61, 89], [859, 232, 974, 323, 64, 89], [1029, 232, 1139, 327, 61, 89], [1194, 232, 1306, 325, 62, 89], [1367, 231, 1471, 327, 56, 90], [1534, 232, 1637, 326, 56, 89], [1701, 232, 1801, 327, 56, 89], [1867, 232, 1969, 327, 57, 89], [2030, 231, 2137, 326, 61, 90], [2197, 231, 2304, 325, 61, 90]],
+      jump: [[369, 344, 455, 438, 51, 89], [536, 338, 622, 435, 51, 95], [702, 335, 790, 430, 54, 98], [861, 336, 957, 430, 61, 97]],
+      fall: [[356, 450, 454, 543, 63, 92], [531, 448, 624, 547, 53, 94], [693, 462, 789, 547, 59, 80]],
+      dj: [[365, 557, 462, 655, 51, 94], [531, 561, 642, 653, 62, 90], [711, 567, 802, 654, 45, 84], [867, 559, 965, 651, 48, 92], [1030, 555, 1128, 658, 44, 96], [1195, 556, 1311, 657, 70, 95]],
+      land: [[355, 684, 458, 765, 67, 76], [526, 680, 626, 765, 66, 80], [691, 686, 791, 765, 64, 74]],
+      lookUp: [[365, 780, 463, 876, 53, 90], [540, 781, 632, 876, 45, 89], [710, 781, 803, 876, 42, 89]],
+      lookDown: [[364, 897, 464, 985, 54, 83], [532, 901, 633, 985, 53, 79], [699, 903, 799, 985, 53, 77]],
+      atk0: [[366, 1000, 463, 1095, 51, 89], [526, 1003, 634, 1094, 60, 86], [693, 1005, 813, 1094, 61, 84], [858, 1005, 986, 1094, 65, 84], [1022, 1006, 1158, 1094, 66, 83], [1191, 1006, 1325, 1094, 64, 83], [1368, 1004, 1482, 1094, 56, 85], [1536, 1001, 1633, 1095, 51, 88]],
+      up: [[365, 1109, 462, 1205, 53, 90], [535, 1101, 643, 1205, 50, 98], [702, 1100, 813, 1204, 50, 99], [868, 1110, 969, 1204, 51, 89], [1034, 1110, 1131, 1204, 53, 89]],
+      down: [[358, 1219, 463, 1314, 59, 90], [525, 1218, 643, 1311, 59, 91], [694, 1221, 815, 1314, 58, 88], [856, 1222, 974, 1314, 62, 87], [1024, 1222, 1136, 1314, 61, 87]],
+      hit: [[368, 1329, 463, 1424, 50, 91], [535, 1329, 618, 1425, 50, 91], [706, 1328, 792, 1425, 46, 92], [872, 1329, 953, 1425, 47, 91]],
+      death: [[371, 1438, 463, 1533, 39, 89], [537, 1455, 656, 1529, 48, 72], [699, 1470, 821, 1533, 53, 57], [866, 1471, 982, 1533, 53, 56], [1031, 1481, 1142, 1533, 56, 46], [1198, 1473, 1306, 1533, 56, 54]],
+      sombra: [[366, 1548, 463, 1644, 52, 90]],
+      solto: [[370, 1671, 466, 1734, 0, 0], [532, 1669, 633, 1735, 0, 0], [700, 1671, 800, 1737, 0, 0]],
+    },
+    arqueiro: {
+      idle: [[376, 122, 471, 218, 35, 89], [542, 122, 638, 217, 36, 89], [710, 122, 805, 218, 35, 89], [877, 122, 979, 218, 35, 89], [1045, 122, 1154, 218, 35, 89], [1212, 122, 1306, 218, 35, 89]],
+      run: [[355, 237, 469, 325, 65, 84], [527, 237, 640, 327, 62, 84], [692, 237, 807, 327, 64, 84], [862, 236, 969, 328, 62, 85], [1027, 237, 1136, 327, 64, 84], [1192, 238, 1304, 326, 66, 83], [1364, 237, 1477, 328, 61, 84], [1529, 237, 1642, 328, 63, 84], [1695, 236, 1802, 327, 63, 85], [1861, 237, 1971, 327, 64, 84], [2030, 236, 2138, 328, 63, 85], [2194, 237, 2305, 324, 66, 84]],
+      jump: [[368, 345, 464, 438, 50, 88], [537, 340, 633, 435, 49, 93], [701, 337, 798, 430, 53, 96], [861, 338, 955, 431, 59, 95]],
+      fall: [[357, 452, 453, 544, 60, 90], [530, 455, 624, 547, 50, 87], [691, 466, 789, 548, 59, 76]],
+      dj: [[365, 560, 465, 654, 50, 91], [531, 562, 639, 661, 62, 89], [699, 567, 802, 656, 53, 84], [867, 560, 964, 651, 46, 91], [1030, 554, 1128, 658, 47, 97], [1194, 554, 1316, 657, 76, 97]],
+      land: [[354, 687, 454, 765, 65, 73], [526, 682, 623, 765, 61, 78], [692, 689, 788, 766, 62, 71]],
+      lookUp: [[365, 783, 465, 876, 46, 87], [539, 784, 635, 876, 39, 86], [709, 784, 803, 876, 36, 86]],
+      lookDown: [[363, 899, 467, 985, 48, 81], [532, 902, 637, 985, 46, 78], [698, 905, 802, 986, 47, 75]],
+      atk0: [[364, 1003, 465, 1095, 49, 86], [531, 1003, 644, 1094, 45, 86], [691, 1003, 808, 1094, 49, 86], [853, 1003, 974, 1094, 53, 86], [1019, 1004, 1174, 1094, 52, 85], [1184, 1004, 1345, 1094, 50, 85], [1371, 1004, 1468, 1095, 41, 85], [1536, 1004, 1637, 1095, 49, 85]],
+      up: [[365, 1112, 465, 1205, 46, 87], [534, 1110, 640, 1205, 44, 89], [704, 1096, 793, 1204, 41, 103], [872, 1090, 961, 1205, 40, 109], [1034, 1112, 1134, 1204, 46, 87]],
+      down: [[355, 1225, 470, 1312, 61, 84], [521, 1223, 637, 1313, 65, 86], [687, 1225, 812, 1319, 63, 84], [857, 1224, 990, 1330, 63, 85], [1021, 1224, 1132, 1321, 63, 85]],
+      hit: [[365, 1333, 468, 1424, 46, 87], [533, 1334, 622, 1426, 45, 86], [702, 1334, 796, 1426, 43, 86], [867, 1333, 962, 1426, 45, 87]],
+      death: [[370, 1439, 464, 1533, 37, 88], [535, 1454, 657, 1531, 43, 73], [699, 1469, 822, 1534, 46, 58], [865, 1467, 983, 1534, 47, 60], [1030, 1473, 1136, 1531, 50, 54], [1196, 1470, 1303, 1533, 51, 57]],
+      sombra: [[364, 1552, 466, 1644, 47, 86]],
+      solto: [[363, 1681, 468, 1731, 0, 0], [539, 1666, 622, 1747, 0, 0], [710, 1668, 789, 1745, 0, 0], [863, 1679, 968, 1731, 0, 0], [1045, 1667, 1123, 1743, 0, 0], [1211, 1669, 1291, 1745, 0, 0]],
+    },
+    mago: {
+      idle: [[381, 124, 458, 218, 31, 87], [549, 124, 626, 219, 30, 87], [717, 124, 789, 218, 29, 87], [885, 124, 958, 218, 28, 87], [1051, 124, 1126, 218, 30, 87], [1216, 124, 1293, 219, 32, 87]],
+      run: [[361, 235, 466, 328, 58, 86], [531, 235, 635, 328, 57, 86], [693, 235, 803, 327, 63, 86], [862, 235, 969, 326, 60, 86], [1030, 236, 1135, 330, 59, 85], [1197, 236, 1302, 328, 58, 85], [1364, 236, 1470, 330, 59, 85], [1530, 236, 1637, 329, 60, 85], [1698, 236, 1803, 329, 58, 85], [1864, 236, 1970, 330, 60, 85], [2028, 236, 2138, 329, 62, 85], [2198, 235, 2305, 328, 59, 86]],
+      jump: [[371, 346, 467, 440, 50, 87], [539, 342, 635, 437, 49, 91], [704, 337, 804, 432, 52, 96], [863, 338, 970, 433, 59, 95]],
+      fall: [[355, 452, 471, 546, 65, 90], [529, 456, 638, 550, 55, 86], [689, 465, 806, 550, 65, 77]],
+      dj: [[365, 562, 464, 659, 46, 89], [529, 553, 637, 661, 50, 98], [696, 553, 804, 661, 50, 98], [854, 549, 977, 665, 58, 102], [1034, 549, 1135, 658, 47, 102], [1206, 550, 1294, 657, 41, 101]],
+      land: [[354, 686, 470, 766, 68, 74], [526, 682, 635, 766, 68, 78], [692, 688, 795, 767, 65, 72]],
+      lookUp: [[379, 783, 459, 876, 33, 87], [543, 785, 625, 876, 36, 85], [710, 786, 792, 876, 36, 84]],
+      lookDown: [[378, 893, 459, 986, 34, 87], [546, 894, 631, 986, 33, 86], [711, 896, 798, 986, 35, 84]],
+      atk0: [[375, 1002, 461, 1095, 37, 87], [528, 1005, 634, 1094, 59, 84], [694, 1007, 814, 1095, 62, 82], [859, 1006, 987, 1095, 63, 83], [1022, 1007, 1158, 1095, 66, 82], [1191, 1008, 1325, 1095, 64, 81], [1369, 1004, 1490, 1095, 53, 85], [1539, 1002, 1665, 1096, 47, 87]],
+      up: [[377, 1112, 459, 1205, 35, 87], [538, 1107, 643, 1205, 41, 92], [706, 1107, 800, 1205, 40, 92], [874, 1107, 965, 1205, 39, 92], [1040, 1108, 1133, 1205, 41, 91]],
+      down: [[358, 1221, 464, 1316, 59, 88], [527, 1219, 643, 1316, 58, 90], [694, 1223, 816, 1316, 57, 86], [857, 1223, 973, 1316, 63, 86], [1024, 1224, 1130, 1316, 62, 85]],
+      hit: [[374, 1331, 463, 1424, 38, 89], [529, 1331, 619, 1426, 50, 89], [700, 1330, 790, 1426, 46, 90], [867, 1330, 954, 1427, 46, 90]],
+      death: [[377, 1440, 459, 1533, 34, 87], [536, 1455, 639, 1530, 43, 72], [699, 1467, 810, 1533, 47, 60], [866, 1469, 973, 1533, 47, 58], [1030, 1472, 1142, 1533, 51, 55], [1196, 1470, 1307, 1533, 52, 57]],
+      sombra: [[376, 1551, 460, 1644, 36, 87]],
+      solto: [[375, 1671, 451, 1738, 0, 0], [544, 1665, 624, 1742, 0, 0], [710, 1668, 792, 1748, 0, 0], [862, 1675, 972, 1736, 0, 0], [1042, 1663, 1128, 1746, 0, 0], [1210, 1668, 1296, 1752, 0, 0]],
+    },
+    sacerdote: {
+      idle: [[378, 123, 451, 218, 34, 88], [545, 123, 619, 218, 34, 88], [712, 124, 786, 218, 34, 87], [880, 123, 955, 218, 33, 88], [1047, 124, 1119, 219, 34, 87], [1214, 124, 1286, 218, 34, 87]],
+      run: [[354, 235, 458, 328, 65, 86], [526, 235, 629, 327, 63, 86], [693, 235, 796, 326, 63, 86], [856, 235, 963, 326, 67, 86], [1021, 235, 1129, 329, 68, 86], [1191, 235, 1295, 328, 65, 86], [1361, 236, 1462, 329, 62, 85], [1530, 235, 1629, 328, 60, 86], [1697, 235, 1796, 329, 60, 86], [1861, 235, 1962, 329, 63, 86], [2024, 235, 2130, 329, 67, 86], [2196, 235, 2298, 327, 63, 86]],
+      jump: [[371, 346, 454, 440, 50, 87], [539, 342, 621, 437, 49, 91], [704, 338, 788, 432, 52, 95], [862, 339, 955, 432, 61, 94]],
+      fall: [[356, 453, 453, 546, 64, 89], [529, 458, 624, 549, 54, 84], [688, 467, 788, 550, 65, 75]],
+      dj: [[365, 562, 459, 656, 55, 89], [529, 557, 637, 661, 64, 94], [696, 557, 804, 660, 65, 94], [859, 558, 969, 659, 69, 93], [1029, 560, 1131, 645, 64, 91], [1197, 563, 1298, 648, 63, 88]],
+      land: [[354, 691, 455, 766, 67, 69], [526, 685, 624, 767, 65, 75], [692, 690, 789, 767, 63, 70]],
+      lookUp: [[380, 783, 453, 876, 32, 87], [549, 783, 621, 876, 30, 87], [716, 782, 789, 876, 30, 88]],
+      lookDown: [[380, 893, 452, 986, 32, 87], [546, 895, 621, 987, 33, 85], [712, 900, 788, 986, 34, 80]],
+      atk0: [[375, 1003, 453, 1095, 39, 86], [528, 1007, 634, 1094, 59, 82], [694, 1009, 814, 1094, 61, 80], [858, 1008, 987, 1095, 65, 81], [1022, 1009, 1158, 1095, 66, 80], [1191, 1008, 1325, 1095, 64, 81], [1369, 1006, 1490, 1095, 53, 83], [1539, 1004, 1665, 1096, 48, 85]],
+      up: [[374, 1112, 453, 1205, 38, 87], [541, 1102, 640, 1205, 38, 97], [707, 1103, 800, 1205, 39, 96], [874, 1105, 965, 1205, 39, 94], [1040, 1108, 1134, 1205, 41, 91]],
+      down: [[364, 1221, 451, 1319, 54, 88], [526, 1229, 645, 1315, 60, 80], [693, 1214, 815, 1318, 65, 95], [857, 1214, 988, 1326, 63, 95], [1026, 1230, 1120, 1321, 60, 79]],
+      hit: [[374, 1332, 454, 1424, 38, 88], [536, 1330, 618, 1426, 43, 90], [706, 1331, 789, 1426, 40, 89], [874, 1330, 953, 1426, 39, 90]],
+      death: [[377, 1439, 451, 1533, 35, 88], [536, 1459, 638, 1530, 43, 68], [699, 1474, 811, 1533, 47, 53], [866, 1474, 975, 1533, 47, 53], [1030, 1481, 1137, 1533, 51, 46], [1196, 1477, 1304, 1532, 52, 50]],
+      sombra: [[376, 1551, 453, 1644, 36, 87]],
+      solto: [[375, 1667, 468, 1746, 0, 0], [540, 1663, 632, 1743, 0, 0], [709, 1670, 796, 1750, 0, 0], [854, 1667, 978, 1745, 0, 0], [1039, 1659, 1130, 1751, 0, 0], [1206, 1663, 1299, 1752, 0, 0]],
+    },
   },
-  RUN: 8, IDLE: 8,
-  portraitBox: { andarilho: [18, -1, 36], arqueiro: [8, 1, 38], mago: [3, 0, 46] },
-  blade: { x: 40, y: -12 },
+  SOLTO: ['slash', 'slash_up', 'slash_down', 'arrow', 'arrow_up', 'arrow_down'],
 
-  sprite(cls, shadow) {
-    const key = cls + (shadow ? ':s' : '');
-    if (this.cache[key]) return this.cache[key];
-    const A = HERO_ART[cls] || HERO_ART.andarilho, R = this.rig[cls] || this.rig.andarilho;
-    const w = A.rows[0].length, h = A.rows.length, P = this.PAD, W = w + P * 2, H = h + P * 2;
-    const rgb = {};
-    for (const k in A.pal) {
-      let v = [1, 3, 5].map(i => parseInt(A.pal[k].slice(i, i + 2), 16));
-      if (shadow) { const l = (v[0] + v[1] + v[2]) / 3; v = l > 200 ? [232, 224, 255] : [10 + l * .08, 8 + l * .06, 20 + l * .14]; }
-      rgb[k] = v;
+  load() {
+    for (const cls in this.SRC) {
+      const im = new Image();
+      im.onload = () => { this.build(cls, im); this.pronto(cls); };
+      im.onerror = () => console.error('Prancha do herói não carregou:', this.SRC[cls]);
+      im.src = this.SRC[cls];
     }
-    // cores da arte original (com margem) em um vetor
-    const src = new Int32Array(W * H).fill(-1), cols = [];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const ch = A.rows[y][x]; if (ch === '.') continue;
-      let k = cols.indexOf(ch); if (k < 0) { k = cols.length; cols.push(ch); }
-      src[(y + P) * W + x + P] = k;
-    }
-    const pal = cols.map(ch => rgb[ch]);
-    const S = { cls, ax: A.ax + P, ay: A.ay + P, w: W, h: H, frames: {} };
-    const make = f => this.warp(src, pal, W, H, P, R, h, f);
-    S.frames.base = make(this.field(R, h, {}));
-    S.frames.run = []; for (let i = 0; i < this.RUN; i++) S.frames.run.push(make(this.field(R, h, { run: i / this.RUN * Math.PI * 2 })));
-    S.frames.idle = []; for (let i = 0; i < this.IDLE; i++) S.frames.idle.push(make(this.field(R, h, { idle: i / this.IDLE * Math.PI * 2 })));
-    S.frames.up = make(this.field(R, h, { air: -1 }));
-    S.frames.down = make(this.field(R, h, { air: 1 }));
-    S.frames.atk = {};
-    for (const dir of ['fwd', 'up', 'down']) { S.frames.atk[dir] = []; for (let i = 0; i < 6; i++) S.frames.atk[dir].push(make(this.field(R, h, { atk: i, dir, cls }))); }
-    return (this.cache[key] = S);
   },
-
-  // campo de deslocamento: devolve f(x, y) -> [dx, dy] em coordenadas da arte
-  field(R, h, o) {
-    const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const foot = h - 1;
-    const legW = y => sm(R.hip - 3, foot, y);                 // 0 no quadril, 1 nos pés
-    const upW = y => 1 - sm(R.hip - 4, R.hip + 2, y);         // parte de cima
-    const headW = y => 1 - sm(R.neck - 3, R.neck + 3, y);     // cabeça
-    const backW = x => 1 - sm(R.split - 4, R.split + 4, x);   // perna de trás
-    const capeW = (x, y) => (1 - sm(R.cape[0] - 5, R.cape[0] + 3, x)) * sm(R.cape[1] - 3, R.cape[1] + 3, y) * (1 - sm(R.cape[2] - 2, R.cape[2] + 4, y));
-    const [ax, ay, aw, ah] = R.arma;
-    const armW = (x, y) => sm(ax - 6, ax + 2, x) * sm(ay - 4, ay + 1, y) * (1 - sm(ay + ah - 1, ay + ah + 4, y));
-    const lean = y => 1 - y / foot;                            // 1 no topo, 0 nos pés
-    let L = 0, lift = [0, 0], bob = 0, head = 0, cape = [0, 0], arm = [0, 0], tilt = 0, breathe = 0, tuck = 0;
-    if (o.run !== undefined) {
-      const s = Math.sin(o.run), c = Math.sin(o.run - 1);
-      L = 3.2 * s; lift = [-2.4 * Math.max(0, s), -2.4 * Math.max(0, -s)];
-      bob = -1.8 * Math.abs(Math.sin(o.run)); head = .9 * Math.abs(c) - .4;
-      cape = [-1.5 + 1.8 * c, 1.2 * Math.abs(c)]; arm = [.8 * c, 1.4 * Math.sin(o.run - .5)]; tilt = 1.6;
-    } else if (o.idle !== undefined) {
-      const s = Math.sin(o.idle);
-      breathe = 1.1 * (s * .5 + .5); head = .6 * Math.sin(o.idle - .8);
-      cape = [1.4 * Math.sin(o.idle + .4), .6 * Math.sin(o.idle + 1.4)]; arm = [0, 1.2 * Math.sin(o.idle + 1.2)];
-    } else if (o.air) {
-      tuck = 2.2; L = -1.2; cape = [-2, o.air < 0 ? 1.5 : -1.5]; head = o.air < 0 ? .8 : -.8; arm = [0, o.air < 0 ? 1 : -1];
-    }
-    if (o.atk !== undefined) {
-      const i = o.atk, ranged = o.cls !== 'andarilho';
-      if (!ranged) {
-        arm = [[-2, 2, 5, 4.5, 3, 1][i], o.dir === 'up' ? -[1, 2, 3, 3, 2, 1][i] : o.dir === 'down' ? [1, 2, 3, 3, 2, 1][i] : 0];
-        tilt = [0, 1.5, 3, 2.5, 1.5, .5][i]; L = [0, -1.5, -2.5, -2.5, -1.5, -.5][i]; cape = [-[0, 1, 2, 2, 1, .5][i], 0];
-      } else if (o.cls === 'arqueiro') {
-        arm = [[-1, -1.5, 1.5, 1, .5, 0][i], 0]; tilt = [-.5, -1, 1, .8, .4, 0][i]; cape = [[0, .5, -1, -1, -.5, 0][i], 0];
-      } else {
-        arm = [[-1, 2, 4, 3.5, 2.5, 1][i], [0, -1, -1.5, -1, -.5, 0][i]]; tilt = [0, 1, 2, 1.5, 1, .5][i]; cape = [-[0, 1, 1.5, 1.5, 1, .5][i], 0];
-      }
-    }
-    return (x, y) => {
-      const lw = legW(y), uw = upW(y), hw = headW(y), bw = backW(x), cw = capeW(x, y), aw2 = armW(x, y);
-      let dx = 0, dy = 0;
-      // pernas: a de trás e a da frente vão em sentidos opostos; o pé sobe na passada
-      dx += lw * (bw * -L + (1 - bw) * L);
-      dy += lw * (bw * lift[0] + (1 - bw) * lift[1]);
-      dy -= lw * tuck * (bw * 1 + (1 - bw) * .6);
-      // corpo: quica e inclina para a frente (cisalhamento contínuo a partir dos pés)
-      dy += bob * uw;
-      dx += tilt * lean(y);
-      // respiração: estica o tronco de leve sem mover os pés
-      dy -= breathe * (1 - sm(0, foot, y));
-      dy += head * hw;
-      dx += cape[0] * cw; dy += cape[1] * cw;
-      dx += arm[0] * aw2; dy += arm[1] * aw2;
-      return [dx, dy];
-    };
-  },
-
-  // desenha a arte deformada: cada pixel de destino busca a cor na origem (nunca abre buracos)
-  warp(src, pal, W, H, P, R, h, f) {
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d'), img = g.createImageData(W, H), d = img.data;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const [dx, dy] = f(x - P, y - P);
-      const sx = Math.round(x - dx), sy = Math.round(y - dy);
-      if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
-      const k = src[sy * W + sx]; if (k < 0) continue;
-      const v = pal[k], i = (y * W + x) * 4; d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; d[i + 3] = 255;
-    }
-    g.putImageData(img, 0, 0);
-    return cv;
-  },
-
-  // ----- animações quadro a quadro (Prancha A, em hero-anim.js) -----
-  hasAnim(cls) { return typeof HERO_ANIM !== 'undefined' && !!HERO_ANIM[cls]; },
-  anim(cls, shadow, outfit) {
-    // outfit (visual alternativo, js/outfits.js): quadros repintados a partir dos normais; a sombra é a mesma
-    if (!shadow && typeof Outfits !== 'undefined') {
-      const o = Outfits.key(cls, outfit === undefined ? (cls === CLS ? Outfits.of() : '') : outfit);
-      // os outfits continuam saindo dos quadros antigos da classe (_legacy), não dos quadros novos (HeroSheet.NOVO)
-      if (o) { const k = 'anim:' + cls + '#' + o, B0 = this.cache[k] ? null : this.anim(cls, false, ''), b = this.cache[k] || Outfits.build(cls, o, B0._legacy || B0); if (b) return (this.cache[k] = b); }
-    }
-    const key = 'anim:' + cls + (shadow ? ':s' : '');
-    if (this.cache[key]) return this.cache[key];
-    const D = HERO_ANIM[cls], rgb = {};
-    for (const k in D.pal) {
-      let v = [1, 3, 5].map(i => parseInt(D.pal[k].slice(i, i + 2), 16));
-      if (shadow) { const l = (v[0] + v[1] + v[2]) / 3; v = l > 200 ? [232, 224, 255] : [10 + l * .08, 8 + l * .06, 20 + l * .14]; }
-      rgb[k] = v;
-    }
+  build(cls, im) {
     const out = {};
-    for (const a in D.anims) out[a] = D.anims[a].map(f => {
-      const w = f.rows[0].length, h = f.rows.length, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-      const g = cv.getContext('2d'), img = g.createImageData(w, h), d = img.data;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const ch = f.rows[y][x]; if (ch === '.') continue; const v = rgb[ch], i = (y * w + x) * 4; d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; d[i + 3] = 255; }
-      g.putImageData(img, 0, 0);
-      return { cv, ax: f.ax, ay: f.ay, w, h, rows: f.rows };
+    for (const a in this.Q[cls]) out[a] = this.Q[cls][a].map(([x0, y0, x1, y1, ax, ay]) => {
+      const w = x1 - x0, h = y1 - y0, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(im, x0, y0, w, h, 0, 0, w, h);
+      return { cv, ax, ay, w, h };
     });
-    this.align(out);
-    // efeitos da prancha (corte, magia, flecha) com transparência
-    out._fx = {};
-    for (const n in (D.fx || {})) {
-      const X = D.fx[n], cv = document.createElement('canvas'); cv.width = X.w; cv.height = X.h;
-      const g = cv.getContext('2d'), img = g.createImageData(X.w, X.h), raw = atob(X.rgba);
-      for (let i = 0; i < raw.length; i++) img.data[i] = raw.charCodeAt(i);
-      g.putImageData(img, 0, 0); out._fx[n] = cv;
-    }
-    return (this.cache[key] = out);
+    out.solto.forEach((q, i) => { out[this.SOLTO[i]] = q; });
+    this.cache['anim:' + cls] = out;
   },
-  // alinha a cabeça/tronco de todos os quadros de parado, corrida e pulo ao 1º quadro parado,
-  // para o corpo não "escorregar" de um lado para o outro entre os quadros
-  align(out) {
-    const ref = out.idle && out.idle[0]; if (!ref) return;
-    const mask = q => { let top = 0; while (top < q.h && !/[^.]/.test(q.rows[top])) top++; return { q, top }; };
-    const R = mask(ref), N = 20;
-    const cost = (M, s) => { let c = 0; for (let k = 0; k < N; k++) { const ra = R.q.rows[R.top + k], rb = M.q.rows[M.top + k]; if (!ra || !rb) continue;
-      for (let x = -4; x < ra.length + 4; x++) { const a = ra[x] !== undefined && ra[x] !== '.', b = rb[x + s] !== undefined && rb[x + s] !== '.'; if (a !== b) c++; } } return c; };
-    for (const a of ['idle', 'run', 'jump', 'fall']) for (const q of out[a] || []) {
-      if (q === ref) continue;
-      const M = mask(q); let best = 0, bc = 1e9;
-      for (let s = -14; s <= 14; s++) { const c = cost(M, s); if (c < bc) { bc = c; best = s; } }
-      q.ax = ref.ax + best;
-    }
-    for (const L of Object.values(out)) for (const q of L) delete q.rows;
+  // retratos que já tinham sido desenhados vazios
+  pronto(cls) {
+    document.querySelectorAll('canvas[data-por="' + cls + '"]').forEach(cv => Art.portrait(cv.getContext('2d'), cv.width, cls));
+    if (typeof UI !== 'undefined') { if (typeof CLS !== 'undefined' && CLS === cls && UI.drawPortraits) UI.drawPortraits(); UI.dirty = true; }
+  },
+  hasAnim(cls) { return !!this.cache['anim:' + cls]; },
+  anim(cls) { return this.cache['anim:' + cls] || null; },
+
+  // há quantos quadros de jogo o boneco está na mesma pose (recomeça se ficou um tempo sem ela)
+  desde(p, pose) {
+    const f = Game.frame;
+    if (p._pose !== pose || f - p._poseU > 8) { p._pose = pose; p._poseF = f; }
+    p._poseU = f;
+    return f - p._poseF;
   },
   // quadro da animação para o estado atual
-  // quadros de cada classe na Prancha B: pose dos ataques para cima/baixo, pouso e queda
-  POSE: {
-    andarilho: { up: ['jump', 1], down: ['fall', 0], land: ['fall', 3], fall: [0, 1, 2], rise: [0, 1], apex: [2, 3], row: 6 },
-    mago: { up: ['jump', 1], down: ['fall', 3], land: ['fall', 2], fall: [0, 1, 3], rise: [0, 1], apex: [2, 3], row: 5 },
-    arqueiro: { up: ['jump', 1], down: ['fall', 2], land: ['jump', 5], fall: [0, 1], rise: [0, 1], apex: [2, 3, 4], row: 5 },
-  },
   animFrame(cls, p, shadow) {
-    const F = this.anim(cls, shadow), t = p.anim || 0, P = F._pose || this.POSE[cls] || this.POSE.andarilho;   // outfit com desenho próprio pode trazer as suas poses
-    const pick = (a, i) => { const L = F[a] || F.idle; return L[((i % L.length) + L.length) % L.length]; };
-    const pickOf = (a, list, i) => pick(a, list[((i % list.length) + list.length) % list.length]);
-    // parado: quadro fixo (os quadros de "parado" da prancha mexem as pernas e parecem passos; pedido do usuário)
-    if (shadow) return pick('idle', 0);
-    const air = !p.onGround, me = p === Game.player;
-    // corrida: só quando anda de verdade no mapa (parado contra a parede = quadro parado)
-    const run = !air && (me ? p._moving : Math.abs(p.vx) > .1);
-    if (p.atkT > 0) {
-      // golpe para cima / para baixo: pose própria (o efeito é desenhado girado por cima)
-      if (p.atkDir === 'up') return pick(P.up[0], P.up[1]);
-      if (p.atkDir === 'down') return pick(P.down[0], P.down[1]);
-      // golpe para frente: alterna as 3 sequências de ataque da prancha
-      const combos = ['atk0', 'atk1', 'atk2'].filter(a => F[a]);
-      if (combos.length) {
-        if (p.atkT > (p._lastAtkT || 0)) p._combo = ((p._combo || 0) + 1) % combos.length;
-        const L = F[combos[p._combo || 0]];
-        return L[Math.min(L.length - 1, Math.floor((1 - p.atkT / 12) * L.length))];
-      }
-    }
+    const F = this.anim(cls); if (!F) return null;
+    if (shadow) return F.sombra[0];
+    const f = Game.frame, t = p.anim || 0, me = p === Game.player, air = !p.onGround;
+    const at = (L, i) => L[Math.max(0, Math.min(L.length - 1, Math.floor(i)))];
+    // morrendo: cai e fica no último quadro
+    if (p.state === 'dead') { if (p._deadF === undefined) p._deadF = f; return at(F.death, (f - p._deadF) / 8); }
+    p._deadF = undefined;
+    // levando dano: só quando a vida caiu de verdade (bloqueio e renascer também piscam, mas não contam)
+    if (p.hp < p._hpA && (p.inv > 0 || p.state === 'hazard')) p._hitF = f;
+    p._hpA = p.hp;
+    if (f - p._hitF >= 0 && f - p._hitF < 16) return at(F.hit, (f - p._hitF) / 4);
+    if (p.atkT > 0) { const L = p.atkDir === 'up' ? F.up : p.atkDir === 'down' ? F.down : F.atk0; return at(L, (1 - p.atkT / 12) * L.length); }
     if (air) {
-      if (p.vy < -2.5) return pickOf('jump', P.rise, Math.floor(t / 6));
-      if (p.vy < 1) return pickOf('jump', P.apex, Math.floor(t / 6));
-      return pickOf('fall', P.fall, Math.floor(t / 8));
+      const k = (f - p._djF) / 4; // pulo duplo
+      if (k >= 0 && k < F.dj.length) return at(F.dj, k);
+      if (p.vy < 1) return at(F.jump, p.vy < -3.6 ? 0 : p.vy < -2 ? 1 : p.vy < -.5 ? 2 : 3);
+      return at(F.fall, p.vy < 3 ? 0 : p.vy < 5 ? 1 : 2);
     }
-    if (p._land > 0) return pick(P.land[0], P.land[1]);
-    // os passos acompanham a distância percorrida: uma linha da prancha = dois passos (~26 px)
-    if (run) return pick('run', me ? Math.floor((p._runD || 0) / (26 / P.row)) : Math.floor(t / (F._novo ? 2.5 : 4)));
-    return pick('idle', 0);
+    if (p._land > 0) return at(F.land, (6 - p._land) / 2);
+    // corrida: os passos acompanham a distância andada (12 quadros = 96 px do mapa)
+    if (me ? p._moving : Math.abs(p.vx) > .1) return F.run[Math.floor(me ? (p._runD || 0) / 8 : t / 4) % F.run.length];
+    if (me && Input.held('up')) return at(F.lookUp, this.desde(p, 'cima') / 5);
+    if (me && Input.held('down')) return at(F.lookDown, this.desde(p, 'baixo') / 5);
+    // parado: fica um tempo no quadro de pausa e respira (os outros 5, na ordem da prancha)
+    const k = this.desde(p, 'parado') % 144;
+    return F.idle[((this.PAUSA[cls] || 0) + (k < 90 ? 0 : 1 + Math.min(4, Math.floor((k - 90) / 11)))) % F.idle.length];
   },
 
-  // escolhe o quadro certo para o estado do personagem
-  frame(S, p, shadow) {
-    if (shadow) return S.frames.base;
-    const t = p.anim || 0, air = !p.onGround, run = !air && Math.abs(p.vx) > .1 && !p.dashT;
-    if (p.atkT > 0) {
-      const i = Math.min(5, Math.floor((1 - p.atkT / 12) * 6));
-      const dir = S.cls === 'andarilho' && !p.atkRanged ? (p.atkDir || 'fwd') : 'fwd';
-      return S.frames.atk[dir][i];
+  // ---------- golpe solto e projétil ----------
+  // com anel, o desenho da prancha ganha o degradê do elemento; sem anel, sai como veio
+  deAnel(q) {
+    const r = typeof Rings !== 'undefined' && Rings.equipped(); if (!r || !StaffOrb.PAL[r.el]) return q.cv;
+    const C = q._el || (q._el = {}); if (C[r.el]) return C[r.el];
+    const P = StaffOrb.PAL[r.el].map(StaffOrb.rgb), cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h;
+    const g = cv.getContext('2d'); g.drawImage(q.cv, 0, 0);
+    const id = g.getImageData(0, 0, q.w, q.h), d = id.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const l = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255 * 3, k = Math.min(2, Math.floor(l)), f = l - k;
+      for (let c = 0; c < 3; c++) d[i + c] = P[k][c] + (P[k + 1][c] - P[k][c]) * f;
     }
-    if (air) return p.vy < 0 ? S.frames.up : S.frames.down;
-    if (run) return S.frames.run[Math.floor(t / 4) % this.RUN];
-    return S.frames.idle[Math.floor(t / 9) % this.IDLE];
+    g.putImageData(id, 0, 0);
+    return (C[r.el] = cv);
+  },
+  raro() { const r = typeof Rings !== 'undefined' && Rings.equipped(); return r ? 1 + r.r * .08 : 1; },
+  slash(c, p, X, Y) {
+    const F = this.anim(CLS); if (!F || !(p.atkT > 0)) return;
+    const d = p.atkDir, q = d === 'up' ? F.slash_up : d === 'down' ? F.slash_down : F.slash;
+    const prog = 1 - p.atkT / 12, s = .5 * this.K * HERO_ZOOM * this.raro() * (.8 + .2 * Math.min(1, prog * 2.6));
+    c.save();
+    c.globalAlpha = (p.atkT > 4 ? 1 : p.atkT / 4) * Math.min(1, prog * 4);
+    c.translate(X + p.w / 2, Y + p.h / 2); if (p.facing < 0) c.scale(-1, 1);
+    c.translate(d === 'up' ? 3 : d === 'down' ? 3 : 20, d === 'up' ? -30 : d === 'down' ? 13 : -3);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(this.deAnel(q), -q.w * s / 2, -q.h * s / 2, q.w * s, q.h * s);
+    c.restore();
+  },
+  // a flecha de cima e a de baixo são diagonais na prancha: giram só a diferença até a direção do tiro
+  shot(c, s, X, Y) {
+    const F = this.anim(CLS); if (!F || !F.arrow) return;
+    const a = Math.atan2(s.vy, Math.abs(s.vx)), q = a < -Math.PI / 8 ? F.arrow_up : a > Math.PI / 8 ? F.arrow_down : F.arrow;
+    const W = q.w - 10, H = q.h - 10, nat = q === F.arrow ? 0 : Math.atan2(H, W) * (q === F.arrow_up ? -1 : 1);
+    const k = 34 * this.raro() / (nat ? Math.hypot(W, H) : W);
+    c.save(); c.translate(X, Y); if (s.vx < 0) c.scale(-1, 1);
+    c.rotate(a - nat);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    // a ponta do projétil fica na posição do tiro
+    const px = q.w * .8, py = q.h * (nat < 0 ? .2 : nat > 0 ? .8 : .5);
+    c.drawImage(this.deAnel(q), -px * k, -py * k, q.w * k, q.h * k);
+    c.restore();
   },
 };
 
 const HERO_ZOOM = 1.2; // tamanho dos heróis na tela (1 = original)
-// heróis e outfits mais altos (pedido do usuário em 2026-12-11: +15% e depois mais 15% = 1,15 × 1,15). Entra na redução da prancha
-// (HeroSheet.SIZE), então o pixel art continua nítido; a caixa de colisão não muda
-const HERO_SIZE = 1.3225;
+const HERO_SIZE = 1.3225; // altura dos heróis (pedido do usuário em 2026-12-11); usada no nome, na vida e no retrato
 const HERO_LIFT = Math.round((HERO_ZOOM * HERO_SIZE - 1) * 26); // nome e barra de vida sobem junto com a cabeça
 // quadro ampliado 3x sem misturar pixels: reduzido com suavização até o tamanho final,
 // os pixels ficam do mesmo tamanho (sem a escada torta de uma escala quebrada)
-Hero.zoom = 1; Hero._hi = new WeakMap();
 Hero.hi = cv => {
   let h = Hero._hi.get(cv);
   if (!h) { h = document.createElement('canvas'); h.width = cv.width * 3; h.height = cv.height * 3; const g = h.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, h.width, h.height); Hero._hi.set(cv, h); }
   return h;
 };
 Hero.blit = (c, cv, x, y) => {
-  if (Hero.zoom === 1) return c.drawImage(cv, x, y);
   const sm = c.imageSmoothingEnabled, q = c.imageSmoothingQuality; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   c.drawImage(Hero.hi(cv), x, y, cv.width, cv.height);
   c.imageSmoothingEnabled = sm; c.imageSmoothingQuality = q;
@@ -252,12 +215,9 @@ Hero.blit = (c, cv, x, y) => {
 
 Object.assign(Art, {
   player(c, p, X, Y, o = {}) {
-    const shadow = !!o.shadow, cls = shadow ? 'andarilho' : (o.cls || CLS);
-    const melee = p.atkT > 0 && !p.atkRanged;
-    const S = Hero.hasAnim(cls) ? null : Hero.sprite(cls, shadow);
-    // aterrissagem: amassa um pouco (só no personagem de verdade)
-    let sx = 1, sy = 1;
+    const shadow = !!o.shadow, cls = o.cls || CLS;
     if (!shadow && p === Game.player) {
+      // aterrissagem
       if (p.onGround && p._wasAir && p._airT > 6) p._land = 6;
       else if (p._land > 0) p._land--;
       p._airT = p.onGround ? 0 : (p._airT || 0) + 1;
@@ -272,64 +232,101 @@ Object.assign(Art, {
       else if (p._movT >= 4) p._moving = true;
       else if (p._movT === 0) p._moving = false;
       if (p._moving) p._runD = (p._runD || 0) + dx; else if (p.onGround) p._runD = 0;
-      if (p._land > 0) { const k = p._land / 6; sx = 1 + .08 * k; sy = 1 - .08 * k; }
-      else if (!p.onGround && p.vy < -2.5) { sx = .96; sy = 1.04; }
     }
-    if (Hero.hasAnim(cls)) {
-      const Q = Hero.animFrame(cls, p, shadow);
-      p._lastAtkT = p.atkT;
-      c.save();
-      c.translate(Math.round((X + p.w / 2) * 2) / 2, Math.round(Y * 2) / 2);
-      if (p.facing < 0) c.scale(-1, 1);
-      c.scale(.5, .5);
-      const ox = -Q.ax, oy = 28 - (Q.ay + 1);
-      if (p.dashT) { c.globalAlpha *= .3; Hero.blit(c, Q.cv, ox - 14, oy); c.globalAlpha /= .3; }
-      Hero.blit(c, Q.cv, ox, oy);
-      // pulo duplo: o efeito (mortal / aura) da prancha, somado como luz por cima do boneco
-      if (Q.glow) { c.globalCompositeOperation = 'lighter'; c.drawImage(Q.glow.cv, ox + Q.glow.dx, oy + Q.glow.dy); c.globalCompositeOperation = 'source-over'; }
-      c.restore();
-      // Mago: brilho da magia saindo do cajado no começo do ataque (efeito da prancha, sem anel)
-      if (!shadow && (cls === 'mago' || cls === 'sacerdote') && p.atkRanged && p.atkT > 5 && !Rings.equipped()) {
-        const B = Hero.anim(cls, false)._fx.blast;
-        if (B) {
-          const ang = p.atkDir === 'up' ? -Math.PI / 2 : p.atkDir === 'down' ? Math.PI / 2 : (p.facing > 0 ? 0 : Math.PI);
-          const k = (p.atkT - 5) / 7, sc = .16 + .1 * (1 - k);
-          c.save(); c.globalAlpha *= Math.min(1, k * 1.6); c.globalCompositeOperation = 'lighter';
-          c.translate(X + p.w / 2 + Math.cos(ang) * 9, Y + 4 + Math.sin(ang) * 9); c.rotate(ang);
-          c.drawImage(B, -B.width * sc * .55, -B.height * sc / 2, B.width * sc, B.height * sc); c.restore();
-        }
-      }
-      return;
-    }
-    const F = Hero.frame(S, p, shadow);
+    const Q = Hero.animFrame(cls, p, shadow); if (!Q) return;
+    const K = Hero.K;
     c.save();
     c.translate(Math.round((X + p.w / 2) * 2) / 2, Math.round(Y * 2) / 2);
     if (p.facing < 0) c.scale(-1, 1);
-    c.scale(.5, .5);
-    if (sx !== 1) { c.translate(0, 28); c.scale(sx, sy); c.translate(0, -28); }
-    const ox = -S.ax, oy = 28 - (S.ay + 1);
-    if (p.dashT) { c.globalAlpha *= .35; Hero.blit(c, F, ox - 16, oy); c.globalAlpha /= .35; }
-    Hero.blit(c, F, ox, oy);
-    if (cls === 'andarilho' && !shadow && melee) {
-      const i = Math.min(5, Math.floor((1 - p.atkT / 12) * 6));
-      const bx = Hero.blade.x + [-2, 2, 5, 4.5, 3, 1][i] + 2, by = 28 + Hero.blade.y + (p.atkDir === 'up' ? -3 : p.atkDir === 'down' ? 3 : 0);
-      const gr = c.createRadialGradient(bx, by, 0, bx, by, 14);
-      gr.addColorStop(0, 'rgba(255,240,170,.85)'); gr.addColorStop(.35, 'rgba(255,140,40,.55)'); gr.addColorStop(1, 'rgba(255,60,20,0)');
-      c.globalCompositeOperation = 'lighter'; c.fillStyle = gr; c.fillRect(bx - 14, by - 14, 28, 28); c.globalCompositeOperation = 'source-over';
-    }
+    c.scale(.5 * K, .5 * K);
+    const ox = -Q.ax, oy = 28 / K - (Q.ay + 1);
+    if (p.dashT) { c.globalAlpha *= .3; Hero.blit(c, Q.cv, ox - 14 / K, oy); c.globalAlpha /= .3; }
+    Hero.blit(c, Q.cv, ox, oy);
     c.restore();
   },
-  portrait(c, size, cls = CLS, outfit) {
+  portrait(c, size, cls = CLS) {
     c.clearRect(0, 0, size, size);
-    if (Hero.hasAnim(cls)) {
-      const Q = Hero.anim(cls, false, outfit).idle[0], s = Math.min(Q.w, Math.round(34 * ((typeof HeroSheet !== 'undefined' && HeroSheet.SIZE) || 1)));   // mesmo recorte com o boneco maior
-      c.save(); c.imageSmoothingEnabled = false;
-      c.drawImage(Q.cv, Math.max(0, Q.ax - s / 2), -1, s, s, 0, 0, size, size);
-      c.restore(); return;
-    }
-    const S = Hero.sprite(cls), [x, y, s] = Hero.portraitBox[cls] || Hero.portraitBox.andarilho;
-    c.save(); c.imageSmoothingEnabled = false;
-    c.drawImage(S.frames.base, x + Hero.PAD, y + Hero.PAD, s, s, 0, 0, size, size);
+    const F = Hero.anim(cls); if (!F) return;
+    const Q = F.idle[Hero.PAUSA[cls] || 0], s = Math.round(34 * HERO_SIZE / Hero.K);
+    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(Q.cv, Q.ax - s / 2, 3, s, s, 0, 0, size, size);
     c.restore();
   },
 });
+
+// Mago (pedido do usuário): a bolinha do cajado fica na cor do anel equipado
+// (fogo, elétrico, gelo, sombrio). Cada quadro recolorido fica guardado.
+const StaffOrb = {
+  PAL: {
+    fogo: ['#7a1606', '#ff4a1a', '#ffb020', '#fff0a0'],
+    gelo: ['#1a5a8a', '#5ac8ff', '#c8f2ff', '#ffffff'],
+    eletrico: ['#7a6a08', '#f5d21a', '#fff36a', '#ffffff'],
+    sombrio: ['#2a0a4a', '#8a4aff', '#c080ff', '#f0d8ff'],
+  },
+  rgb: h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)),
+  hue(r, g, b) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx === mn) return -1;
+    let h = mx === r ? ((g - b) / (mx - mn)) * 60 : mx === g ? (2 + (b - r) / (mx - mn)) * 60 : (4 + (r - g) / (mx - mn)) * 60;
+    return h < 0 ? h + 360 : h;
+  },
+  // azul-ciano forte da bolinha (o chapéu e a roupa são roxos, ficam de fora)
+  isOrb(r, g, b) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = this.hue(r, g, b); return mx >= 120 && (mx - mn) / mx >= .35 && h >= 185 && h <= 232; },
+  isBlue(r, g, b) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = this.hue(r, g, b); return mx >= 50 && (mx - mn) / mx >= .25 && h >= 180 && h <= 240; },
+  recolor(q, el) {
+    const P = this.PAL[el].map(this.rgb), { w, h } = q;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(q.cv, 0, 0);
+    const id = g.getImageData(0, 0, w, h), d = id.data, on = new Uint8Array(w * h);
+    for (let p = 0; p < w * h; p++) { const i = p * 4; if (d[i + 3] && this.isOrb(d[i], d[i + 1], d[i + 2])) on[p] = 1; }
+    // grupos de pixels azuis da magia (bolinha do cajado e efeitos desenhados na prancha)
+    const lab = new Int32Array(w * h).fill(-1), comps = [];
+    for (let p0 = 0; p0 < w * h; p0++) {
+      if (!on[p0] || lab[p0] >= 0) continue;
+      const st = [p0], cp = { n: 0, x0: 1e9, y0: 1e9, x1: -1, y1: -1, px: [] }; lab[p0] = comps.length;
+      while (st.length) {
+        const p = st.pop(), x = p % w, y = (p / w) | 0; cp.n++; cp.px.push(p);
+        cp.x0 = Math.min(cp.x0, x); cp.x1 = Math.max(cp.x1, x); cp.y0 = Math.min(cp.y0, y); cp.y1 = Math.max(cp.y1, y);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const k = ny * w + nx; if (on[k] && lab[k] < 0) { lab[k] = comps.length; st.push(k); }
+        }
+      }
+      comps.push(cp);
+    }
+    if (!comps.length) return q;
+    const big = comps.reduce((a, b) => b.n > a.n ? b : a), M = 4;
+    const keep = new Uint8Array(w * h);
+    for (const cp of comps) for (const p of cp.px) keep[p] = 1;
+    // borda escura azul colada na bolinha também troca de cor
+    for (let y = big.y0 - M; y <= big.y1 + M; y++) for (let x = big.x0 - M; x <= big.x1 + M; x++) {
+      if (x < 0 || y < 0 || x >= w || y >= h) continue; const p = y * w + x, i = p * 4;
+      if (keep[p] || !d[i + 3] || !this.isBlue(d[i], d[i + 1], d[i + 2])) continue;
+      let near = false; for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < w && ny < h && keep[ny * w + nx] === 1) { near = true; break; } }
+      if (near) keep[p] = 2;
+    }
+    for (let p = 0; p < w * h; p++) {
+      if (!keep[p]) continue; const i = p * 4;
+      // brilho do pixel -> degradê da cor do anel (escuro, cor, claro, brilho)
+      const t = Math.max(0, Math.min(1, (Math.max(d[i], d[i + 1], d[i + 2]) / 255 - .25) / .75)) * 3;
+      const k = Math.min(2, Math.floor(t)), f = t - k, A = P[k], B = P[k + 1];
+      d[i] = A[0] + (B[0] - A[0]) * f; d[i + 1] = A[1] + (B[1] - A[1]) * f; d[i + 2] = A[2] + (B[2] - A[2]) * f;
+    }
+    g.putImageData(id, 0, 0);
+    return Object.assign({}, q, { cv: c });
+  },
+  frame(q, el) {
+    if (!q || !q.cv || !this.PAL[el]) return q;
+    const C = q._orb || (q._orb = {});
+    return C[el] || (C[el] = this.recolor(q, el));
+  },
+};
+(() => {
+  const base = Hero.animFrame.bind(Hero);
+  Hero.animFrame = function (cls, p, shadow) {
+    const q = base(cls, p, shadow);
+    if (cls !== 'mago' || shadow || !q || typeof Rings === 'undefined') return q;
+    const r = Rings.equipped();
+    return r ? StaffOrb.frame(q, r.el) : q;
+  };
+})();
+Hero.load();

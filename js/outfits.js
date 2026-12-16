@@ -40,6 +40,7 @@ const Outfits = {
   img: {},
   load() {
     for (const id in this.SHEET) {
+      if (!Object.values(this.LIST).some(L => L.some(o => o.id === id))) continue;   // outfit fora da lista: nem baixa a prancha
       const S = this.SHEET[id], im = new Image();
       im.onload = () => {
         this.img[id] = im;

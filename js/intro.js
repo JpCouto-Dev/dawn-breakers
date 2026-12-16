@@ -45,45 +45,6 @@ const Intro = {
     this.el.classList.add('out');
     setTimeout(() => { this.v.pause(); this.el.remove(); }, 600);
   },
-  // os quadros do Andarilho, Arqueiro e Mago têm em volta uma camada de pontinhos cinza (sobra do fundo
-  // branco do recorte) que some no cenário do jogo mas brilha no fundo preto da caixa. Aqui: apaga, de fora
-  // para dentro, os pixels cinza da borda até bater no contorno escuro do desenho (o branco forte, como as
-  // penas das flechas, fica) e depois os pontinhos soltos que sobraram longe do corpo.
-  _clean: new WeakMap(),
-  clean(f, cls) {
-    if (cls === 'sacerdote') return f;
-    let c = this._clean.get(f); if (c) return c;
-    const W = f.cv.width, H = f.cv.height, o = document.createElement('canvas'); o.width = W; o.height = H;
-    const q = o.getContext('2d'); q.drawImage(f.cv, 0, 0);
-    const im = q.getImageData(0, 0, W, H), d = im.data, tr = k => d[k * 4 + 3] < 10;
-    for (let pass = 0; pass < 4; pass++) {
-      const hit = [];
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const k = y * W + x, i = k * 4; if (tr(k)) continue;
-        const edge = x === 0 || y === 0 || x === W - 1 || y === H - 1 || tr(k - 1) || tr(k + 1) || tr(k - W) || tr(k + W);
-        if (!edge) continue;
-        const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
-        if (mx > 38 && mx < 215 && mx - mn < 42) hit.push(k);
-      }
-      if (!hit.length) break;
-      for (const k of hit) d[k * 4 + 3] = 0;
-    }
-    const lab = new Uint8Array(W * H);
-    for (let s = 0; s < W * H; s++) {
-      if (tr(s) || lab[s]) continue;
-      const st = [s], grp = [s]; lab[s] = 1;
-      while (st.length) {
-        const k = st.pop(), x = k % W, y = k / W | 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-          const n = Y * W + X; if (!tr(n) && !lab[n]) { lab[n] = 1; st.push(n); grp.push(n); }
-        }
-      }
-      if (grp.length <= 4) for (const k of grp) d[k * 4 + 3] = 0;
-    }
-    q.putImageData(im, 0, 0);
-    c = Object.assign({}, f, { cv: o }); this._clean.set(f, c); return c;
-  },
   draw() {
     if (this.gone && !this.el.isConnected) return;
     requestAnimationFrame(() => this.draw());
@@ -100,10 +61,11 @@ const Intro = {
     const now = performance.now(), n = this.HEROES.length;
     this.HEROES.forEach((cls, i) => {
       const F = Hero.cache['anim:' + cls], L = F && F.run; if (!L || !L.length) return;
-      const f = this.clean(L[Math.floor((now / (F._novo ? 42 : 95)) + i * (F._novo ? 5 : 2)) % L.length], cls), s = this.SCALE;
+      const f = L[Math.floor(now / 70 + i * 3) % L.length], s = this.SCALE * Hero.K;
       const cx = this.MID + (i - (n - 1) / 2) * this.GAP;
       g.fillStyle = 'rgba(0,0,0,.45)';
       g.beginPath(); g.ellipse(cx, this.FEET + 1, 22, 4, 0, 0, Math.PI * 2); g.fill();
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       g.drawImage(f.cv, Math.round(cx - f.ax * s), Math.round(this.FEET - f.ay * s), f.w * s, f.h * s);
     });
   },
