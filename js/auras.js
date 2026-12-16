@@ -6,7 +6,7 @@
 //  a partir do pé e, quando o tempo está acabando, encolhe até sumir.
 //  Dourada: 30 quadros. Cresce no 1 a 12, faísca no 13 a 18, repete do 19 ao 30 e, quando o tempo está acabando,
 //  diminui (12 a 1) até sumir. A Azul é a prancha da Dourada pintada de azul.
-//  O Kaioken tem 24 quadros (6 x 4): nasce no #00 e #01, repete do #02 ao #20 e apaga no #21 a #23.
+//  Kaioken: igual ao Instinto Superior (mesmo desenho, com o vermelho), mais o vapor subindo.
 // ============================================================
 const AURA_ALPHA = .75; // um pouco transparente (pedido do usuário: dá para ver o fundo através da aura)
 // loop = primeiro e último quadro que repetem (antes nasce, depois apaga até o fim); T = ticks por quadro do loop
@@ -17,7 +17,7 @@ const AURAS = [
   { src: 'img/vfx/aura-dourada-v3.png?v=1', w: 290, h: 268, ax: 144.6, ab: 256, ah: 238, alt: 66, loop: [18, 29], T: 6, cresce: 12 },
   { azul: true, w: 290, h: 268, ax: 144.6, ab: 256, ah: 238, alt: 66, loop: [18, 29], T: 6, cresce: 12 },
   { src: 'img/vfx/aura-instinto-v3.png?v=1', w: 290, h: 282, ax: 144.6, ab: 271, ah: 268, alt: 66 * 1.15, loop: [8, 29], T: 6, nasce: 6, fim: 29, escala: true },
-  { src: 'img/vfx/aura-kaioken-v3.png?v=1', w: 389, h: 392, ax: 194.5, ab: 376, ah: 360, alt: 66 * 1.15 * 1.15, loop: [2, 20], T: 5, fim: 23, vapor: true },
+  { src: 'img/vfx/aura-kaioken-v4.png?v=1', w: 290, h: 282, ax: 144.6, ab: 271, ah: 268, alt: 66 * 1.15 * 1.15, loop: [8, 29], T: 6, nasce: 6, fim: 29, escala: true, vapor: true },
 ];
 const AuraSheet = {
   ready: true, // sempre as pranchas: enquanto uma carrega, a aura dela só não aparece
