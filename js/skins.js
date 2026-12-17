@@ -11,6 +11,9 @@ const SKINS = [
   { id: 'escarlate', nome: 'Lâmina Escarlate', cls: 'andarilho', rar: 4, preco: 1200, fim: null, src: 'img/outfits/andarilho-escarlate-v1.png', mini: 'img/outfits/mini-escarlate-v1.png' },
   { id: 'amanha', nome: 'Lâmina do Amanhã', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-amanha-v1.png', mini: 'img/outfits/mini-amanha-v1.png',
     formas: ['amanha-dourado', 'amanha-azul', 'amanha-prata', 'amanha-prata'] },
+  { id: 'careca', nome: 'Herói Careca', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-careca-v1.png', mini: 'img/outfits/mini-careca-v1.png',
+    // na arte o punho só aparece no fim do golpe; o dano sai no começo, então ele entra antes
+    repete: [['atk0', 0, 3], ['atk0', 1, 5], ['atk0', 2, 6], ['atk0', 3, 7], ['atk0', 4, 5], ['atk0', 7, 0], ['up', 1, 2]] },
   { id: 'crepusculo', nome: 'Caçador do Crepúsculo', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-crepusculo-v1.png', mini: 'img/outfits/mini-crepusculo-v1.png' },
   { id: 'prototipo', nome: 'Protótipo de Ferro', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-prototipo-v1.png', mini: 'img/outfits/mini-prototipo-v1.png',
     formas: ['prototipo-patriota', 'prototipo-rubro', 'prototipo-colosso', 'prototipo-platina'] },
@@ -30,6 +33,7 @@ const SKIN_FORMAS = [
 ];
 // quadros em que a arte passa da caixa da classe: quanto alargar, [esq, cima, dir, baixo] (Hero.corta)
 const SKIN_FOLGA = {
+  careca: {idle0:[0,6,0,0],idle1:[0,6,0,0],idle2:[0,6,0,0],idle3:[0,6,0,0],idle4:[0,6,0,0],idle5:[0,6,0,0],run0:[0,5,0,0],run1:[0,5,0,0],run2:[0,5,0,0],run3:[0,5,0,0],run4:[0,5,0,0],run5:[0,5,0,0],run6:[4,4,0,0],run7:[3,5,0,0],run8:[3,5,0,0],run9:[2,5,0,0],run10:[0,4,0,0],run11:[0,4,0,0],jump0:[9,8,8,0],jump1:[10,2,7,0],jump2:[7,0,8,0],jump3:[0,0,8,0],fall0:[0,2,9,3],fall1:[4,2,8,0],fall2:[0,14,11,0],dj0:[6,3,0,2],dj1:[6,5,0,4],dj2:[19,9,0,0],dj3:[10,17,5,4],dj4:[5,20,0,0],dj5:[2,0,0,0],land0:[0,11,6,0],land1:[0,19,4,0],land2:[0,23,23,0],lookUp0:[10,0,0,0],lookUp1:[17,0,0,0],lookUp2:[21,0,0,0],lookDown0:[9,5,0,0],lookDown1:[10,8,0,0],lookDown2:[11,9,0,0],atk00:[11,0,0,0],atk01:[7,2,0,0],atk02:[6,4,0,0],atk03:[4,4,0,0],atk04:[3,5,0,0],atk05:[7,11,10,0],atk06:[16,9,23,0],atk07:[16,6,42,0],up0:[11,0,0,0],up1:[16,9,7,0],up2:[16,8,4,0],up3:[15,18,13,0],up4:[16,4,0,0],down0:[4,0,0,0],down1:[8,15,10,0],down2:[9,19,4,0],down3:[5,19,11,0],down4:[6,20,18,0],hit0:[13,0,0,0],hit1:[10,0,7,0],hit2:[15,0,0,0],hit3:[14,0,5,0],death0:[28,0,21,0],death1:[31,0,0,0],death2:[29,0,0,0],death3:[25,0,5,0],death4:[25,0,11,0],death5:[28,0,12,0],solto0:[0,2,0,0],solto1:[0,2,0,0]},
   'prototipo-patriota': {dj2:[0,7,0,0],dj3:[0,0,2,0],atk01:[0,0,6,0],atk02:[0,0,7,0],atk03:[0,0,4,0],up1:[0,0,3,0],hit1:[0,0,4,0],death2:[0,2,0,0],death5:[0,23,0,0],solto0:[0,3,0,0]},
   'prototipo-rubro': {atk01:[0,0,3,0],atk02:[0,0,4,0],atk03:[0,0,3,0],up1:[0,0,5,0],up2:[0,2,0,0],down1:[0,0,2,0]},
   'prototipo-colosso': {idle0:[10,0,0,0],idle1:[9,0,0,0],idle2:[9,0,0,0],idle3:[10,0,0,0],idle4:[11,0,0,0],idle5:[11,0,0,0],run0:[0,0,3,0],run9:[0,0,4,0],run10:[0,0,3,0],run11:[0,0,0,2],jump0:[0,0,5,0],jump1:[3,0,4,0],jump2:[4,0,4,0],jump3:[0,0,9,0],fall0:[0,0,7,0],fall1:[0,0,2,0],fall2:[0,0,4,0],dj2:[0,7,0,0],land0:[0,0,3,0],land1:[0,0,21,0],land2:[3,0,22,0],lookUp1:[2,0,0,0],lookUp2:[3,0,0,0],atk01:[11,0,0,0],atk02:[6,0,17,0],atk03:[0,0,27,0],atk06:[7,0,0,0],up1:[0,10,27,0],down0:[0,0,11,0],down1:[0,0,16,0],hit1:[0,0,7,0],hit2:[0,0,4,0],hit3:[0,0,6,0],death1:[0,9,0,0],death3:[0,7,0,0],death4:[0,16,7,0],death5:[0,0,9,0],solto0:[0,7,0,7],solto3:[0,6,0,7]},
@@ -38,6 +42,7 @@ const SKIN_FOLGA = {
 // onde o texto da prancha ("dj #03") entra na caixa de cada quadro: [x0, y0, x1, y1] a partir do canto da caixa.
 // A prancha continua com as etiquetas; o recorte só não mostra esses pedaços (nenhum pixel do boneco cai neles)
 const SKIN_TEXTO = {
+  careca: {atk01:[[80,90,94,93]],atk02:[[82,90,89,93]],atk03:[[78,90,84,93]],up1:[[82,110,97,113]],up2:[[81,109,93,112]],up4:[[85,95,95,98]]},
   'prototipo-patriota': {atk03:[[25,87,90,91]],up3:[[0,0,80,2]],lookUp0:[[0,0,30,3]]},
   'prototipo-rubro': {atk02:[[28,90,82,91]],atk03:[[33,89,90,91]],up3:[[7,0,89,2]],lookUp0:[[0,0,30,3]]},
   'prototipo-colosso': {up3:[[0,0,89,2]],lookUp0:[[0,0,30,3]]},
