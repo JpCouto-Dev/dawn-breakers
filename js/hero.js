@@ -176,6 +176,9 @@ const Hero = {
     g.putImageData(id, 0, 0);
     return (C[r.el] = cv);
   },
+  // tamanho da prancha em cena (tam em js/skins.js): 1 = normal. Cresce a partir do pé, com a aura; a colisão não muda
+  tam() { const F = this.anim(CLS); return (F && F.tam) || 1; },
+  alto() { return Math.round((HERO_ZOOM * this.tam() * HERO_SIZE - 1) * 26); }, // quanto o nome e a vida sobem
   raro() { const r = typeof Rings !== 'undefined' && Rings.equipped(); return r ? 1 + r.r * .08 : 1; },
   // Andarilho (pedido do usuário): a ponta do golpe vai 3 px mais longe nas três direções. A lâmina cresce a partir
   // do corpo (40 px de comprimento para frente, 26 para cima/baixo); o dano (bladeBox) usa a mesma conta
@@ -184,11 +187,11 @@ const Hero = {
   slash(c, p, X, Y) {
     const F = this.anim(CLS); if (!F || !(p.atkT > 0)) return;
     const d = p.atkDir, m = (this.ALCANCE[CLS] || 0) / 2, q = d === 'up' ? F.slash_up : d === 'down' ? F.slash_down : F.slash;
-    const prog = 1 - p.atkT / 12, s = .5 * this.K * HERO_ZOOM * this.raro() * this.cresce(d) * (.8 + .2 * Math.min(1, prog * 2.6));
+    const prog = 1 - p.atkT / 12, z = this.tam(), s = .5 * this.K * HERO_ZOOM * z * this.raro() * this.cresce(d) * (.8 + .2 * Math.min(1, prog * 2.6));
     c.save();
     c.globalAlpha = (p.atkT > 4 ? 1 : p.atkT / 4) * Math.min(1, prog * 4);
     c.translate(X + p.w / 2, Y + p.h / 2); if (p.facing < 0) c.scale(-1, 1);
-    c.translate(d === 'up' || d === 'down' ? 3 : 20 + m, d === 'up' ? -30 - m : d === 'down' ? 13 + m : -3);
+    c.translate((d === 'up' || d === 'down' ? 3 : 20 + m) * z, (d === 'up' ? -30 - m : d === 'down' ? 13 + m : -3) * z);
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(this.deAnel(q), -q.w * s / 2, -q.h * s / 2, q.w * s, q.h * s);
     c.restore();
@@ -198,7 +201,7 @@ const Hero = {
     const F = this.anim(CLS); if (!F || !F.arrow) return;
     const a = Math.atan2(s.vy, Math.abs(s.vx)), q = a < -Math.PI / 8 ? F.arrow_up : a > Math.PI / 8 ? F.arrow_down : F.arrow;
     const W = q.w - 10, H = q.h - 10, nat = q === F.arrow ? 0 : Math.atan2(H, W) * (q === F.arrow_up ? -1 : 1);
-    const k = 34 * this.raro() / (nat ? Math.hypot(W, H) : W);
+    const k = 34 * this.raro() * this.tam() / (nat ? Math.hypot(W, H) : W);
     c.save(); c.translate(X, Y); if (s.vx < 0) c.scale(-1, 1);
     c.rotate(a - nat);
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
@@ -211,7 +214,6 @@ const Hero = {
 
 const HERO_ZOOM = 1.2; // tamanho dos heróis na tela (1 = original)
 const HERO_SIZE = 1.3225; // altura dos heróis (pedido do usuário em 2026-12-11); usada no nome, na vida e no retrato
-const HERO_LIFT = Math.round((HERO_ZOOM * HERO_SIZE - 1) * 26); // nome e barra de vida sobem junto com a cabeça
 // quadro ampliado 3x sem misturar pixels: reduzido com suavização até o tamanho final,
 // os pixels ficam do mesmo tamanho (sem a escada torta de uma escala quebrada)
 Hero.hi = cv => {

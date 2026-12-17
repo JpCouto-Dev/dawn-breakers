@@ -183,14 +183,15 @@ const Pvp = (() => {
       this.tf = TRANSFORMS[tf] ? tf : -1;
     }
     draw(c, X, Y, f) {
-      const p = this.p, cam = { x: this.x - X, y: this.y - Y };
+      const p = this.p, cam = { x: this.x - X, y: this.y - Y }; let alto = 0;
       comRival(() => {
+        const Z = HERO_ZOOM * Hero.tam(); alto = Hero.alto();
         // flechas e magias do adversário (as mesmas do jogo)
         for (const sh of Game.shots) sh.draw(c, sh.x - cam.x, sh.y - cam.y, f);
         const pX = X, pY = Y, tfOn = this.tf >= 0 && p.state !== 'dead';
         if (p.state === 'dead') c.globalAlpha = .4;
         const blink = p.state !== 'dead' && p.inv > 0 && Math.floor(p.inv / 4) % 2 === 0;
-        c.save(); c.translate(pX + p.w / 2, pY + p.h); c.scale(HERO_ZOOM, HERO_ZOOM); c.translate(-(pX + p.w / 2), -(pY + p.h)); Hero.zoom = HERO_ZOOM;
+        c.save(); c.translate(pX + p.w / 2, pY + p.h); c.scale(Z, Z); c.translate(-(pX + p.w / 2), -(pY + p.h)); Hero.zoom = Z;
         if (tfOn) Art.aura(c, p, pX, pY, f);
         if (!blink) Art.player(c, p, pX, pY);
         const SH = typeof AuraSheet !== 'undefined' && AuraSheet.ready;
@@ -201,8 +202,8 @@ const Pvp = (() => {
         c.restore(); Hero.zoom = 1; c.globalAlpha = 1;
       });
       if (p.state !== 'dead') {
-        Game.drawName(this.info.nome, X + this.w / 2, Y - 10 - HERO_LIFT);
-        Game.drawHpBar(X + this.w / 2, Y - 8 - HERO_LIFT, this.hp / this.maxHp);
+        Game.drawName(this.info.nome, X + this.w / 2, Y - 10 - alto);
+        Game.drawHpBar(X + this.w / 2, Y - 8 - alto, this.hp / this.maxHp);
       }
     }
   }

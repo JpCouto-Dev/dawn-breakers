@@ -104,12 +104,12 @@ const Ambience = {
     for (let ty = Math.floor(y / T); ty < Math.floor(y / T) + 5; ty++) if (World.isSolid(tx, ty) || World.isOneWay(tx, ty)) return ty * T;
     return null;
   },
-  shadow(c, e, cx, cy) {
+  shadow(c, e, cx, cy, tam = 1) {
     const foot = e.y + e.h, gy = this.groundBelow(e.x + e.w / 2, foot - 1);
     if (gy === null) return;
     const h = Math.max(0, gy - foot), k = 1 - h / 70;
     if (k <= 0) return;
-    const w = (e.w * .75 + 3) * (.6 + .4 * k);
+    const w = (e.w * .75 + 3) * (.6 + .4 * k) * tam;
     c.fillStyle = `rgba(0,0,0,${(.38 * k).toFixed(3)})`;
     c.beginPath(); c.ellipse(Math.round(e.x + e.w / 2 - cx), Math.round(gy - cy) + .5, w, 1.6 + k, 0, 0, Math.PI * 2); c.fill();
   },

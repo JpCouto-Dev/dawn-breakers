@@ -1783,7 +1783,7 @@ const Game = {
 
     // sombras suaves no chão (inimigos e herói)
     for (const e of this.enemies) if (!e.dead) Ambience.shadow(ctx, e, cx, cy);
-    if (p.state !== 'dead') Ambience.shadow(ctx, p, cx, cy);
+    if (p.state !== 'dead') Ambience.shadow(ctx, p, cx, cy, Hero.tam());
     for (const pr of this.projectiles) if (pr.under) pr.draw(ctx, Math.round(pr.x - cx), Math.round(pr.y - cy), f);
     for (const c of this.pickups) c.draw(ctx, Math.round(c.x - cx), Math.round(c.y - cy), f);
     for (const e of this.enemies) { if (e.rare) Art.rareAura(ctx, e, e.x - cx, e.y - cy, f); e.draw(ctx, e.x - cx, e.y - cy, f); }
@@ -1796,7 +1796,7 @@ const Game = {
       const blink = p.state !== 'dead' && p.inv > 0 && Math.floor(p.inv / 4) % 2 === 0;
       if (p.state === 'hazard') ctx.globalAlpha = Math.abs(p.hazT - 15) / 15;
       // heróis e auras 20% maiores (pedido do usuário): cresce a partir do pé; a caixa de colisão não muda
-      ctx.save(); ctx.translate(pX + p.w / 2, pY + p.h); ctx.scale(HERO_ZOOM, HERO_ZOOM); ctx.translate(-(pX + p.w / 2), -(pY + p.h)); Hero.zoom = HERO_ZOOM;
+      ctx.save(); ctx.translate(pX + p.w / 2, pY + p.h); const Z = HERO_ZOOM * Hero.tam(), alto = Hero.alto(); ctx.scale(Z, Z); ctx.translate(-(pX + p.w / 2), -(pY + p.h)); Hero.zoom = Z;
       if (Transform.active() && p.state !== 'dead') Art.aura(ctx, p, pX, pY, f);
       if (!blink) Art.player(ctx, p, pX, pY);
       // Dourada: metade da frente da espiral e as estrelinhas, por cima do boneco
@@ -1809,8 +1809,8 @@ const Game = {
       ctx.restore(); Hero.zoom = 1;
       ctx.globalAlpha = 1;
       // nome que o jogador deu ao personagem, pequenininho em cima da cabeça
-      const nm = Slots.get(); if (nm && p.state !== 'dead') this.drawName(nm.name, pX + p.w / 2, pY - 10 - HERO_LIFT);
-      if (p.state !== 'dead') this.drawHpBar(pX + p.w / 2, pY - 8 - HERO_LIFT, p.hp / Stats.maxHp()); // vida embaixo do nome
+      const nm = Slots.get(); if (nm && p.state !== 'dead') this.drawName(nm.name, pX + p.w / 2, pY - 10 - alto);
+      if (p.state !== 'dead') this.drawHpBar(pX + p.w / 2, pY - 8 - alto, p.hp / Stats.maxHp()); // vida embaixo do nome
       if (p.state === 'rest') { ctx.fillStyle = '#f2d08a'; ctx.font = 'bold 8px monospace'; ctx.fillText('z', pX + 10 + Math.sin(f * .05) * 2, pY - 4 - (f % 60) / 10); }
     }
     for (const sh of this.shots) sh.draw(ctx, sh.x - cx, sh.y - cy, f);
