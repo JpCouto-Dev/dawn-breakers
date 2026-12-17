@@ -716,10 +716,15 @@ const SkillFX = {
     }
     ctx.restore();
   },
+  // o que vai atrás do boneco (círculo do Mago no chão), desenhado antes dele
+  atras(ctx, cx, cy) {
+    if (typeof MagoFX === 'undefined' || !MagoFX.ok()) return;
+    for (const o of Skills.portals) { MagoFX.drawE(ctx, o, cx, cy, 'mago'); o.atras = Game.frame; }
+  },
   draw(ctx, cx, cy) {
     if (typeof Skills !== 'undefined' && (Skills.portals.length || Skills.waves.length || Skills.arrows.length || Skills.holies.length) && this.ready) {
       ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-      for (const o of Skills.portals) this.drawPortal(ctx, o, cx, cy);
+      for (const o of Skills.portals) { if (!MagoFX.ok()) this.drawPortal(ctx, o, cx, cy); else { MagoFX.drawE(ctx, o, cx, cy, o.atras === Game.frame ? 'resto' : null); } }
       for (const o of Skills.waves) this.drawWave(ctx, o, cx, cy);
       for (const o of Skills.arrows) this.drawArrow(ctx, o, cx, cy);
       for (const o of Skills.holies) this.drawHoly(ctx, o, cx, cy);
@@ -743,6 +748,8 @@ const SkillFX = {
       } else if (o.k === 'faisca') {
         ctx.translate(Math.round(o.x - cx), Math.round(o.y - cy)); ctx.globalAlpha = out; ctx.rotate(o.rot);
         this.put(ctx, o.el ? this.get('star', o.el) : P.starFire, 30 * (.5 + .5 * Math.min(1, q * 3)));
+      } else if (o.k === 'arcana' && MagoFX.ok()) {
+        ctx.restore(); MagoFX.drawQ(ctx, o, cx, cy); continue;
       } else if (o.k === 'arcana') {
         const x = Math.round(o.x - cx), y = Math.round(o.y - cy), gy = Math.round(o.gy - cy);
         // círculo rúnico deitado no chão: abre, gira e some
@@ -779,6 +786,69 @@ const SkillFX = {
   },
 };
 SkillFX.load();
+
+// ============================================================
+//  Efeitos do Mago desenhados pelo satochato (2026-12-17): img/skills/mago-efeitos-v1.png, recortado da prancha
+//  que ele mandou (a mesma grade da prancha de referência gerada pelo jogo, 1 unidade do jogo = 2,4 px).
+//  Q (Explosão Arcana): 10 quadros no alvo. E (Esfera Arcana): 12 quadros; o círculo e a faísca ficam presos ao
+//  Mago, a esfera no lugar dela e o raio entre os dois estica com a distância. Com anel, ganha a cor do elemento.
+//  Enquanto a imagem não carrega, fica o desenho antigo (SkillFX).
+// ============================================================
+const MagoFX = {
+  U: 2.4, im: null, F: null, cache: {},
+  // [x, y, w, h, ox, oy] no atlas; ox/oy = onde começa a célula da prancha dentro do recorte
+  AT: {"Q":[[0,0,298,283,0.2,-0.2],[300,0,298,283,0,-0.2],[600,0,297,283,-0.2,-0.2],[899,0,297,283,-0.4,-0.2],[1198,0,305,291,5.4,5.8],[1505,0,313,297,8.2,12.8],[0,299,298,283,0.2,0],[300,299,298,283,0,0],[600,299,297,283,-0.2,0],[899,299,297,283,-0.4,0]],"E":[[1198,299,442,293,0.2,0],[0,594,442,293,0,0],[444,594,441,293,-0.2,0],[887,594,441,293,-0.4,0],[1330,594,442,293,0.2,-0.2],[0,889,442,293,0,-0.2],[444,889,441,293,-0.2,-0.2],[887,889,441,295,-0.4,-0.2],[1330,889,442,292,0.2,-0.4],[0,1186,442,292,0,-0.4],[444,1186,441,292,-0.2,-0.4],[887,1186,441,292,-0.4,-0.4]]},
+  // célula de cada skill em unidades do jogo: [x, y] do canto a partir do ponto de apoio, como na prancha
+  QBOX: [-62, -86], QT: [0, 3, 6, 9, 13, 17, 22, 28, 32, 36],
+  // E: o Mago fica em x = 40 e a esfera em x = 124 da célula (chão em y = 100). Entre a e b (unidades da célula)
+  // fica o raio que estica; antes de a o pedaço preso ao Mago, depois de b o pedaço preso à esfera
+  ECUT: [[999, 999], [75, 85], [76, 104], [74, 94], [76, 86], [64, 76], [60, 68], [62, 82], [62, 80], [54, 64], [0, 0], [0, 0]],
+  ok() { return !!this.F; },
+  load() {
+    Loader.usa('img/skills/mago-efeitos-v1.png', im => {
+      const cut = ([x, y, w, h, ox, oy]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h); return { cv: c, ox, oy }; };
+      this.F = { Q: this.AT.Q.map(cut), E: this.AT.E.map(cut) };
+    });
+  },
+  // quadro na cor do anel (o recolorir fica guardado)
+  cv(k, i, el) {
+    const q = this.F[k][i]; if (!el || !SkillFX.EL[el]) return q.cv;
+    const key = k + i + el; return this.cache[key] || (this.cache[key] = Powers.recolor(q.cv, SkillFX.EL[el]));
+  },
+  // desenha a parte [a, b) (unidades da célula) do quadro com o canto da célula em (x, y), largura final w
+  parte(ctx, k, i, el, a, b, x, y, w) {
+    const q = this.F[k][i], im = this.cv(k, i, el), U = this.U;
+    const sx = Math.max(0, a * U + q.ox), ex = Math.min(im.width, b * U + q.ox); if (ex <= sx) return;
+    const dx = x + (sx - q.ox) / U - a, ww = w == null ? (ex - sx) / U : w * (ex - sx) / ((b - a) * U);
+    ctx.drawImage(im, sx, 0, ex - sx, im.height, x + (w == null ? (sx - q.ox) / U : (sx - q.ox - a * U) / U * (w / (b - a))), y - q.oy / U, ww, im.height / U);
+  },
+  drawQ(ctx, o, cx, cy) {
+    const t = o.t; let i = 0; while (i < this.QT.length - 1 && t >= this.QT[i + 1]) i++;
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = t > 37 ? Math.max(0, (40 - t) / 3) : 1;
+    this.parte(ctx, 'Q', i, o.el, -1e3, 1e3, Math.round(o.x - cx) + this.QBOX[0], Math.round(o.gy - cy) + this.QBOX[1]);
+    ctx.restore();
+  },
+  quadroE(t) {
+    if (t < 12) return 0; if (t < 22) return 1; if (t < 27) return 2; if (t < 32) return 3; if (t < 38) return 4;
+    if (t < 92) return [5, 6, 7, 8][Math.floor((t - 38) / 5) % 4];
+    return t < 98 ? 9 : t < 104 ? 10 : 11;
+  },
+  // parte = 'mago' (círculo e faísca, pode ir atrás do boneco), 'resto' (raio e esfera) ou tudo
+  drawE(ctx, o, cx, cy, parte) {
+    const p = Game.player, t = o.t, i = this.quadroE(t), [a, b] = this.ECUT[i], d = o.dir;
+    const mx = Math.round(p.cx - cx), my = Math.round(p.y + p.h - cy), ex = Math.round(o.x - cx), ey = Math.round(o.gy - cy);
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = t > 108 ? Math.max(0, (112 - t) / 4) : 1;
+    if (parte !== 'resto') { ctx.save(); ctx.translate(mx, my); ctx.scale(d, 1); this.parte(ctx, 'E', i, o.el, -1e3, a, -40, -100); ctx.restore(); }
+    if (parte !== 'mago') {
+      // raio: do fim do pedaço do Mago até o começo do pedaço da esfera
+      const L = (ex - mx) * d - (a - 40) - (124 - b);
+      if (b > a && L > 0) { ctx.save(); ctx.translate(mx, my); ctx.scale(d, 1); ctx.transform(1, (ey - my) / ((ex - mx) * d || 1), 0, 1, 0, 0); this.parte(ctx, 'E', i, o.el, a, b, -40 + a, -100, L); ctx.restore(); }
+      ctx.save(); ctx.translate(ex, ey); ctx.scale(d, 1); this.parte(ctx, 'E', i, o.el, b, 1e3, -124, -100); ctx.restore();
+    }
+    ctx.restore();
+  },
+};
+MagoFX.load();
 
 const Skills = {
   cdT: 0,          // recarga restante da Q, em quadros (60 por segundo de jogo)
@@ -1032,11 +1102,11 @@ const Skills = {
     for (const o of this.portals) {
       o.t++;
       const col = SkillFX.PCOL[o.el] || SkillFX.PCOL.none, y = o.gy - 26;
-      if (o.t === 22) { this.portalHit(o, 1); Game.shake = Math.max(Game.shake, 6); Sfx.play('djump'); FX.burst(o.x, y, 30, [col[0], col[1], col[2], '#ffffff'], { speed: 3.4, life: 26, spread: Math.PI * 2, grav: 0, glow: true }); }
+      if (o.t === 22) { this.portalHit(o, 1); Game.shake = Math.max(Game.shake, 6); Sfx.play('djump'); if (!MagoFX.ok()) FX.burst(o.x, y, 30, [col[0], col[1], col[2], '#ffffff'], { speed: 3.4, life: 26, spread: Math.PI * 2, grav: 0, glow: true }); }
       if (o.t >= 36 && o.t <= 84 && (o.t - 36) % 12 === 0) this.portalHit(o, .6);
-      if (o.t > 26 && o.t < 92 && o.t % 5 === 0) { const a = Math.random() * Math.PI * 2; FX.burst(o.x + Math.cos(a) * 30, y + Math.sin(a) * 46, 2, [col[1], col[2]], { speed: 1.2, life: 18, spread: Math.PI * 2, grav: 0, glow: true }); }
+      if (o.t > 26 && o.t < 92 && o.t % 5 === 0 && !MagoFX.ok()) { const a = Math.random() * Math.PI * 2; FX.burst(o.x + Math.cos(a) * 30, y + Math.sin(a) * 46, 2, [col[1], col[2]], { speed: 1.2, life: 18, spread: Math.PI * 2, grav: 0, glow: true }); }
       if (o.t === 98) { this.portalHit(o, 1.6); Game.shake = Math.max(Game.shake, 5); Sfx.play('dash'); }
-      if (o.t === 100) FX.burst(o.x, y, 22, [col[1], col[2], '#ffffff'], { speed: 2.6, life: 22, spread: Math.PI * 2, grav: 0, glow: true });
+      if (o.t === 100 && !MagoFX.ok()) FX.burst(o.x, y, 22, [col[1], col[2], '#ffffff'], { speed: 2.6, life: 22, spread: Math.PI * 2, grav: 0, glow: true });
     }
     this.portals = this.portals.filter(o => o.t < 112);
   },
@@ -1104,7 +1174,7 @@ const Skills = {
     const x = t ? t.cx : p.cx + p.facing * 90, y = t ? t.cy : p.cy - 4, R = 60;
     // efeito próprio da skill (círculo rúnico + explosão roxa, na cor do anel se houver); antes era a explosão comum da magia
     SkillFX.add({ k: 'arcana', max: 40, x, y, gy: t ? t.y + t.h : y + 12 });
-    FX.burst(x, y, 46, ['#b07cff', '#7ec8ff', '#4a8cff', '#ffffff', '#e0b0ff'], { speed: 3.6, life: 30, spread: Math.PI * 2, grav: 0, glow: true });
+    if (!MagoFX.ok()) FX.burst(x, y, 46, ['#b07cff', '#7ec8ff', '#4a8cff', '#ffffff', '#e0b0ff'], { speed: 3.6, life: 30, spread: Math.PI * 2, grav: 0, glow: true });
     let first = true;
     for (const e of this.foes()) {
       if (Math.hypot(e.cx - x, e.cy - y) > R + e.w / 2) continue;

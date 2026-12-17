@@ -1792,6 +1792,7 @@ const Game = {
     for (const pr of this.projectiles) if (!pr.under) pr.draw(ctx, Math.round(pr.x - cx), Math.round(pr.y - cy), f);
 
     const pX = p.x - cx, pY = p.y - cy;
+    if (typeof SkillFX !== 'undefined') SkillFX.atras(ctx, cx, cy); // círculo da Esfera Arcana nos pés do Mago, atrás dele
     if (p.state !== 'dead' || p.deadT > 60) {
       const blink = p.state !== 'dead' && p.inv > 0 && Math.floor(p.inv / 4) % 2 === 0;
       if (p.state === 'hazard') ctx.globalAlpha = Math.abs(p.hazT - 15) / 15;
