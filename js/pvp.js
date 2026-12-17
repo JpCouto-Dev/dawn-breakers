@@ -195,7 +195,7 @@ const Pvp = (() => {
         if (tfOn) Art.aura(c, p, pX, pY, f);
         if (!blink) Art.player(c, p, pX, pY);
         const SH = typeof AuraSheet !== 'undefined' && AuraSheet.ready;
-        if (SH && tfOn) AuraSheet.draw(c, p, pX, pY, this.tf, this.tt, f, .16, 'lighter');
+        if (SH && tfOn && Hero.brilho()) AuraSheet.draw(c, p, pX, pY, this.tf, this.tt, f, Hero.brilho(), 'lighter');
         if (!SH && tfOn && this.tf === 0) Art.goldAura(c, p, pX, pY, f, true);
         if (!SH && tfOn && this.tf === 1) Art.blueAura(c, p, pX, pY, f, true);
         if (!SH && tfOn && this.tf === 3) Art.kaiokenAura(c, p, pX, pY, f, true);

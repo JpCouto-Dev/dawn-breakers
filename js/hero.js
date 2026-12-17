@@ -178,6 +178,8 @@ const Hero = {
   },
   // tamanho da prancha em cena (tam em js/skins.js): 1 = normal. Cresce a partir do pé, com a aura; a colisão não muda
   tam() { const F = this.anim(CLS); return (F && F.tam) || 1; },
+  // força da luz da aura por cima do boneco (SKIN_FORMAS pode mudar com 'brilho'; 0 = só a aura de trás)
+  brilho() { const F = this.anim(CLS); return F && F.brilho !== undefined ? F.brilho : .16; },
   alto() { return Math.round((HERO_ZOOM * this.tam() * HERO_SIZE - 1) * 26); }, // quanto o nome e a vida sobem
   raro() { const r = typeof Rings !== 'undefined' && Rings.equipped(); return r ? 1 + r.r * .08 : 1; },
   // Andarilho (pedido do usuário): a ponta do golpe vai 3 px mais longe nas três direções. A lâmina cresce a partir

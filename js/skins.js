@@ -26,7 +26,7 @@ const SKIN_FORMAS = [
   { id: 'amanha-prata', cls: 'andarilho', src: 'img/outfits/andarilho-amanha-prata-v1.png', repete: [['jump', 3, 2]] },
   { id: 'prototipo-patriota', cls: 'arqueiro', src: 'img/outfits/arqueiro-prototipo-patriota-v1.png' },
   { id: 'prototipo-rubro', cls: 'arqueiro', src: 'img/outfits/arqueiro-prototipo-rubro-v1.png' },
-  { id: 'prototipo-colosso', cls: 'arqueiro', src: 'img/outfits/arqueiro-prototipo-colosso-v2.png', tam: 1.5 },
+  { id: 'prototipo-colosso', cls: 'arqueiro', src: 'img/outfits/arqueiro-prototipo-colosso-v3.png', tam: 1.5, brilho: 0 },
   { id: 'prototipo-platina', cls: 'arqueiro', src: 'img/outfits/arqueiro-prototipo-platina-v1.png' },
 ];
 // quadros em que a arte passa da caixa da classe: quanto alargar, [esq, cima, dir, baixo] (Hero.corta)
@@ -84,7 +84,7 @@ const Skins = {
       if (!im) throw new Error('não carregou ' + s.src);
       n.F = Hero.corta(s.cls, im, SKIN_TEXTO[id], SKIN_FOLGA[id]);
       for (const [a, i, j] of s.repete || []) n.F[a][i] = n.F[a][j];
-      n.F.tam = s.tam || 1;
+      n.F.tam = s.tam || 1; n.F.brilho = s.brilho;
       n.st = 'ok';
       this.pintaRetratos(); return true;
     }).catch(err => { n.st = 'erro'; n.t = Date.now(); console.error('Outfit ' + (s.nome || id) + ':', err.message); this.render(); return false; });

@@ -1802,7 +1802,7 @@ const Game = {
       // Dourada: metade da frente da espiral e as estrelinhas, por cima do boneco
       // auras da prancha (js/auras.js): um brilho leve por cima do boneco; sem a prancha, os desenhos antigos
       const SH = typeof AuraSheet !== 'undefined' && AuraSheet.ready;
-      if (SH && Transform.active() && p.state !== 'dead') AuraSheet.draw(ctx, p, pX, pY, S.transformLv || 0, Transform.cur().time - (S.transformT || 0), f, .16, 'lighter');
+      if (SH && Transform.active() && p.state !== 'dead' && Hero.brilho()) AuraSheet.draw(ctx, p, pX, pY, S.transformLv || 0, Transform.cur().time - (S.transformT || 0), f, Hero.brilho(), 'lighter');
       if (!SH && Transform.active() && p.state !== 'dead' && !(S.transformLv || 0)) Art.goldAura(ctx, p, pX, pY, f, true);
       if (!SH && Transform.active() && p.state !== 'dead' && S.transformLv === 1) Art.blueAura(ctx, p, pX, pY, f, true); // Azul: faíscas por cima
       if (!SH && Transform.active() && p.state !== 'dead' && S.transformLv === 3) Art.kaiokenAura(ctx, p, pX, pY, f, true); // Kaioken: redemoinho e vermelho por cima
