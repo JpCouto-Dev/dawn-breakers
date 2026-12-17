@@ -96,10 +96,12 @@ const Hero = {
   },
   build(cls, im) { this.cache['anim:' + cls] = this.corta(cls, im); },
   // recorta uma prancha na grade da classe (a padrão ou a de um outfit, js/skins.js). texto = pedaços de cada
-  // quadro em que aparece a etiqueta da prancha, deixados de fora
-  corta(cls, im, texto) {
+  // quadro em que aparece a etiqueta da prancha, deixados de fora. folga = quanto alargar a caixa de um quadro
+  // ([esq, cima, dir, baixo]), para arte maior que a padrão: os pés e o eixo continuam no mesmo lugar
+  corta(cls, im, texto, folga) {
     const out = {};
     for (const a in this.Q[cls]) out[a] = this.Q[cls][a].map(([x0, y0, x1, y1, ax, ay], i) => {
+      const m = folga && folga[a + i]; if (m) { x0 -= m[0]; y0 -= m[1]; x1 += m[2]; y1 += m[3]; ax += m[0]; ay += m[1]; }
       const w = x1 - x0, h = y1 - y0, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
       const g = cv.getContext('2d'); g.drawImage(im, x0, y0, w, h, 0, 0, w, h);
       for (const [a0, b0, a1, b1] of (texto && texto[a + i]) || []) g.clearRect(a0, b0, a1 - a0, b1 - b0);

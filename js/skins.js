@@ -12,6 +12,8 @@ const SKINS = [
   { id: 'amanha', nome: 'Lâmina do Amanhã', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-amanha-v1.png', mini: 'img/outfits/mini-amanha-v1.png',
     formas: ['amanha-dourado', 'amanha-azul', 'amanha-prata', 'amanha-prata'] },
   { id: 'crepusculo', nome: 'Caçador do Crepúsculo', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-crepusculo-v1.png', mini: 'img/outfits/mini-crepusculo-v1.png' },
+  { id: 'prototipo', nome: 'Protótipo de Ferro', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-prototipo-v1.png', mini: 'img/outfits/mini-prototipo-v1.png',
+    formas: ['prototipo-patriota', 'prototipo-rubro', 'prototipo-colosso', 'prototipo-platina'] },
   { id: 'brasa', nome: 'Aprendiz da Brasa', cls: 'mago', rar: 2, preco: 600, fim: null, src: 'img/outfits/mago-brasa-v1.png', mini: 'img/outfits/mini-brasa-v1.png' },
   { id: 'profano', nome: 'Pálido Profano', cls: 'sacerdote', rar: 4, preco: 1200, fim: null, src: 'img/outfits/sacerdote-profano-v1.png', mini: 'img/outfits/mini-profano-v1.png' },
 ];
@@ -21,10 +23,26 @@ const SKIN_FORMAS = [
   { id: 'amanha-dourado', cls: 'andarilho', src: 'img/outfits/andarilho-amanha-dourado-v1.png' },
   { id: 'amanha-azul', cls: 'andarilho', src: 'img/outfits/andarilho-amanha-azul-v1.png' },
   { id: 'amanha-prata', cls: 'andarilho', src: 'img/outfits/andarilho-amanha-prata-v1.png', repete: [['jump', 3, 2]] },
+  { id: 'prototipo-patriota', cls: 'arqueiro', src: 'img/outfits/arqueiro-prototipo-patriota-v1.png' },
+  { id: 'prototipo-rubro', cls: 'arqueiro', src: 'img/outfits/arqueiro-prototipo-rubro-v1.png' },
+  { id: 'prototipo-colosso', cls: 'arqueiro', src: 'img/outfits/arqueiro-prototipo-colosso-v1.png' },
+  { id: 'prototipo-platina', cls: 'arqueiro', src: 'img/outfits/arqueiro-prototipo-platina-v1.png' },
 ];
+// quadros em que a arte passa da caixa da classe: quanto alargar, [esq, cima, dir, baixo] (Hero.corta)
+const SKIN_FOLGA = {
+  'prototipo-patriota': {dj2:[0,7,0,0],dj3:[0,0,2,0],atk01:[0,0,6,0],atk02:[0,0,7,0],atk03:[0,0,4,0],up1:[0,0,3,0],hit1:[0,0,4,0],death2:[0,2,0,0],death5:[0,23,0,0],solto0:[0,3,0,0]},
+  'prototipo-rubro': {atk01:[0,0,3,0],atk02:[0,0,4,0],atk03:[0,0,3,0],up1:[0,0,5,0],up2:[0,2,0,0],down1:[0,0,2,0]},
+  'prototipo-colosso': {idle0:[10,0,0,0],idle1:[9,0,0,0],idle2:[9,0,0,0],idle3:[10,0,0,0],idle4:[11,0,0,0],idle5:[11,0,0,0],run0:[0,0,3,0],run9:[0,0,4,0],run10:[0,0,3,0],run11:[0,0,0,2],jump0:[0,0,5,0],jump1:[3,0,4,0],jump2:[4,0,4,0],jump3:[0,0,9,0],fall0:[0,0,7,0],fall1:[0,0,2,0],fall2:[0,0,4,0],dj2:[0,7,0,0],land0:[0,0,3,0],land1:[0,0,21,0],land2:[3,0,22,0],lookUp1:[2,0,0,0],lookUp2:[3,0,0,0],atk01:[11,0,0,0],atk02:[6,0,17,0],atk03:[0,0,27,0],atk06:[7,0,0,0],up1:[0,10,27,0],down0:[0,0,11,0],down1:[0,0,16,0],hit1:[0,0,7,0],hit2:[0,0,4,0],hit3:[0,0,6,0],death1:[0,9,0,0],death3:[0,7,0,0],death4:[0,16,7,0],death5:[0,0,9,0],solto0:[0,7,0,7],solto3:[0,6,0,7]},
+  'prototipo-platina': {atk01:[0,0,3,0],atk02:[0,0,16,0],atk03:[0,0,30,0],death2:[0,11,0,0],death3:[0,12,0,0],death4:[0,6,0,0]},
+};
 // onde o texto da prancha ("dj #03") entra na caixa de cada quadro: [x0, y0, x1, y1] a partir do canto da caixa.
 // A prancha continua com as etiquetas; o recorte só não mostra esses pedaços (nenhum pixel do boneco cai neles)
 const SKIN_TEXTO = {
+  'prototipo-patriota': {atk03:[[25,87,90,91]],up3:[[0,0,80,2]],lookUp0:[[0,0,30,3]]},
+  'prototipo-rubro': {atk02:[[28,90,82,91]],atk03:[[33,89,90,91]],up3:[[7,0,89,2]],lookUp0:[[0,0,30,3]]},
+  'prototipo-colosso': {up3:[[0,0,89,2]],lookUp0:[[0,0,30,3]]},
+  'prototipo-platina': {atk03:[[34,88,90,91]],up3:[[7,0,89,2]],lookUp0:[[0,0,30,3]]},
+  prototipo:{lookUp0:[[0,0,30,3]],atk03:[[26,87,95,91]]},   // prancha já veio sem etiquetas; atk03: ponta da chama do up3, logo abaixo
   escarlate:{idle0:[[0,0,29,5]],idle1:[[0,0,27,5]],idle2:[[0,0,29,5]],idle3:[[0,0,29,6]],idle4:[[0,0,29,6]],idle5:[[0,0,30,6]],run0:[[0,0,36,4]],run1:[[0,0,33,4]],run2:[[0,0,33,4]],run3:[[0,0,37,4]],run4:[[0,0,34,4]],run5:[[0,0,36,4]],run6:[[0,0,30,5]],run7:[[0,0,30,4]],run8:[[0,0,30,4]],run9:[[0,0,31,4]],run10:[[0,0,35,5]],run11:[[0,0,32,5]],jump0:[[0,0,36,4]],jump1:[[0,0,34,11]],jump2:[[0,0,38,13]],jump3:[[0,0,46,12]],fall0:[[0,0,36,6]],fall1:[[0,0,25,8]],dj0:[[0,0,19,8]],dj1:[[0,0,18,4]],dj3:[[0,0,18,6]],dj4:[[0,0,22,10]],dj5:[[0,0,25,9]],lookUp0:[[0,0,55,8]],lookUp1:[[0,0,45,6]],lookUp2:[[0,0,44,7]],atk00:[[0,0,35,4]],atk01:[[0,0,40,1]],atk07:[[0,0,35,3]],up0:[[0,0,24,5]],up1:[[0,0,19,13]],up2:[[0,0,21,14]],up3:[[0,0,22,3]],up4:[[0,0,24,4]],down0:[[0,0,51,4]],down1:[[0,0,49,5]],down2:[[0,0,49,2]],down3:[[0,0,54,1]],down4:[[0,0,54,1]],hit0:[[0,0,20,4]],hit1:[[0,0,18,4]],hit2:[[0,0,17,5]],hit3:[[0,0,18,4]],death0:[[0,0,40,4]],sombra0:[[0,0,57,4]]},
   profano:{idle0:[[0,0,18,3]],idle1:[[0,0,16,3]],idle2:[[0,0,18,2]],idle3:[[0,0,17,3]],idle4:[[0,0,17,2]],idle5:[[0,0,17,2]],run0:[[0,0,40,1]],run1:[[0,0,33,1]],run2:[[0,0,35,1]],run3:[[0,0,39,1]],run4:[[0,0,41,1]],run5:[[0,0,38,1]],run7:[[0,0,34,1]],run8:[[0,0,34,1]],run9:[[0,0,37,1]],run10:[[0,0,41,1]],run11:[[0,0,33,1]],jump0:[[0,93,21,94]],jump1:[[0,0,31,6]],jump2:[[0,0,35,10]],jump3:[[0,0,45,9]],fall0:[[0,0,36,3]],fall2:[[0,81,30,83]],dj0:[[0,0,19,3]],dj1:[[0,0,20,8],[0,101,37,104]],dj2:[[0,0,22,8],[0,101,39,103]],dj3:[[0,0,26,7]],dj4:[[0,0,23,5]],dj5:[[0,0,23,2]],lookUp0:[[0,0,40,5]],lookUp1:[[0,0,36,5]],lookUp2:[[0,0,38,5]],lookDown0:[[0,0,60,1]],atk00:[[0,0,26,1]],up0:[[0,0,15,2]],up1:[[0,0,13,12]],up2:[[0,0,16,11]],up3:[[0,0,16,8]],up4:[[0,0,18,6]],down0:[[0,0,45,2],[0,95,24,98]],down2:[[0,0,50,9],[0,102,29,104]],down3:[[0,0,53,9],[0,102,32,112]],hit0:[[0,0,14,1]],hit1:[[0,0,17,3]],hit2:[[0,0,16,2],[9,94,30,95]],hit3:[[0,0,15,3],[0,95,38,96]],death0:[[0,0,33,3]],sombra0:[[0,0,47,1]],solto1:[[1,0,31,2]],solto4:[[0,0,11,3],[15,0,27,3],[24,0,36,6],[36,0,66,3],[5,0,19,6]],solto5:[[6,0,19,2]]},
   brasa:{idle0:[[0,0,15,2]],idle1:[[0,0,12,2]],idle2:[[0,0,13,2]],idle3:[[0,0,12,2]],idle4:[[0,0,13,2]],idle5:[[0,0,15,2]],run0:[[0,0,33,1]],run1:[[0,0,28,1]],run2:[[0,0,35,1]],run3:[[0,0,33,1]],run11:[[0,0,31,1]],jump0:[[0,93,20,94]],jump1:[[0,0,31,6]],jump2:[[0,0,35,11]],jump3:[[0,0,44,10]],fall0:[[0,0,36,4]],fall1:[[0,93,20,94]],fall2:[[0,83,29,85]],dj0:[[0,0,19,3],[0,95,36,97]],dj1:[[0,0,20,12],[0,105,37,108]],dj2:[[0,0,22,13],[0,105,39,108]],dj3:[[0,0,31,19]],dj4:[[0,0,18,16]],dj5:[[0,0,14,15]],lookUp0:[[0,0,41,5]],lookUp1:[[2,0,14,3]],lookUp2:[[2,0,14,1]],lookDown0:[[0,0,61,1]],atk00:[[0,0,26,2]],atk07:[[2,0,32,2]],up0:[[0,0,12,2]],up1:[[0,0,16,7]],up2:[[0,0,17,7]],up3:[[0,0,16,6]],up4:[[0,0,18,6]],down0:[[0,0,51,2]],down1:[[0,0,47,4]],hit0:[[0,0,14,2]],hit1:[[0,0,24,2],[18,94,40,95]],hit2:[[0,0,22,3],[15,95,36,96]],hit3:[[0,0,22,3],[0,95,45,97]],death0:[[0,0,33,2]],sombra0:[[0,0,47,1]],solto4:[[2,0,33,2]]},
@@ -61,7 +79,7 @@ const Skins = {
     n.p = Loader.img(s.src).then(im => {
       Loader.itens.delete(s.src);
       if (!im) throw new Error('não carregou ' + s.src);
-      n.F = Hero.corta(s.cls, im, SKIN_TEXTO[id]);
+      n.F = Hero.corta(s.cls, im, SKIN_TEXTO[id], SKIN_FOLGA[id]);
       for (const [a, i, j] of s.repete || []) n.F[a][i] = n.F[a][j];
       n.st = 'ok';
       this.pintaRetratos(); return true;
