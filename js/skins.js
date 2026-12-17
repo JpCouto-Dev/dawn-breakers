@@ -11,6 +11,7 @@ const SKINS = [
   { id: 'escarlate', nome: 'Lâmina Escarlate', cls: 'andarilho', rar: 4, preco: 1200, fim: null, src: 'img/outfits/andarilho-escarlate-v1.png', mini: 'img/outfits/mini-escarlate-v1.png' },
   { id: 'amanha', nome: 'Lâmina do Amanhã', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-amanha-v1.png', mini: 'img/outfits/mini-amanha-v1.png',
     formas: ['amanha-dourado', 'amanha-azul', 'amanha-prata', 'amanha-prata'] },
+  { id: 'mares', nome: 'Lâmina das Marés', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-mares-v1.png', mini: 'img/outfits/mini-mares-v1.png' },
   { id: 'crepusculo', nome: 'Caçador do Crepúsculo', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-crepusculo-v1.png', mini: 'img/outfits/mini-crepusculo-v1.png' },
   { id: 'prototipo', nome: 'Protótipo de Ferro', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-prototipo-v1.png', mini: 'img/outfits/mini-prototipo-v1.png',
     formas: ['prototipo-patriota', 'prototipo-rubro', 'prototipo-colosso', 'prototipo-platina'] },
@@ -30,6 +31,7 @@ const SKIN_FORMAS = [
 ];
 // quadros em que a arte passa da caixa da classe: quanto alargar, [esq, cima, dir, baixo] (Hero.corta)
 const SKIN_FOLGA = {
+  mares: {idle0:[0,14,6,0],idle1:[0,13,5,0],idle2:[0,12,5,0],idle3:[0,12,0,0],idle4:[0,12,0,0],idle5:[0,12,3,0],run0:[0,8,0,0],run1:[0,8,0,0],run2:[0,7,0,0],run3:[0,8,0,0],run4:[0,7,0,0],run5:[0,8,0,0],run6:[0,8,0,0],run7:[0,8,2,0],run8:[0,9,5,0],run9:[0,8,2,0],run10:[0,8,3,0],run11:[0,7,5,0],jump0:[0,9,4,0],jump1:[0,7,2,0],jump2:[0,6,4,0],jump3:[0,6,0,0],fall0:[0,7,0,0],fall1:[0,3,5,0],fall2:[0,5,4,0],dj0:[0,7,4,0],dj1:[6,0,0,0],dj2:[0,12,0,2],dj3:[7,16,12,0],dj4:[0,12,14,0],dj5:[14,6,2,0],land0:[0,5,0,0],land1:[0,5,0,0],land2:[0,6,0,0],lookUp0:[0,9,3,0],lookUp1:[0,11,3,0],lookUp2:[0,11,3,0],lookDown0:[0,7,6,0],lookDown1:[0,6,6,0],lookDown2:[0,6,5,0],atk00:[0,8,3,0],atk01:[0,9,3,0],atk02:[0,9,21,0],atk03:[0,8,20,0],atk04:[0,12,24,0],atk05:[0,13,25,0],atk06:[0,8,0,0],atk07:[0,5,8,0],up0:[0,11,6,0],up1:[0,10,19,0],up2:[0,13,19,0],up3:[0,5,0,0],up4:[0,4,3,0],down0:[0,11,3,0],down1:[0,18,33,0],down2:[0,13,26,0],down3:[0,11,19,0],down4:[0,13,4,0],hit0:[0,7,0,0],hit1:[7,9,2,0],hit2:[10,8,0,0],hit3:[5,7,2,0],death0:[0,12,3,0],death1:[9,5,8,0],death2:[7,7,8,0],death3:[9,6,10,0],death4:[8,10,8,0],death5:[9,2,12,0],sombra0:[0,7,6,0]},
   'prototipo-patriota': {dj2:[0,7,0,0],dj3:[0,0,2,0],atk01:[0,0,6,0],atk02:[0,0,7,0],atk03:[0,0,4,0],up1:[0,0,3,0],hit1:[0,0,4,0],death2:[0,2,0,0],death5:[0,23,0,0],solto0:[0,3,0,0]},
   'prototipo-rubro': {atk01:[0,0,3,0],atk02:[0,0,4,0],atk03:[0,0,3,0],up1:[0,0,5,0],up2:[0,2,0,0],down1:[0,0,2,0]},
   'prototipo-colosso': {idle0:[10,0,0,0],idle1:[9,0,0,0],idle2:[9,0,0,0],idle3:[10,0,0,0],idle4:[11,0,0,0],idle5:[11,0,0,0],run0:[0,0,3,0],run9:[0,0,4,0],run10:[0,0,3,0],run11:[0,0,0,2],jump0:[0,0,5,0],jump1:[3,0,4,0],jump2:[4,0,4,0],jump3:[0,0,9,0],fall0:[0,0,7,0],fall1:[0,0,2,0],fall2:[0,0,4,0],dj2:[0,7,0,0],land0:[0,0,3,0],land1:[0,0,21,0],land2:[3,0,22,0],lookUp1:[2,0,0,0],lookUp2:[3,0,0,0],atk01:[11,0,0,0],atk02:[6,0,17,0],atk03:[0,0,27,0],atk06:[7,0,0,0],up1:[0,10,27,0],down0:[0,0,11,0],down1:[0,0,16,0],hit1:[0,0,7,0],hit2:[0,0,4,0],hit3:[0,0,6,0],death1:[0,9,0,0],death3:[0,7,0,0],death4:[0,16,7,0],death5:[0,0,9,0],solto0:[0,7,0,7],solto3:[0,6,0,7]},
@@ -38,6 +40,7 @@ const SKIN_FOLGA = {
 // onde o texto da prancha ("dj #03") entra na caixa de cada quadro: [x0, y0, x1, y1] a partir do canto da caixa.
 // A prancha continua com as etiquetas; o recorte só não mostra esses pedaços (nenhum pixel do boneco cai neles)
 const SKIN_TEXTO = {
+  mares: {atk01:[[84,96,108,100]],atk02:[[84,90,109,98]],up1:[[13,0,26,4],[89,108,109,114]],up2:[[6,0,26,8]],down1:[[31,0,48,3]]},
   'prototipo-patriota': {atk03:[[25,87,90,91]],up3:[[0,0,80,2]],lookUp0:[[0,0,30,3]]},
   'prototipo-rubro': {atk02:[[28,90,82,91]],atk03:[[33,89,90,91]],up3:[[7,0,89,2]],lookUp0:[[0,0,30,3]]},
   'prototipo-colosso': {up3:[[0,0,89,2]],lookUp0:[[0,0,30,3]]},
