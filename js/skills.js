@@ -1462,6 +1462,14 @@ const Bar = {
   },
 };
 
+// pose do boneco ao usar cada skill (js/hero.js, animFrame): quanto tempo segura, em quadros de jogo.
+// Vale também para o adversário no PVP (as skills dele passam pelas mesmas funções cast_).
+const CAST_POSE = { portal: 60, cristal: 30, julgamento: 30, impacto: 30 };
+for (const k of Object.keys(Skills)) if (k.startsWith('cast_') && typeof Skills[k] === 'function') {
+  const fn = Skills[k], id = k.slice(5);
+  Skills[k] = function (p) { if (p) { p._castF = Game.frame; p._castD = CAST_POSE[id] || 26; } return fn.apply(this, arguments); };
+}
+
 Loader.aoCarregar(() => {
   Bar.build();
   setInterval(() => Bar.paint(), 100);

@@ -123,6 +123,42 @@ const Hero = {
     return (k && ((cena && Skins.forma(k)) || Skins.anim(k))) || this.cache['anim:' + cls] || null;
   },
 
+  castI(k, D, n) {
+    const pk = Math.max(0, Math.round(n * .6) - 1), ida = Math.min(12, D * .45), volta = Math.min(8, D * .3);
+    if (k < ida) return k / ida * (pk + 1);
+    if (k >= D - volta) return pk + 1 + (k - (D - volta)) / volta * (n - 1 - pk);
+    return pk;
+  },
+  // só o corpo de um quadro de golpe (o quadro inteiro traz a meia-lua/flecha/luz desenhada), na mesma posição
+  // (a maior mancha opaca, com uma margem de 2 px para levar o contorno suave); guardado por quadro
+  // cor do efeito desenhado no golpe de cada classe (tirada antes de achar o corpo): magia azul do Mago, luz dourada do Sacerdote
+  EFEITO: {
+    mago: (r, g, b, h, s, v) => h >= 175 && h <= 245 && s > .3 && v > 90,
+    sacerdote: (r, g, b, h, s, v) => h >= 30 && h <= 62 && s > .35 && v > 170,
+  },
+  corpo(q, cls) {
+    if (!q || !q.cv) return q;
+    if (q._corpo) return q._corpo;
+    try {
+      const w = q.cv.width, h = q.cv.height, g = q.cv.getContext('2d', { willReadFrequently: true }), id = g.getImageData(0, 0, w, h), d = id.data, N = w * h;
+      const ef = this.EFEITO[cls];
+      if (ef) for (let p = 0; p < N; p++) { const i = p * 4; if (!d[i + 3]) continue; const R = d[i], G = d[i + 1], B = d[i + 2], v = Math.max(R, G, B), s = v ? (v - Math.min(R, G, B)) / v : 0; if (ef(R, G, B, StaffOrb.hue(R, G, B), s, v)) d[i + 3] = 0; }
+      const lab = new Int32Array(N).fill(-1); let best = -1, bestN = 0, n0 = 0;
+      for (let p0 = 0; p0 < N; p0++) {
+        if (lab[p0] >= 0 || d[p0 * 4 + 3] < 110) continue;
+        const st = [p0]; lab[p0] = n0; let n = 0;
+        while (st.length) { const p = st.pop(), x = p % w; n++;
+          for (const v of [p - 1, p + 1, p - w, p + w, p - w - 1, p - w + 1, p + w - 1, p + w + 1]) { if (v < 0 || v >= N || Math.abs((v % w) - x) > 1 || lab[v] >= 0 || d[v * 4 + 3] < 110) continue; lab[v] = n0; st.push(v); } }
+        if (n > bestN) { bestN = n; best = n0; } n0++;
+      }
+      if (best < 0) return (q._corpo = q);
+      const m = new Uint8Array(N); for (let p = 0; p < N; p++) if (lab[p] === best) m[p] = 1;
+      for (let it = 0; it < 2; it++) { const m2 = m.slice(); for (let p = 0; p < N; p++) if (m[p]) { const x = p % w; for (const v of [p - 1, p + 1, p - w, p + w]) if (v >= 0 && v < N && Math.abs((v % w) - x) <= 1) m2[v] = 1; } m.set(m2); }
+      for (let p = 0; p < N; p++) if (!m[p]) d[p * 4 + 3] = 0;
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(id, 0, 0);
+      return (q._corpo = Object.assign({}, q, { cv, _corpo: null }));
+    } catch (e) { return (q._corpo = q); }
+  },
   // há quantos quadros de jogo o boneco está na mesma pose (recomeça se ficou um tempo sem ela)
   desde(p, pose) {
     const f = Game.frame;
@@ -143,6 +179,10 @@ const Hero = {
     if (p.hp < p._hpA && (p.inv > 0 || p.state === 'hazard')) p._hitF = f;
     p._hpA = p.hp;
     if (f - p._hitF >= 0 && f - p._hitF < 16) return at(F.hit, (f - p._hitF) / 4);
+    // usando skill (pedido do satochato, 2026-12-18): pose do golpe só com o corpo (sem o efeito desenhado do golpe),
+    // vai até o meio do golpe, segura enquanto a skill sai e volta no fim; no ar usa o golpe do pulo
+    const ck = p._castF === undefined ? -1 : f - p._castF, cd = p._castD || 26;
+    if (ck >= 0 && ck < cd) { const L = (air && F.up) || F.atk0; if (L && L.length) return this.corpo(at(L, this.castI(ck, cd, L.length)), cls); }
     if (p.atkT > 0) { const L = p.atkDir === 'up' ? F.up : p.atkDir === 'down' ? F.down : F.atk0; return at(L, (1 - p.atkT / 12) * L.length); }
     if (air) {
       const k = (f - p._djF) / 4; // pulo duplo
