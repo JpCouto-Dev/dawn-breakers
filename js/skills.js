@@ -1026,7 +1026,7 @@ const Skills = {
     const gy = this.floorAt(x, (t ? t.y : p.y) - 4, 240) ?? p.y + p.h;
     this.holies.push({ x, gy, t: 0, el: SkillFX.ringEl(), tilt: (Math.sign(x - p.cx) || p.facing) * 15 * Math.PI / 180 });
     if (this.holies.length > 3) this.holies.shift();
-    Sfx.play('ui');
+    Sfx.play('julg_carga');
   },
   holyHit(o, mult) {
     let first = true;
@@ -1043,11 +1043,11 @@ const Skills = {
       o.t += o.t < 56 ? 2 : 1;
       const col = SkillFX.hcol(o.el);
       if (o.t < 22 && o.t % 3 === 0) FX.burst(p.cx + p.facing * 6, p.y - 8, 2, [col[1], col[2]], { speed: 1, life: 14, spread: Math.PI * 2, grav: -.02, glow: true });
-      if (o.t === 16) Sfx.play('dash');
+      if (o.t === 16) Sfx.play('julg_desce');
       if (o.t === 56) {
         this.holyHit(o, 3);
         if (!SacerdoteFX.ok()) FX.burst(o.x, o.gy - 2, 12, ['#5a4028', '#3a2818', '#8a6a48'], { speed: 2.2, life: 22, spread: Math.PI, grav: .2 });   // terra do impacto
-        Game.shake = Math.max(Game.shake, 8); Sfx.play('djump');
+        Game.shake = Math.max(Game.shake, 8); Sfx.play('julg_golpe');
         if (!SacerdoteFX.ok()) FX.burst(o.x, o.gy - 20, 34, [col[0], col[1], col[2], '#ffffff'], { speed: 3.6, life: 30, spread: Math.PI * 2, grav: -.02, glow: true });
         const mx = Stats.maxHp(), heal = Math.round(mx * .1);
         if (p.hp > 0 && p.hp < mx) { p.hp = Math.min(mx, p.hp + heal); FX.num(p.cx, p.y - 12, '+' + fmt(heal), '#7dff9a'); }
@@ -1315,7 +1315,7 @@ const Skills = {
     SkillFX.add({ k: 'bencao', max: 50 });
     FX.num(p.cx, p.y - 12, '+' + fmt(heal), '#7dff9a');
     if (!SacerdoteFX.ok()) FX.burst(p.cx, p.cy, 36, ['#ffd870', '#fff4c8', '#ffb030', '#ffffff'], { speed: 2.6, life: 30, spread: Math.PI * 2, grav: -.02, glow: true });
-    Sfx.play('djump');
+    Sfx.play('bencao');
   },
   // uma flecha da chuva: nasce embaixo do teto (até 120 px acima do alvo) e cai reta
   drop(r) {

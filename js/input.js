@@ -169,6 +169,13 @@ const Sfx = {
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch (e) { }
   },
+  // nota com subida suave (sinos e coro das skills do Sacerdote)
+  swell(type, f, dur, vol, delay = 0, at = .06) {
+    const a = this.ctx, t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol * this.vol, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .02);
+  },
   play(type) {
     if (!this.ctx || this.muted || document.hidden) return;
     switch (type) {
@@ -190,6 +197,20 @@ const Sfx = {
       case 'buy': this.tone('triangle', 600, 1200, .12, .06); break;
       case 'ui': this.tone('sine', 700, 900, .05, .04); break;
       case 'door': this.hiss(300, .25, .1); break;
+      // Sacerdote (pedido do satochato, 2026-12-17): sons de luz/sino em vez dos genéricos
+      case 'bencao': // Q: acorde de coro que sobe e brilho de sininhos
+        [523, 659, 784, 1046].forEach((f, i) => { this.swell('sine', f, 1.2, .045, i * .06, .18); this.swell('sine', f * 1.006, 1.2, .025, i * .06, .18); });
+        [2093, 2637, 3136, 4186].forEach((f, i) => this.swell('triangle', f, .35, .018, .22 + i * .08, .01));
+        this.hiss(6500, .7, .05); break;
+      case 'julg_carga': // E ao usar: brilho subindo
+        this.tone('sine', 520, 1560, .32, .045); this.hiss(7000, .3, .04);
+        [1568, 2093].forEach((f, i) => this.swell('triangle', f, .3, .02, .08 + i * .09, .01)); break;
+      case 'julg_desce': // E: a coluna de luz descendo
+        this.tone('sine', 1800, 700, .25, .03); this.hiss(4800, .28, .09); break;
+      case 'julg_golpe': // E: a coluna bate no chão (baque + sino)
+        this.tone('sine', 130, 45, .35, .2); this.hiss(1800, .3, .22);
+        [784, 988, 1175, 1568].forEach((f, i) => this.swell('triangle', f, .9, .05, i * .015, .01));
+        this.swell('sine', 2349, .7, .02, .05, .01); break;
     }
   },
 };
