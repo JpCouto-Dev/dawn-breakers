@@ -1936,11 +1936,9 @@ addEventListener('resize', resize);
 const SPEEDS = [1, 2, 3, 5];
 function setSpeed(v) { if (!SPEEDS.includes(v)) return; S.speed = v; writeSave(); UI.dirty = true; UI.toast(`Velocidade ${v}x`); }
 let last = performance.now(), acc = 0, fpsT = 0, fpsN = 0;
-function loop(now) {
-  const dt = Math.min(.1, (now - last) / 1000); last = now;
+// roda os passos do jogo para dt segundos (60 por segundo, vezes a velocidade)
+function avanca(dt) {
   acc += dt;
-  fpsT += dt; fpsN++;
-  if (fpsT >= 1) { UI.fps(fpsN); fpsT = 0; fpsN = 0; }
   const spd = SPEEDS.includes(S.speed) ? S.speed : 1;
   while (acc >= 1 / 60) {
     for (let k = 0; k < spd; k++) {
@@ -1949,10 +1947,34 @@ function loop(now) {
     }
     acc -= 1 / 60;
   }
+}
+// ficou muito tempo sem rodar (computador dormiu, navegador congelou a aba): vira ganho offline, como antes
+function sumiu(gap) { if (gap > 5 && Game.mode === 'play' && !Game.pvp) Game.applyOffline(gap); }
+function loop(now) {
+  const gap = (now - last) / 1000, dt = Math.min(.1, gap);
+  if (!document.hidden) { last = now; sumiu(gap); avanca(dt); }
+  fpsT += dt; fpsN++;
+  if (fpsT >= 1) { UI.fps(fpsN); fpsT = 0; fpsN = 0; }
   if (World.room) Game.render();
   UI.update();
   requestAnimationFrame(loop);
 }
+// Segundo plano (pedido do usuário em 2026-12-18): o jogo só para com a pausa (Esc ou Menu). Minimizado ou
+// em outra aba, o navegador para o requestAnimationFrame e segura os timers da página; um Worker manda um
+// tique a cada 100 ms (o Worker não é segurado assim) e o jogo segue rodando, sem desenhar
+const Fundo = {
+  w: null,
+  liga() {
+    if (this.w || typeof Worker === 'undefined') return;
+    try { this.w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 100)'], { type: 'text/javascript' }))); }
+    catch (e) { console.warn('Segundo plano: sem Worker, o jogo para minimizado', e); return; }
+    this.w.onmessage = () => {
+      if (!document.hidden) return; // visível: quem roda é o loop normal
+      const now = performance.now(), gap = (now - last) / 1000; last = now;
+      sumiu(gap); avanca(Math.min(1, gap));
+    };
+  },
+};
 
 function step() {
   const m = Game.mode;
@@ -1988,12 +2010,8 @@ function step() {
   Game.update();
 }
 
-// a aba ficou escondida: o jogo para, então conta como tempo offline
-let hiddenAt = 0;
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); if (Game.mode !== 'title') writeSave(); }
-  else if (hiddenAt && Game.mode === 'play' && !Game.pvp) { Game.applyOffline((Date.now() - hiddenAt) / 1000); hiddenAt = 0; }
-});
+// a aba ficou escondida: salva (o jogo segue rodando em segundo plano, veja Fundo)
+document.addEventListener('visibilitychange', () => { if (document.hidden && Game.mode !== 'title') writeSave(); });
 addEventListener('beforeunload', () => { if (Game.mode !== 'title') writeSave(); });
 
 Loader.aoCarregar(() => {
@@ -2005,5 +2023,5 @@ Loader.aoCarregar(() => {
   Game.cam.x = 60; Game.cam.y = World.h * T - VIEW_H;
   UI.showTitle(!!readSave());
   Game.render(); // primeiro quadro já pronto atrás da tela de loading
-  Loader.aoAbrir(() => { last = performance.now(); requestAnimationFrame(loop); });
+  Loader.aoAbrir(() => { last = performance.now(); requestAnimationFrame(loop); Fundo.liga(); });
 });

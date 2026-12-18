@@ -76,7 +76,7 @@ const Loot = {
     lg.sold = Object.assign(card, { v }); lg.n++; lg.frags += v;
     // aviso no topo do meio da tela (mesmo lugar do level up)
     // raridade primeiro e na cor dela: o mesmo nome de item existe em todas as raridades
-    UI.toast(`Vendido item ${RARITIES[it.r].name}: ${it.name} · +◆ ${fmt(v)}`, 'sold', RARITIES[it.r].color);
+    UI.toast(`Vendido item ${RARITIES[it.r].name}: ${it.name} · +◆ ${fmt(v)}`, it.r ? 'sold' : 'sold comum', it.r ? RARITIES[it.r].color : '');
     return true;
   },
 
