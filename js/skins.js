@@ -12,6 +12,7 @@ const SKINS = [
   { id: 'amanha', nome: 'Lâmina do Amanhã', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-amanha-v1.png', mini: 'img/outfits/mini-amanha-v1.png',
     formas: ['amanha-dourado', 'amanha-azul', 'amanha-prata', 'amanha-prata'] },
   { id: 'faisca', nome: 'Faísca', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-faisca-v1.png', mini: 'img/outfits/mini-faisca-v1.png', fica: true },
+  { id: 'trovao', nome: 'Trovão Dourado', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-trovao-v1.png', mini: 'img/outfits/mini-trovao-v1.png', fica: true },
   { id: 'crepusculo', nome: 'Caçador do Crepúsculo', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-crepusculo-v1.png', mini: 'img/outfits/mini-crepusculo-v1.png' },
   { id: 'prototipo', nome: 'Protótipo de Ferro', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-prototipo-v1.png', mini: 'img/outfits/mini-prototipo-v1.png',
     formas: ['prototipo-patriota', 'prototipo-rubro', 'prototipo-colosso', 'prototipo-platina'] },
@@ -32,6 +33,7 @@ const SKIN_FORMAS = [
 ];
 // quadros em que a arte passa da caixa da classe: quanto alargar, [esq, cima, dir, baixo] (Hero.corta)
 const SKIN_FOLGA = {
+  trovao: {idle3:[0,0,2,0],idle4:[0,0,4,0],idle5:[0,0,6,0],jump0:[0,0,6,0],jump1:[0,0,5,0],jump2:[0,0,6,0],jump3:[0,0,5,0],fall0:[0,0,8,0],fall1:[2,0,8,0],fall2:[0,0,9,0],dj2:[4,0,0,0],dj3:[3,0,0,0],dj4:[7,0,0,0],land1:[0,0,11,0],land2:[0,0,9,0],lookDown1:[0,3,0,0],lookDown2:[0,5,0,0],atk07:[3,0,1,0],up3:[0,3,0,0],up4:[0,2,1,0],hit3:[0,0,1,0],death0:[13,0,0,0],death1:[3,0,0,0],death2:[1,0,0,0],death3:[1,0,0,0]},
   faisca: {idle0:[0,0,5,0],idle1:[0,0,3,0],idle2:[0,0,4,0],idle3:[0,0,3,0],idle4:[0,0,4,0],idle5:[0,0,4,0],run0:[0,0,8,0],run1:[0,0,4,0],run2:[0,0,6,0],run3:[0,0,3,0],run4:[0,0,3,0],run5:[0,0,3,0],run6:[0,0,4,0],run7:[0,0,6,0],run8:[0,0,8,0],run9:[0,0,6,0],run10:[0,0,7,0],run11:[0,0,7,0],jump0:[0,0,15,0],jump1:[0,0,15,0],jump2:[0,0,17,0],jump3:[0,0,17,0],fall0:[0,0,12,0],fall1:[0,0,3,0],fall2:[0,0,6,0],dj4:[2,0,0,0],land0:[0,0,10,0],land1:[0,0,10,0],land2:[0,0,7,0],lookUp0:[0,0,4,0],lookUp1:[0,0,2,0],lookDown0:[0,2,0,0],lookDown1:[0,6,0,0],lookDown2:[0,8,0,0],atk00:[0,0,3,0],atk07:[0,0,5,0],up3:[0,10,0,0],up4:[0,10,2,0],hit0:[0,0,3,0],hit1:[0,0,11,0],hit2:[0,0,5,0],hit3:[0,0,11,0],death0:[7,0,0,0],sombra0:[0,0,3,0],solto1:[0,3,0,4]},
   'prototipo-patriota': {dj2:[0,7,0,0],dj3:[0,0,2,0],atk01:[0,0,6,0],atk02:[0,0,7,0],atk03:[0,0,4,0],up1:[0,0,3,0],hit1:[0,0,4,0],death2:[0,2,0,0],death5:[0,23,0,0],solto0:[0,3,0,0]},
   'prototipo-rubro': {atk01:[0,0,3,0],atk02:[0,0,4,0],atk03:[0,0,3,0],up1:[0,0,5,0],up2:[0,2,0,0],down1:[0,0,2,0]},
