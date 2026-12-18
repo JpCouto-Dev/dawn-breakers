@@ -232,7 +232,8 @@ Hero.blit = (c, cv, x, y) => {
 Object.assign(Art, {
   player(c, p, X, Y, o = {}) {
     const shadow = !!o.shadow, cls = o.cls || CLS;
-    if (!shadow && p === Game.player) {
+    // o.copia: o mesmo boneco desenhado de novo no mesmo quadro (brilho do contorno); não mexe no estado da animação
+    if (!shadow && !o.copia && p === Game.player) {
       // aterrissagem
       if (p.onGround && p._wasAir && p._airT > 6) p._land = 6;
       else if (p._land > 0) p._land--;
