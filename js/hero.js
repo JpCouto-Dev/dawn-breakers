@@ -124,51 +124,103 @@ const Hero = {
   },
 
   // ---------- efeito desenhado nos quadros do golpe (pedido do satochato, 2026-12-18) ----------
-  // Os quadros do golpe vêm com o efeito pintado junto (meia-lua, luz, brilho da flecha). Guerreiro: o corte de verdade
-  // é desenhado à parte (Hero.slash, na cor do anel), então o pintado sai (eram dois cortes, um sempre branco).
-  // Sacerdote e Arqueiro: com anel, o pintado ganha a cor do anel (o Mago já fazia isso, StaffOrb). Vale para os outfits.
-  EF_GOLPE: {
-    andarilho: (h, s, v, a) => s < .22 && v > 150 && a < 250,
-    sacerdote: (h, s, v, a) => h >= 30 && h <= 62 && s > .35 && v > 170,
-    arqueiro: (h, s, v, a) => s < .25 && v > 170 && a < 240,
+  // Os quadros do golpe (do personagem e de cada outfit) vêm com o efeito pintado junto: meia-lua, luz, onda, disparo.
+  // Efeito = pixel claro com uma cor que não existe no corpo do boneco parado/correndo/pulando (paleta tirada dessas
+  // poses, por prancha). Guerreiro: o corte de verdade é desenhado à parte (Hero.slash, na cor do anel), então o pintado
+  // sai. Outras classes: com anel, o pintado ganha a cor do anel; sem anel fica como veio.
+  efeito(F) {
+    if (!F) return null; if (F._ef) return F._ef;
+    // quantos px de cada cor (5 bits por canal) aparecem por quadro nas poses do corpo e nos golpes
+    const conta = Ls => { const M = new Map(); let nf = 0;
+      for (const L of Ls) for (const q of (F[L] || [])) { if (!q || !q.cv) continue; nf++;
+        const d = q.cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, q.cv.width, q.cv.height).data;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 60) { const k = (d[i] >> 3) << 10 | (d[i + 1] >> 3) << 5 | (d[i + 2] >> 3); M.set(k, (M.get(k) || 0) + 1); } }
+      for (const [k, n] of M) M.set(k, n / Math.max(1, nf)); return M; };
+    const corpo = conta(['idle', 'run', 'jump', 'fall', 'land']), golpe = conta(['atk0', 'up', 'down']);
+    const viz = (M, k) => { let t = 0; const R0 = k >> 10, G0 = k >> 5 & 31, B0 = k & 31;
+      for (let dr = -1; dr <= 1; dr++) for (let dg = -1; dg <= 1; dg++) for (let db = -1; db <= 1; db++) { const R = R0 + dr, G = G0 + dg, B = B0 + db; if (R >= 0 && G >= 0 && B >= 0 && R < 32 && G < 32 && B < 32) t += M.get(R << 10 | G << 5 | B) || 0; } return t; };
+    const C = new Map();
+    // 2 = cor que não existe no corpo (efeito com certeza); 1 = cor do corpo que aparece muito mais nos golpes
+    return (F._ef = (r, g, b) => {
+      if (Math.max(r, g, b) < 90) return 0;
+      const k = (r >> 3) << 10 | (g >> 3) << 5 | (b >> 3); let t = C.get(k);
+      if (t === undefined) { const c = viz(corpo, k), a = viz(golpe, k); t = c < .5 ? 2 : a > 1.6 * c + 2 ? 1 : 0; C.set(k, t); }
+      return t;
+    });
+  },
+  // máscara do efeito num quadro: certo (2) entra; a cor dúbia (1) entra se for semitransparente (brilho) ou estiver
+  // ligada a um efeito certo; no Guerreiro também o miolo claro do corte (até 4 px do efeito achado)
+  mascara(q, F, cls) {
+    const ef = this.efeito(F), w = q.cv.width, h = q.cv.height, N = w * h, m = new Uint8Array(N), t = new Uint8Array(N);
+    const d = q.cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, st = [];
+    for (let p = 0; p < N; p++) { const i = p * 4; if (!d[i + 3]) continue; const e = ef(d[i], d[i + 1], d[i + 2]); t[p] = e; if (e === 2 || (e === 1 && d[i + 3] < 250)) { m[p] = 1; st.push(p); }
+      // Guerreiro: o brilho claro e sem cor do corte (semitransparente) também, mesmo com a cor da armadura
+      else if (cls === 'andarilho' && d[i + 3] < 250) { const v = Math.max(d[i], d[i + 1], d[i + 2]), s = v ? (v - Math.min(d[i], d[i + 1], d[i + 2])) / v : 0; if (s < .22 && v > 150) { m[p] = 1; st.push(p); } } }
+    while (st.length) { const p = st.pop(), x = p % w; for (const k of [p - 1, p + 1, p - w, p + w, p - w - 1, p - w + 1, p + w - 1, p + w + 1]) if (k >= 0 && k < N && !m[k] && t[k] === 1 && Math.abs((k % w) - x) <= 1) { m[k] = 1; st.push(k); } }
+    if (cls === 'andarilho') {
+      let z = m.slice();
+      for (let it = 0; it < 4; it++) { const z2 = z.slice(); for (let p = 0; p < N; p++) if (z[p]) { const x = p % w; for (const k of [p - 1, p + 1, p - w, p + w]) if (k >= 0 && k < N && Math.abs((k % w) - x) <= 1) z2[k] = 1; } z = z2; }
+      for (let p = 0; p < N; p++) if (z[p] && !m[p]) { const i = p * 4, v = Math.max(d[i], d[i + 1], d[i + 2]), s = v ? (v - Math.min(d[i], d[i + 1], d[i + 2])) / v : 0; if (d[i + 3] && s < .22 && v > 150) m[p] = 2; }
+    }
+    return { m, d, w, h };
   },
   golpe(q, cls) {
-    const ef = this.EF_GOLPE[cls]; if (!q || !q.cv || !ef) return q;
-    const r = cls !== 'andarilho' && typeof Rings !== 'undefined' && Rings.equipped(), el = r && StaffOrb.PAL[r.el] ? r.el : null;
-    if (cls !== 'andarilho' && !el) return q;
-    const C = q._golpe || (q._golpe = {}), k = el || 'x'; if (C[k]) return C[k];
+    if (!q || !q.cv) return q;
+    const sk = cls === 'andarilho-skill'; if (sk) cls = 'andarilho';
+    const tira = cls === 'andarilho' && !sk, r = !tira && typeof Rings !== 'undefined' && Rings.equipped(), el = r && StaffOrb.PAL[r.el] ? r.el : null;
+    if (!tira && !el) return q;
+    const C = q._golpe || (q._golpe = {}), k = (sk ? 's' : '') + (el || 'x'); if (C[k]) return C[k];
     try {
-      const w = q.cv.width, h = q.cv.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-      const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(q.cv, 0, 0);
-      const id = g.getImageData(0, 0, w, h), d = id.data, P = el && StaffOrb.PAL[el].map(StaffOrb.rgb), N = w * h, m = new Uint8Array(N);
-      for (let p = 0; p < N; p++) { const i = p * 4, a = d[i + 3]; if (!a) continue; const R = d[i], G = d[i + 1], B = d[i + 2], v = Math.max(R, G, B), s = v ? (v - Math.min(R, G, B)) / v : 0; if (ef(StaffOrb.hue(R, G, B), s, v, a)) m[p] = 1; }
-      // Guerreiro: o miolo do corte é opaco e claro como a lâmina; sai só o que fica a até 3 px do corte já achado
-      if (cls === 'andarilho') {
-        let z = m.slice();
-        for (let it = 0; it < 4; it++) { const z2 = z.slice(); for (let p = 0; p < N; p++) if (z[p]) { const x = p % w; for (const q of [p - 1, p + 1, p - w, p + w]) if (q >= 0 && q < N && Math.abs((q % w) - x) <= 1) z2[q] = 1; } z = z2; }
-        for (let p = 0; p < N; p++) if (z[p] && !m[p]) { const i = p * 4, R = d[i], G = d[i + 1], B = d[i + 2], v = Math.max(R, G, B), s = v ? (v - Math.min(R, G, B)) / v : 0; if (d[i + 3] && s < .22 && v > 150) m[p] = 2; }
-      }
-      for (let p = 0; p < N; p++) {
+      const { m, d, w, h } = this.mascara(q, this.anim(cls), sk ? '' : cls), P = el && StaffOrb.PAL[el].map(StaffOrb.rgb);
+      const id = new ImageData(new Uint8ClampedArray(d), w, h), o = id.data;
+      for (let p = 0; p < w * h; p++) {
         if (!m[p]) continue; const i = p * 4;
-        if (!P) { d[i + 3] = 0; continue; }
-        const v = Math.max(d[i], d[i + 1], d[i + 2]);
-        const t = Math.max(0, Math.min(1, (v / 255 - .25) / .75)) * 3, j = Math.min(2, Math.floor(t)), f = t - j;
-        for (let c = 0; c < 3; c++) d[i + c] = P[j][c] + (P[j + 1][c] - P[j][c]) * f;
+        if (!P) { o[i + 3] = 0; continue; }
+        const v = Math.max(o[i], o[i + 1], o[i + 2]), t = Math.max(0, Math.min(1, (v / 255 - .25) / .75)) * 3, j = Math.min(2, Math.floor(t)), f = t - j;
+        for (let c = 0; c < 3; c++) o[i + c] = P[j][c] + (P[j + 1][c] - P[j][c]) * f;
       }
-      g.putImageData(id, 0, 0);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(id, 0, 0);
       return (C[k] = Object.assign({}, q, { cv, _golpe: null }));
     } catch (e) { return (C[k] = q); }
   },
-  // ponto da mão (de onde saem flecha, magia e a carga das skills), medido nos quadros do golpe: [x para a frente, y a partir
-  // do topo da caixa] em px do jogo, por direção do golpe
+  // ponto da mão (de onde saem flecha, magia e a carga das skills), em px do jogo a partir de (p.cx, p.y), por direção.
+  // Mago e Sacerdote: medido em cada prancha (o meio do efeito no 1º quadro do golpe em que ele aparece à frente do
+  // corpo: a magia nascendo na mão). Arqueiro, Guerreiro e prancha sem efeito: os valores fixos da classe abaixo.
   MAO: {
-    mago: { fwd: [20, -2], up: [12, -18], down: [12, 8] },
-    sacerdote: { fwd: [20, -2], up: [12, -18], down: [12, 8] },
-    arqueiro: { fwd: [14, -4], up: [8, -12], down: [14, 8] },
-    andarilho: { fwd: [16, 0], up: [10, -14], down: [14, 6] },
+    mago: { fwd: [20, -5], up: [12, -21], down: [12, 5] },
+    sacerdote: { fwd: [20, -5], up: [12, -21], down: [12, 5] },
+    arqueiro: { fwd: [14, -7], up: [8, -15], down: [14, 5] },
+    andarilho: { fwd: [16, -3], up: [10, -17], down: [14, 3] },
+    palma: { fwd: [21, -7], up: [10, -18], down: [18, 5] },
+  },
+  maoDe(F, cls) {
+    if (F._mao) return F._mao;
+    const M = {}, sc = .5 * this.K;
+    for (const [dir, L] of [['fwd', F.atk0], ['up', F.up], ['down', F.down]]) {
+      if (!L) continue;
+      for (const q of L) {
+        if (!q || !q.cv) continue;
+        const { m, w } = this.mascara(q, F, ''), xs = [], ys = [];
+        for (let p = 0; p < m.length; p++) if (m[p]) { xs.push(p % w); ys.push(p / w | 0); }
+        if (xs.length < 30) continue;
+        // mediana em y (o brilho no rosto/olho não puxa o ponto); sem o zoom do herói (Hero.mao aplica)
+        const md = (A, f = .5) => A.sort((a, b) => a - b)[Math.floor(A.length * f)];
+        const fx = (md(xs) - q.ax) * sc; if (fx < 3) continue; // efeito atrás/no meio do corpo (brilho de fundo): ainda não é a mão
+        M[dir] = [fx, (28 / this.K - q.ay - 1 + md(ys)) * sc]; break;
+      }
+    }
+    return (F._mao = M);
   },
   mao(p, dir = 'fwd', cls = CLS) {
-    const M = (this.MAO[cls] || this.MAO.mago)[dir === 'up' || dir === 'down' ? dir : 'fwd'], z = this.tam ? this.tam() : 1;
+    const d = dir === 'up' || dir === 'down' ? dir : 'fwd', F = this.anim(cls), Z = HERO_ZOOM * (this.tam ? this.tam() : 1);
+    // medida na prancha só para quem solta a magia da mão (Mago e Sacerdote); no Arqueiro a flecha encaixada vai do rosto
+    // ao arco e os Protótipos brilham no peito, então fica o ponto fixo do arco/palma (cresce com o tamanho do outfit)
+    let v = null; if (cls === 'mago' || cls === 'sacerdote') try { v = F && this.maoDe(F, cls)[d]; } catch (e) { }
+    if (v) return { x: p.cx + (p.facing < 0 ? -1 : 1) * v[0] * Z, y: p.y + p.h + (v[1] - p.h) * Z };
+    let T = this.MAO[cls] || this.MAO.mago;
+    // Protótipo de Ferro (e as formas dele): o disparo sai da palma, com o braço esticado
+    if (cls === 'arqueiro' && typeof Skins !== 'undefined' && typeof Outfits !== 'undefined') { const k = Skins.key(cls, Outfits.of()); if (k && String(k).startsWith('prototipo')) T = this.MAO.palma; }
+    const M = T[d], z = this.tam ? this.tam() : 1;
     return { x: p.cx + (p.facing < 0 ? -1 : 1) * M[0] * z, y: p.y + p.h - (p.h - M[1]) * z };
   },
   castI(k, D, n) {
@@ -179,18 +231,14 @@ const Hero = {
   },
   // só o corpo de um quadro de golpe (o quadro inteiro traz a meia-lua/flecha/luz desenhada), na mesma posição
   // (a maior mancha opaca, com uma margem de 2 px para levar o contorno suave); guardado por quadro
-  // cor do efeito desenhado no golpe de cada classe (tirada antes de achar o corpo): magia azul do Mago, luz dourada do Sacerdote
-  EFEITO: {
-    mago: (r, g, b, h, s, v) => h >= 175 && h <= 245 && s > .3 && v > 90,
-    sacerdote: (r, g, b, h, s, v) => h >= 30 && h <= 62 && s > .35 && v > 170,
-  },
   corpo(q, cls) {
     if (!q || !q.cv) return q;
+    // Guerreiro: a pose da skill fica com o corte (a espada encosta nele); com anel, o corte ganha a cor do anel
+    if (cls === 'andarilho') return this.golpe(q, 'andarilho-skill');
     if (q._corpo) return q._corpo;
     try {
       const w = q.cv.width, h = q.cv.height, g = q.cv.getContext('2d', { willReadFrequently: true }), id = g.getImageData(0, 0, w, h), d = id.data, N = w * h;
-      const ef = this.EFEITO[cls];
-      if (ef) for (let p = 0; p < N; p++) { const i = p * 4; if (!d[i + 3]) continue; const R = d[i], G = d[i + 1], B = d[i + 2], v = Math.max(R, G, B), s = v ? (v - Math.min(R, G, B)) / v : 0; if (ef(R, G, B, StaffOrb.hue(R, G, B), s, v)) d[i + 3] = 0; }
+      { const mk = this.mascara(q, this.anim(cls), cls).m; for (let p = 0; p < N; p++) if (mk[p]) d[p * 4 + 3] = 0; }
       const lab = new Int32Array(N).fill(-1); let best = -1, bestN = 0, n0 = 0;
       for (let p0 = 0; p0 < N; p0++) {
         if (lab[p0] >= 0 || d[p0 * 4 + 3] < 110) continue;
