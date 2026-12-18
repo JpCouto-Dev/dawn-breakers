@@ -261,7 +261,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 #p-admin .ad-page.on { display: block; }
 #p-admin .ad-inf { border-color: #8a3a3a; background: rgba(90, 20, 20, .18); }
 #p-admin .ad-sw { display: flex; align-items: center; gap: 10px; padding: 6px 2px; cursor: pointer; color: var(--txt); font-size: 13px; font-weight: 700; }
-#p-admin .ad-sw + .ad-sw { border-top: 1px solid #3a2c1a; }
+#p-admin .ad-sw + .ad-sw, #p-admin .ad-sw + .ad-tfs, #p-admin .ad-tfs .ad-sw { border-top: 1px solid #3a2c1a; }
 #p-admin .ad-sw input { position: absolute; opacity: 0; pointer-events: none; }
 #p-admin .ad-sw-k { flex: none; width: 38px; height: 20px; border-radius: 10px; background: #3a2c1a; border: 1px solid #5a4220; position: relative; transition: background .15s; }
 #p-admin .ad-sw-k::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #9a8a70; transition: left .15s, background .15s; }

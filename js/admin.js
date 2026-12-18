@@ -32,6 +32,7 @@ const Admin = {
         <fieldset class="ad-inf"><legend>Modo teste</legend>
           <label class="ad-sw"><input type="checkbox" id="ad-infhp"><span class="ad-sw-k"></span><span class="ad-sw-t">❤ Vida infinita<small>não perde vida nem morre</small></span></label>
           <label class="ad-sw"><input type="checkbox" id="ad-infess"><span class="ad-sw-k"></span><span class="ad-sw-t">✧ Essência infinita<small>skills sem gastar Essência</small></span></label>
+          <div class="ad-tfs">${TRANSFORMS.map((t, i) => `<label class="ad-sw"><input type="checkbox" id="ad-tf${i}" data-tf="${i}"><span class="ad-sw-k"></span><span class="ad-sw-t" style="color:${t.text || '#fff'}">⚡ ${t.short || t.name} fixa<small>transformação sempre ligada, sem gastar ✦</small></span></label>`).join('')}</div>
           <div class="ad-note">Não valem no PVP. Ficam salvas neste personagem.</div>
         </fieldset>
         <fieldset><legend>Velocidade do jogo</legend><div class="ad-row" id="ad-speed"></div></fieldset>
@@ -96,6 +97,15 @@ const Admin = {
         if (e.target.checked) this.encher();
         Sfx.play('ui'); UI.toast(`ADMIN: ${n} ${e.target.checked ? 'ligada' : 'desligada'}`, 'gold'); writeSave(); UI.dirty = true;
       });
+    // transformação fixa: uma de cada vez (ligar uma desliga a outra)
+    for (const el of document.querySelectorAll('#p-admin [data-tf]'))
+      el.addEventListener('change', e => {
+        const i = +e.target.dataset.tf, on = e.target.checked; e.target.blur();
+        S.adminInf = Object.assign({}, S.adminInf, { tf: on ? i : -1 });
+        if (!on && Transform.active()) S.transformT = Math.min(S.transformT, 1); // acaba já, com o brilho de fim
+        this.infSync(); if (on) this.encher();
+        Sfx.play('ui'); UI.toast(`ADMIN: ${TRANSFORMS[i].name} ${on ? 'fixa ligada' : 'desligada'}`, 'gold'); writeSave(); UI.dirty = true;
+      });
     this.ganchos();
     // a recarga mostrada é sempre a da classe do personagem atual (atualiza ao abrir o painel)
     b.addEventListener('click', () => setTimeout(() => { this.cdSync(); this.infSync(); }, 0));
@@ -109,11 +119,28 @@ const Admin = {
   },
   // ---------- vida e Essência infinitas (modo teste; desligadas no PVP) ----------
   inf(k) { return typeof S !== 'undefined' && !!(S.adminInf && S.adminInf[k]) && !(typeof Game !== 'undefined' && Game.pvp); },
-  infSync() { if (typeof S === 'undefined') return; this.el('ad-infhp').checked = !!(S.adminInf && S.adminInf.hp); this.el('ad-infess').checked = !!(S.adminInf && S.adminInf.ess); },
+  infSync() {
+    if (typeof S === 'undefined') return; this.el('ad-infhp').checked = !!(S.adminInf && S.adminInf.hp); this.el('ad-infess').checked = !!(S.adminInf && S.adminInf.ess);
+    const tf = this.tfFixa(true); TRANSFORMS.forEach((t, i) => { this.el('ad-tf' + i).checked = tf === i; });
+  },
+  // transformação fixa do ADMIN: índice em TRANSFORMS, ou -1 (todo=true ignora o PVP, para mostrar o botão)
+  tfFixa(todo) {
+    const v = typeof S !== 'undefined' && S.adminInf && Number.isInteger(S.adminInf.tf) ? S.adminInf.tf : -1;
+    if (!TRANSFORMS[v] || (!todo && typeof Game !== 'undefined' && Game.pvp)) return -1;
+    return v;
+  },
   encher() {
     const p = Game.player;
     if (this.inf('hp') && p && p.state !== 'dead') { const mx = Stats.maxHp(); if (p.hp !== mx) { p.hp = mx; UI.dirty = true; } }
     if (this.inf('ess') && S.essence !== ESS_MAX) { S.essence = ESS_MAX; UI.dirty = true; }
+    const tf = this.tfFixa();
+    if (tf >= 0 && Game.mode === 'play') {
+      if (!Transform.active() || (S.transformLv || 0) !== tf) { // liga de graça (com o efeito e o som de sempre)
+        const g = S.gold || 0; S.gold = Math.max(g, TRANSFORMS[tf].cost); S.transformT = 0;
+        Transform.start(tf); S.gold = g; UI.dirty = true;
+      }
+      S.transformT = TRANSFORMS[tf].time; // o tempo nunca acaba
+    }
   },
   ganchos() {
     const G = Game, upd = G.update, hurt = G.hurtPlayer, haz = G.hazard, die = G.die;
