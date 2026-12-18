@@ -1799,7 +1799,7 @@ const Game = {
       // heróis e auras 20% maiores (pedido do usuário): cresce a partir do pé; a caixa de colisão não muda
       ctx.save(); ctx.translate(pX + p.w / 2, pY + p.h); const Z = HERO_ZOOM * Hero.tam(), alto = Hero.alto(); ctx.scale(Z, Z); ctx.translate(-(pX + p.w / 2), -(pY + p.h)); Hero.zoom = Z;
       if (Transform.active() && p.state !== 'dead') Art.aura(ctx, p, pX, pY, f);
-      if (!blink) Art.player(ctx, p, pX, pY);
+      if (!blink) { if (p.state !== 'dead' && typeof Skills !== 'undefined' && Skills.buffT > 0 && typeof SacerdoteFX !== 'undefined') SacerdoteFX.contorno(ctx, () => Art.player(ctx, p, pX, pY)); else Art.player(ctx, p, pX, pY); } // contorno brilhando no bônus da Bênção
       // Dourada: metade da frente da espiral e as estrelinhas, por cima do boneco
       // auras da prancha (js/auras.js): um brilho leve por cima do boneco; sem a prancha, os desenhos antigos
       const SH = typeof AuraSheet !== 'undefined' && AuraSheet.ready;

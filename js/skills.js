@@ -724,7 +724,6 @@ const SkillFX = {
     for (const o of Skills.portals) { MagoFX.drawE(ctx, o, cx, cy, 'mago'); o.atras = Game.frame; }
   },
   draw(ctx, cx, cy) {
-    if (typeof SacerdoteFX !== 'undefined' && SacerdoteFX.ok() && typeof Skills !== 'undefined') SacerdoteFX.drawHalo(ctx, cx, cy);
     if (typeof Skills !== 'undefined' && (Skills.portals.length || Skills.waves.length || Skills.arrows.length || Skills.holies.length) && this.ready) {
       ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       for (const o of Skills.portals) { if (!MagoFX.ok()) this.drawPortal(ctx, o, cx, cy); else { MagoFX.drawE(ctx, o, cx, cy, o.atras === Game.frame ? 'resto' : null); } }
@@ -916,7 +915,7 @@ GuerreiroFX.load();
 
 // ============================================================
 //  Efeitos do Sacerdote desenhados pelo satochato (2026-12-17): img/skills/sacerdote-efeitos-v1.webp (3 px = 1 unidade).
-//  Q (Bênção da Luz): 10 quadros nos pés do herói. Enquanto o bônus de dano dura, a auréola fica na cabeça.
+//  Q (Bênção da Luz): 10 quadros nos pés do herói. Enquanto o bônus de dano dura, o contorno do herói brilha.
 //  E (Julgamento Sagrado): a carga no cajado continua a antiga; no alvo, 12 quadros (o 02 cai junto com o golpe).
 //  Nos quadros em que a coluna de luz batia no topo da prancha, ela foi esticada para cima, sumindo aos poucos.
 // ============================================================
@@ -945,13 +944,17 @@ const SacerdoteFX = {
     const p = Game.player;
     this.put(ctx, 'Q', Math.min(9, Math.floor(o.t / 5)), o.el, Math.round(p.cx - cx), Math.round(p.y + p.h - cy));
   },
-  // auréola enquanto o bônus de dano da Q dura (aparece e some devagar, flutuando de leve)
-  HALO_ESC: .26, HALO_Y: 14,
-  drawHalo(ctx, cx, cy) {
-    const b = Skills.buffT; if (!(b > 0)) return;
-    const p = Game.player, a = Math.min(1, (480 - b) / 12, b / 30), bob = Math.sin(Game.frame * .08) * 1.2;
-    this.put(ctx, 'H', 0, SkillFX.ringEl(), Math.round(p.cx + (p.facing || 1) * 2 - cx), Math.round(p.y - this.HALO_Y + bob - cy), a, this.HALO_ESC);
+  // enquanto o bônus de dano da Q dura: brilho leve no contorno do boneco, na cor da skill (ou do anel), pulsando devagar.
+  // game.js chama ao desenhar o herói: desenha(fn) desenha o boneco com o brilho por trás do contorno
+  // (a auréola da prancha, quadro H, ficou de fora a pedido do satochato)
+  contorno(ctx, desenha) {
+    const b = Skills.buffT, a = Math.min(1, (480 - b) / 12, b / 30), pulso = .5 + .5 * Math.sin(Game.frame * .1);
+    const col = SkillFX.hcol(SkillFX.ringEl());
+    // brilho largo e suave, depois um mais justo e a borda clara; por fim o boneco nítido por cima
+    for (const [c, bl] of [[col[1], 16 + 8 * pulso], [col[1], 7 + 3 * pulso], [col[2], 3]]) { ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = bl * a; desenha(); ctx.restore(); }
+    desenha();
   },
+
   // E no alvo: quadro de cada fase (o golpe é no tique 56)
   ET: [16, 36, 52, 58, 66, 76, 86, 96, 104, 110, 116, 121],
   drawE(ctx, o, cx, cy) {
@@ -1036,7 +1039,8 @@ const Skills = {
   updateHolies() {
     const p = Game.player;
     for (const o of this.holies) {
-      o.t++;
+      // até o golpe (tique 56) o tempo corre em dobro: o golpe sai em ~0,5 s (antes ~0,9 s), para o alvo não escapar
+      o.t += o.t < 56 ? 2 : 1;
       const col = SkillFX.hcol(o.el);
       if (o.t < 22 && o.t % 3 === 0) FX.burst(p.cx + p.facing * 6, p.y - 8, 2, [col[1], col[2]], { speed: 1, life: 14, spread: Math.PI * 2, grav: -.02, glow: true });
       if (o.t === 16) Sfx.play('dash');
