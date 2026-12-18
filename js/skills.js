@@ -748,7 +748,7 @@ const SkillFX = {
       } else if (o.k === 'faisca') {
         ctx.translate(Math.round(o.x - cx), Math.round(o.y - cy)); ctx.globalAlpha = out; ctx.rotate(o.rot);
         this.put(ctx, o.el ? this.get('star', o.el) : P.starFire, 30 * (.5 + .5 * Math.min(1, q * 3)));
-      } else if (o.k === 'arcana' && MagoFX.okQ()) {
+      } else if (o.k === 'arcana' && MagoFX.ok()) {
         ctx.restore(); MagoFX.drawQ(ctx, o, cx, cy); continue;
       } else if (o.k === 'arcana') {
         const x = Math.round(o.x - cx), y = Math.round(o.y - cy), gy = Math.round(o.gy - cy);
@@ -797,19 +797,18 @@ SkillFX.load();
 const MagoFX = {
   U: 2.4, im: null, F: null, cache: {},
   // [x, y, w, h, ox, oy] no atlas; ox/oy = onde começa a célula da prancha dentro do recorte
-  AT: {"Q":[[0,0,152,53,-169,-175],[154,0,182,174,-154,-101],[338,0,207,162,-141,-73],[547,0,259,183,-116,-61],[808,0,260,220,-115,-55],[1070,0,259,194,-115,-50],[1331,0,312,202,-87,-42],[1645,0,361,256,-66,0],[0,258,410,259,-42,0],[412,258,417,274,-41,0],[831,258,428,274,-37,0],[1261,258,437,260,-29,0],[0,534,439,275,-28,0],[441,534,444,275,-27,-1],[887,534,451,276,-20,0],[1340,534,446,276,-24,0],[0,812,446,275,-21,0],[448,812,449,276,-21,0],[899,812,459,275,-11,0],[1360,812,453,276,-23,0],[0,1090,460,276,-11,0],[462,1090,448,276,-21,0],[912,1090,459,276,-16,0],[1373,1090,468,270,-11,0],[0,1368,474,234,-9,-32],[476,1368,406,238,-17,-30],[884,1368,382,254,-46,0],[1268,1368,389,255,-42,0],[1659,1368,376,259,-58,0],[0,1629,379,242,-53,-18]],"E":[[1198,299,442,293,0.2,0],[0,594,442,293,0,0],[444,594,441,293,-0.2,0],[887,594,441,293,-0.4,0],[1330,594,442,293,0.2,-0.2],[0,889,442,293,0,-0.2],[444,889,441,293,-0.2,-0.2],[887,889,441,295,-0.4,-0.2],[1330,889,442,292,0.2,-0.4],[0,1186,442,292,0,-0.4],[444,1186,441,292,-0.2,-0.4],[887,1186,441,292,-0.4,-0.4]]},
+  AT: {"Q":[[0,0,298,283,0.2,-0.2],[300,0,298,283,0,-0.2],[600,0,297,283,-0.2,-0.2],[899,0,297,283,-0.4,-0.2],[1198,0,305,291,5.4,5.8],[1505,0,313,297,8.2,12.8],[0,299,298,283,0.2,0],[300,299,298,283,0,0],[600,299,297,283,-0.2,0],[899,299,297,283,-0.4,0]],"E":[[1198,299,442,293,0.2,0],[0,594,442,293,0,0],[444,594,441,293,-0.2,0],[887,594,441,293,-0.4,0],[1330,594,442,293,0.2,-0.2],[0,889,442,293,0,-0.2],[444,889,441,293,-0.2,-0.2],[887,889,441,295,-0.4,-0.2],[1330,889,442,292,0.2,-0.4],[0,1186,442,292,0,-0.4],[444,1186,441,292,-0.2,-0.4],[887,1186,441,292,-0.4,-0.4]]},
   // célula de cada skill em unidades do jogo: [x, y] do canto a partir do ponto de apoio, como na prancha
-  // Q (prancha nova, 2026-12-17): 30 quadros de 489x275 px, centro do círculo em x = 244,5 px e chão em y = 202 px; 2 tiques por quadro
-  QBOX: [-244.5 / 2.4, -202 / 2.4], QN: 30, QMAX: 60,
+  QBOX: [-62, -86], QT: [0, 3, 6, 9, 13, 17, 22, 28, 32, 36],
   // E: o Mago fica em x = 40 e a esfera em x = 124 da célula (chão em y = 100). Entre a e b (unidades da célula)
   // fica o raio que estica; antes de a o pedaço preso ao Mago, depois de b o pedaço preso à esfera
   ECUT: [[999, 999], [75, 85], [76, 104], [74, 94], [76, 86], [64, 76], [60, 68], [62, 82], [62, 80], [54, 64], [0, 0], [0, 0]],
-  ok() { return !!(this.F && this.F.E); },
-  okQ() { return !!(this.F && this.F.Q); },
+  ok() { return !!this.F; },
   load() {
-    const cut = im => ([x, y, w, h, ox, oy]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h); return { cv: c, ox, oy }; };
-    Loader.usa('img/skills/mago-efeitos-v1.png', im => { this.F = this.F || {}; this.F.E = this.AT.E.map(cut(im)); });
-    Loader.usa('img/skills/mago-q-v2.webp', im => { this.F = this.F || {}; this.F.Q = this.AT.Q.map(cut(im)); });
+    Loader.usa('img/skills/mago-efeitos-v1.png', im => {
+      const cut = ([x, y, w, h, ox, oy]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h); return { cv: c, ox, oy }; };
+      this.F = { Q: this.AT.Q.map(cut), E: this.AT.E.map(cut) };
+    });
   },
   // quadro na cor do anel (o recolorir fica guardado)
   cv(k, i, el) {
@@ -824,8 +823,8 @@ const MagoFX = {
     ctx.drawImage(im, sx, 0, ex - sx, im.height, x + (w == null ? (sx - q.ox) / U : (sx - q.ox - a * U) / U * (w / (b - a))), y - q.oy / U, ww, im.height / U);
   },
   drawQ(ctx, o, cx, cy) {
-    const t = o.t, i = Math.min(this.QN - 1, Math.floor(t / 2));
-    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = t > this.QMAX - 4 ? Math.max(0, (this.QMAX - t) / 4) : 1;
+    const t = o.t; let i = 0; while (i < this.QT.length - 1 && t >= this.QT[i + 1]) i++;
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = t > 37 ? Math.max(0, (40 - t) / 3) : 1;
     this.parte(ctx, 'Q', i, o.el, -1e3, 1e3, Math.round(o.x - cx) + this.QBOX[0], Math.round(o.gy - cy) + this.QBOX[1]);
     ctx.restore();
   },
@@ -1174,8 +1173,8 @@ const Skills = {
     const t = this.ahead(p, 220, true);
     const x = t ? t.cx : p.cx + p.facing * 90, y = t ? t.cy : p.cy - 4, R = 60;
     // efeito próprio da skill (círculo rúnico + explosão roxa, na cor do anel se houver); antes era a explosão comum da magia
-    SkillFX.add({ k: 'arcana', max: MagoFX.okQ() ? MagoFX.QMAX : 40, x, y, gy: t ? t.y + t.h : y + 12 });
-    if (!MagoFX.okQ()) FX.burst(x, y, 46, ['#b07cff', '#7ec8ff', '#4a8cff', '#ffffff', '#e0b0ff'], { speed: 3.6, life: 30, spread: Math.PI * 2, grav: 0, glow: true });
+    SkillFX.add({ k: 'arcana', max: 40, x, y, gy: t ? t.y + t.h : y + 12 });
+    if (!MagoFX.ok()) FX.burst(x, y, 46, ['#b07cff', '#7ec8ff', '#4a8cff', '#ffffff', '#e0b0ff'], { speed: 3.6, life: 30, spread: Math.PI * 2, grav: 0, glow: true });
     let first = true;
     for (const e of this.foes()) {
       if (Math.hypot(e.cx - x, e.cy - y) > R + e.w / 2) continue;
