@@ -11,7 +11,6 @@ const SKINS = [
   { id: 'escarlate', nome: 'Lâmina Escarlate', cls: 'andarilho', rar: 4, preco: 1200, fim: null, src: 'img/outfits/andarilho-escarlate-v1.png', mini: 'img/outfits/mini-escarlate-v1.png' },
   { id: 'amanha', nome: 'Lâmina do Amanhã', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-amanha-v1.png', mini: 'img/outfits/mini-amanha-v1.png',
     formas: ['amanha-dourado', 'amanha-azul', 'amanha-prata', 'amanha-prata'] },
-  { id: 'mares', nome: 'Lâmina das Marés', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-mares-v2.png', mini: 'img/outfits/mini-mares-v2.png' },
   { id: 'crepusculo', nome: 'Caçador do Crepúsculo', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-crepusculo-v1.png', mini: 'img/outfits/mini-crepusculo-v1.png' },
   { id: 'prototipo', nome: 'Protótipo de Ferro', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-prototipo-v1.png', mini: 'img/outfits/mini-prototipo-v1.png',
     formas: ['prototipo-patriota', 'prototipo-rubro', 'prototipo-colosso', 'prototipo-platina'] },
@@ -32,7 +31,6 @@ const SKIN_FORMAS = [
 ];
 // quadros em que a arte passa da caixa da classe: quanto alargar, [esq, cima, dir, baixo] (Hero.corta)
 const SKIN_FOLGA = {
-  mares: {dj2:[0,0,0,2],dj3:[0,0,3,0],dj4:[0,0,4,0],dj5:[2,0,0,0],atk02:[0,0,9,0],atk03:[0,0,8,0],atk04:[0,0,10,0],atk05:[0,0,11,0],up1:[0,0,8,0],up2:[0,0,7,0],down1:[0,2,19,0],down2:[0,0,13,0],down3:[0,0,8,0],hit2:[2,0,0,0],death4:[0,2,0,0],death5:[0,0,2,0]},
   'prototipo-patriota': {dj2:[0,7,0,0],dj3:[0,0,2,0],atk01:[0,0,6,0],atk02:[0,0,7,0],atk03:[0,0,4,0],up1:[0,0,3,0],hit1:[0,0,4,0],death2:[0,2,0,0],death5:[0,23,0,0],solto0:[0,3,0,0]},
   'prototipo-rubro': {atk01:[0,0,3,0],atk02:[0,0,4,0],atk03:[0,0,3,0],up1:[0,0,5,0],up2:[0,2,0,0],down1:[0,0,2,0]},
   'prototipo-colosso': {idle0:[13,0,0,0],idle1:[13,0,0,0],idle2:[13,0,0,0],idle3:[14,0,0,0],idle4:[15,0,0,0],idle5:[15,0,0,0],run0:[0,0,6,2],run1:[0,0,3,0],run2:[0,0,3,0],run4:[0,0,0,1],run5:[0,0,0,1],run6:[3,0,1,0],run8:[0,0,0,1],run9:[0,0,7,0],run10:[2,0,7,0],run11:[0,0,0,4],jump0:[1,0,9,3],jump1:[6,0,8,1],jump2:[7,0,8,1],jump3:[3,0,13,2],fall0:[0,0,10,0],fall1:[0,0,4,1],fall2:[0,0,7,0],dj0:[2,0,1,0],dj1:[3,1,0,1],dj2:[3,9,0,1],dj3:[3,0,4,4],dj5:[1,0,0,0],land0:[0,0,6,0],land1:[0,0,25,0],land2:[6,0,26,0],lookUp0:[0,0,2,0],lookUp1:[4,0,1,0],lookUp2:[5,0,0,0],atk00:[2,0,3,0],atk01:[14,0,1,0],atk02:[9,0,22,0],atk03:[4,0,32,0],atk04:[4,0,0,0],atk05:[2,0,0,0],atk06:[10,0,0,0],atk07:[3,0,2,0],up0:[3,0,3,0],up1:[0,10,26,0],up2:[0,2,0,0],up4:[2,0,3,0],down0:[0,0,15,3],down1:[0,0,21,2],hit0:[0,0,4,0],hit1:[3,0,10,0],hit2:[3,0,7,0],hit3:[0,0,10,0],death0:[1,0,0,0],death1:[0,14,0,0],death2:[2,3,0,0],death3:[2,11,2,0],death4:[3,22,10,0],death5:[2,0,13,0],sombra0:[0,0,2,0],solto0:[0,9,0,8],solto2:[0,0,1,0],solto3:[1,7,0,8],solto4:[1,0,0,1]},
@@ -41,7 +39,6 @@ const SKIN_FOLGA = {
 // onde o texto da prancha ("dj #03") entra na caixa de cada quadro: [x0, y0, x1, y1] a partir do canto da caixa.
 // A prancha continua com as etiquetas; o recorte só não mostra esses pedaços (nenhum pixel do boneco cai neles)
 const SKIN_TEXTO = {
-  mares: {},
   'prototipo-patriota': {atk03:[[25,87,90,91]],up3:[[0,0,80,2]],lookUp0:[[0,0,30,3]]},
   'prototipo-rubro': {atk02:[[28,90,82,91]],atk03:[[33,89,90,91]],up3:[[7,0,89,2]],lookUp0:[[0,0,30,3]]},
   'prototipo-colosso': {idle0:[[4,0,32,3]],idle1:[[0,0,31,3]],idle2:[[4,0,32,3]],idle3:[[0,0,33,3]],idle4:[[0,0,33,3]],idle5:[[0,0,33,3]],jump0:[[0,0,7,2]],jump1:[[0,0,38,7]],jump2:[[0,0,44,10]],jump3:[[0,0,48,9]],fall0:[[0,0,34,3]],dj0:[[0,0,20,4]],dj1:[[0,0,20,3],[0,98,37,101]],dj2:[[0,0,21,6]],dj3:[[0,0,20,4]],dj4:[[0,0,21,10]],dj5:[[0,0,26,10]],land2:[[118,64,122,67]],lookUp0:[[14,0,24,4]],lookUp1:[[11,0,21,2]],lookUp2:[[9,0,19,2]],lookDown2:[[53,68,56,71]],atk02:[[137,38,142,42],[131,50,137,54],[116,58,119,62],[119,60,122,63]],atk03:[[107,61,111,65]],up1:[[0,0,19,13]],up2:[[0,4,18,19]],up3:[[0,0,89,3],[0,7,17,22],[69,37,72,40]],down2:[[6,92,34,94]],down3:[[125,68,130,73],[0,93,31,106]],hit1:[[77,14,80,17]],hit2:[[84,30,87,33]],death0:[[0,0,40,2]],death5:[[19,0,108,4],[81,3,85,7],[27,9,31,12],[31,17,39,27]],solto0:[[17,40,23,43]],solto1:[[38,22,41,25]],solto2:[[53,22,56,27]]},
