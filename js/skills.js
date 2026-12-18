@@ -661,6 +661,7 @@ const SkillFX = {
       ctx.fillStyle = col[2];
       for (let i = 0; i < 8; i++) { const an = i * 2.4 + t * .12, r = 28 * (1 - ((t * 2 + i * 7) % 26) / 26); ctx.fillRect(Math.round(sx + Math.cos(an) * r), Math.round(sy + Math.sin(an) * r), 1, 1); }
     }
+    if (typeof SacerdoteFX !== 'undefined' && SacerdoteFX.ok()) { ctx.restore(); SacerdoteFX.drawE(ctx, o, cx, cy); return; }
     // 2) a coluna de luz descendo do céu
     if (t >= 16 && t < 70) {
       const grow = Math.min(1, (t - 16) / 8), fall = Math.min(1, (t - 16) / 6), out = t > 58 ? (70 - t) / 12 : 1;
@@ -723,6 +724,7 @@ const SkillFX = {
     for (const o of Skills.portals) { MagoFX.drawE(ctx, o, cx, cy, 'mago'); o.atras = Game.frame; }
   },
   draw(ctx, cx, cy) {
+    if (typeof SacerdoteFX !== 'undefined' && SacerdoteFX.ok() && typeof Skills !== 'undefined') SacerdoteFX.drawHalo(ctx, cx, cy);
     if (typeof Skills !== 'undefined' && (Skills.portals.length || Skills.waves.length || Skills.arrows.length || Skills.holies.length) && this.ready) {
       ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       for (const o of Skills.portals) { if (!MagoFX.ok()) this.drawPortal(ctx, o, cx, cy); else { MagoFX.drawE(ctx, o, cx, cy, o.atras === Game.frame ? 'resto' : null); } }
@@ -770,6 +772,8 @@ const SkillFX = {
           ctx.save(); ctx.translate(x, gy); ctx.globalAlpha = e < .55 ? 1 : (1 - e) / .45;
           this.put(ctx, this.get('boom2', o.el), 50 + 34 * Math.min(1, e * 2.5), 1, .82); ctx.restore();
         }
+      } else if (o.k === 'bencao' && SacerdoteFX.ok()) {
+        ctx.restore(); SacerdoteFX.drawQ(ctx, o, cx, cy); continue;
       } else if (o.k === 'bencao') {
         const x = Math.round(p.cx - cx), gy = Math.round(p.y + p.h - cy), rq = Math.min(1, o.t / 10);
         // círculo dourado nos pés
@@ -910,6 +914,54 @@ const GuerreiroFX = {
 };
 GuerreiroFX.load();
 
+// ============================================================
+//  Efeitos do Sacerdote desenhados pelo satochato (2026-12-17): img/skills/sacerdote-efeitos-v1.webp (3 px = 1 unidade).
+//  Q (Bênção da Luz): 10 quadros nos pés do herói. Enquanto o bônus de dano dura, a auréola fica na cabeça.
+//  E (Julgamento Sagrado): a carga no cajado continua a antiga; no alvo, 12 quadros (o 02 cai junto com o golpe).
+//  Nos quadros em que a coluna de luz batia no topo da prancha, ela foi esticada para cima, sumindo aos poucos.
+// ============================================================
+const SacerdoteFX = {
+  U: 3, F: null, cache: {},
+  // [x, y, w, h, px, py] no atlas; (px, py) = ponto de apoio (chão no centro do círculo; centro do anel da auréola)
+  AT: {"Q":[[0,0,333,138,169,94],[335,0,338,183,167,138],[675,0,344,222,165,176],[1021,0,342,293,158,245],[1365,0,353,289,164,245],[0,295,352,289,156,245],[354,295,384,291,180,251],[740,295,368,249,180,210],[1110,295,339,297,165,264],[1451,295,313,196,146,169]],"E":[[0,594,333,184,177,163],[335,594,333,264,173,240],[670,594,307,573,154,546],[979,594,330,585,160,546],[1311,594,293,590,137,547],[1606,594,373,593,177,546],[0,1189,384,612,188,550],[386,1189,364,588,188,550],[752,1189,367,280,185,243],[1121,1189,304,220,144,197],[1427,1189,322,180,161,162],[0,1803,303,157,135,130]],"H":[[305,1803,329,175,177,106]]},
+  ok() { return !!this.F; },
+  load() {
+    Loader.usa('img/skills/sacerdote-efeitos-v1.webp', im => {
+      const cut = ([x, y, w, h, px, py]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h); return { cv: c, px, py }; };
+      this.F = { Q: this.AT.Q.map(cut), E: this.AT.E.map(cut), H: this.AT.H.map(cut) };
+    });
+  },
+  cv(k, i, el) {
+    const q = this.F[k][i]; if (!el || !SkillFX.EL[el]) return q.cv;
+    const key = k + i + el; return this.cache[key] || (this.cache[key] = Powers.recolor(q.cv, SkillFX.EL[el]));
+  },
+  put(ctx, k, i, el, x, y, alpha = 1, esc = 1) {
+    const q = this.F[k][i], im = this.cv(k, i, el), U = this.U / esc;
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(im, x - q.px / U, y - q.py / U, im.width / U, im.height / U); ctx.restore();
+  },
+  // Q: 50 tiques, 5 por quadro, nos pés do herói
+  drawQ(ctx, o, cx, cy) {
+    const p = Game.player;
+    this.put(ctx, 'Q', Math.min(9, Math.floor(o.t / 5)), o.el, Math.round(p.cx - cx), Math.round(p.y + p.h - cy));
+  },
+  // auréola enquanto o bônus de dano da Q dura (aparece e some devagar, flutuando de leve)
+  HALO_ESC: .26, HALO_Y: 14,
+  drawHalo(ctx, cx, cy) {
+    const b = Skills.buffT; if (!(b > 0)) return;
+    const p = Game.player, a = Math.min(1, (480 - b) / 12, b / 30), bob = Math.sin(Game.frame * .08) * 1.2;
+    this.put(ctx, 'H', 0, SkillFX.ringEl(), Math.round(p.cx + (p.facing || 1) * 2 - cx), Math.round(p.y - this.HALO_Y + bob - cy), a, this.HALO_ESC);
+  },
+  // E no alvo: quadro de cada fase (o golpe é no tique 56)
+  ET: [16, 36, 52, 58, 66, 76, 86, 96, 104, 110, 116, 121],
+  drawE(ctx, o, cx, cy) {
+    const t = o.t; if (t < this.ET[0]) return;
+    let i = 0; while (i < 11 && t >= this.ET[i + 1]) i++;
+    this.put(ctx, 'E', i, o.el, Math.round(o.x - cx), Math.round(o.gy - cy), t > 122 ? (126 - t) / 4 : 1);
+  },
+};
+SacerdoteFX.load();
+
 const Skills = {
   cdT: 0,          // recarga restante da Q, em quadros (60 por segundo de jogo)
   cd2T: 0,         // recarga restante da E
@@ -990,14 +1042,14 @@ const Skills = {
       if (o.t === 16) Sfx.play('dash');
       if (o.t === 56) {
         this.holyHit(o, 3);
-        FX.burst(o.x, o.gy - 2, 12, ['#5a4028', '#3a2818', '#8a6a48'], { speed: 2.2, life: 22, spread: Math.PI, grav: .2 });   // terra do impacto
+        if (!SacerdoteFX.ok()) FX.burst(o.x, o.gy - 2, 12, ['#5a4028', '#3a2818', '#8a6a48'], { speed: 2.2, life: 22, spread: Math.PI, grav: .2 });   // terra do impacto
         Game.shake = Math.max(Game.shake, 8); Sfx.play('djump');
-        FX.burst(o.x, o.gy - 20, 34, [col[0], col[1], col[2], '#ffffff'], { speed: 3.6, life: 30, spread: Math.PI * 2, grav: -.02, glow: true });
+        if (!SacerdoteFX.ok()) FX.burst(o.x, o.gy - 20, 34, [col[0], col[1], col[2], '#ffffff'], { speed: 3.6, life: 30, spread: Math.PI * 2, grav: -.02, glow: true });
         const mx = Stats.maxHp(), heal = Math.round(mx * .1);
         if (p.hp > 0 && p.hp < mx) { p.hp = Math.min(mx, p.hp + heal); FX.num(p.cx, p.y - 12, '+' + fmt(heal), '#7dff9a'); }
       }
       if (o.t > 56 && o.t <= 104 && (o.t - 56) % 12 === 0) this.holyHit(o, .5);
-      if (o.t > 56 && o.t < 110 && o.t % 4 === 0) FX.burst(o.x + (Math.random() - .5) * 60, o.gy - 4, 2, [col[1], col[2]], { speed: 1, life: 22, spread: .6, grav: -.06, glow: true });
+      if (o.t > 56 && o.t < 110 && o.t % 4 === 0 && !SacerdoteFX.ok()) FX.burst(o.x + (Math.random() - .5) * 60, o.gy - 4, 2, [col[1], col[2]], { speed: 1, life: 22, spread: .6, grav: -.06, glow: true });
     }
     this.holies = this.holies.filter(o => o.t < 126);
   },
@@ -1258,7 +1310,7 @@ const Skills = {
     this.buffT = 8 * 60;
     SkillFX.add({ k: 'bencao', max: 50 });
     FX.num(p.cx, p.y - 12, '+' + fmt(heal), '#7dff9a');
-    FX.burst(p.cx, p.cy, 36, ['#ffd870', '#fff4c8', '#ffb030', '#ffffff'], { speed: 2.6, life: 30, spread: Math.PI * 2, grav: -.02, glow: true });
+    if (!SacerdoteFX.ok()) FX.burst(p.cx, p.cy, 36, ['#ffd870', '#fff4c8', '#ffb030', '#ffffff'], { speed: 2.6, life: 30, spread: Math.PI * 2, grav: -.02, glow: true });
     Sfx.play('djump');
   },
   // uma flecha da chuva: nasce embaixo do teto (até 120 px acima do alvo) e cai reta
@@ -1277,7 +1329,7 @@ const Skills = {
     if (this.cdT > 0) this.cdT--;
     if (this.cd2T > 0) this.cd2T--;
     if (this.defT > 0) { this.defT--; if (this.defT % 12 === 0) FX.burst(Game.player.cx, Game.player.cy, 2, ['#bfe8ff', '#ffffff'], { speed: .8, life: 14, spread: Math.PI * 2, grav: 0, glow: true }); }
-    if (this.buffT > 0) { this.buffT--; if (this.buffT % 12 === 0) FX.burst(Game.player.cx, Game.player.cy, 2, ['#ffd870', '#fff4c8'], { speed: .8, life: 14, spread: Math.PI * 2, grav: -.03, glow: true }); }
+    if (this.buffT > 0) { this.buffT--; if (this.buffT % 12 === 0 && !SacerdoteFX.ok()) FX.burst(Game.player.cx, Game.player.cy, 2, ['#ffd870', '#fff4c8'], { speed: .8, life: 14, spread: Math.PI * 2, grav: -.03, glow: true }); }
     for (let i = this.rain.length - 1; i >= 0; i--) if (--this.rain[i].t <= 0) { this.drop(this.rain[i]); this.rain.splice(i, 1); }
     if (Input.realHit('skill')) { this.use(true); return; }
     if (Input.realHit('skill2')) { this.use2(true); return; }
