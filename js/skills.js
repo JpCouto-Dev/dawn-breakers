@@ -750,7 +750,7 @@ const SkillFX = {
         }
       } else if (o.k === 'faisca') {
         ctx.translate(Math.round(o.x - cx), Math.round(o.y - cy)); ctx.globalAlpha = out; ctx.rotate(o.rot);
-        this.put(ctx, o.el ? this.get('star', o.el) : P.starFire, 30 * (.5 + .5 * Math.min(1, q * 3)));
+        this.put(ctx, o.el ? this.get('star', o.el) : typeof GuerreiroFX !== 'undefined' && GuerreiroFX.ok() ? P.star : P.starFire, 30 * (.5 + .5 * Math.min(1, q * 3)));
       } else if (o.k === 'arcana' && MagoFX.ok()) {
         ctx.restore(); MagoFX.drawQ(ctx, o, cx, cy); continue;
       } else if (o.k === 'arcana') {
@@ -854,18 +854,18 @@ const MagoFX = {
 MagoFX.load();
 
 // ============================================================
-//  Efeitos do Guerreiro desenhados pelo satochato (2026-12-17): img/skills/guerreiro-efeitos-v2.webp,
+//  Efeitos do Guerreiro desenhados pelo satochato (2026-12-17, refeita sem cara de fogo): img/skills/guerreiro-efeitos-v3.webp,
 //  recortado da prancha dele (3 px = 1 unidade do jogo).
 //  Q (Corte Giratório): 10 quadros em volta do herói, acompanhando ele. E (Impacto Esmagador): o golpe cai (00-02),
-//  o fogo corre pelo chão repetindo 03-06 em trechos (cada trecho esfria com 10-11) e termina na erupção (07-09). Com anel, ganha a cor do elemento. Sem a imagem, fica o desenho antigo.
+//  a rachadura corre pelo chão repetindo 03-06 em trechos (cada trecho assenta com 10-11) e termina na explosão (07-09). Com anel, ganha a cor do elemento. Sem a imagem, fica o desenho antigo.
 // ============================================================
 const GuerreiroFX = {
   U: 3, F: null, cache: {},
   // [x, y, w, h, px, py] no atlas; (px, py) = ponto de apoio dentro do recorte (centro do giro / impacto no chão)
-  AT: {"Q":[[0,0,141,112,44,34],[143,0,252,207,116,107],[397,0,320,235,155,116],[719,0,341,226,169,114],[1062,0,346,266,172,127],[1410,0,370,316,185,162],[0,318,348,252,176,124],[350,318,360,237,179,118],[712,318,318,236,158,119],[1032,318,313,223,153,114]],"E":[[1347,318,136,225,66,193],[1485,318,477,208,130,162],[0,572,486,188,96,136],[488,572,538,198,114,160],[1028,572,544,197,130,164],[0,772,572,237,133,199],[574,772,556,255,138,213],[1132,772,550,295,124,253],[0,1069,577,291,138,252],[579,1069,546,287,138,248],[1127,1069,526,192,119,153],[0,1362,414,193,33,156]]},
+  AT: {"Q":[[0,0,141,112,44,34],[143,0,250,206,117,107],[395,0,321,234,156,116],[718,0,340,226,168,114],[1060,0,346,265,172,126],[1408,0,352,267,173,134],[0,269,348,254,176,125],[350,269,349,214,174,97],[701,269,306,224,151,118],[1009,269,313,223,153,114]],"E":[[1324,269,136,226,66,193],[1462,269,320,152,130,106],[0,525,394,150,96,97],[396,525,463,148,114,110],[861,525,469,148,129,115],[1332,525,572,154,133,122],[0,681,539,179,138,136],[541,681,550,191,124,149],[1093,681,577,190,138,151],[0,874,546,186,138,147],[548,874,526,186,119,147],[1076,874,509,125,99,88]]},
   ok() { return !!this.F; },
   load() {
-    Loader.usa('img/skills/guerreiro-efeitos-v2.webp', im => {
+    Loader.usa('img/skills/guerreiro-efeitos-v3.webp', im => {
       const cut = ([x, y, w, h, px, py]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h); return { cv: c, px, py }; };
       this.F = { Q: this.AT.Q.map(cut), E: this.AT.E.map(cut) };
     });
@@ -1135,7 +1135,7 @@ const Skills = {
           o.hit.add(e);
           Game.hitEnemy(e, { mult: 2.6, dir: o.dir, ranged: true, noSoul: !first, angle: -Math.PI / 2 + o.dir * .5 });
           first = false;
-          FX.burst(e.cx, e.cy, 10, [col[1], col[2], '#ffffff'], { speed: 2.4, life: 18, spread: Math.PI * 2, grav: 0, glow: true });
+          FX.burst(e.cx, e.cy, 10, arte && !o.el ? ['#e8dcc8', '#a08060', '#ffffff'] : [col[1], col[2], '#ffffff'], { speed: 2.4, life: 18, spread: Math.PI * 2, grav: 0, glow: true });
         }
         // pedras e poeira saindo da frente
         if (o.t % 2 === 0) o.rocks.push({ x: o.front, y: o.gy - 3, gy: o.gy, vx: o.dir * (.5 + Math.random() * 1.5), vy: -1.8 - Math.random() * 2.2, s: 1 + (Math.random() * 2 | 0), c: Math.random() < .5 ? '#6a4a2a' : '#8a6a44', life: 34 });
