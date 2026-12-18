@@ -1,7 +1,8 @@
 'use strict';
 // ============================================================
 //  Painel ADMIN (pedido do usuário): velocidade, nível, equipamentos,
-//  anéis e fragmentos. Só existe no jogo local; no link público os
+//  anéis e fragmentos. Em abas (Jogador, Itens, Recursos), com vida e
+//  Essência infinitas (pedido do satochato, 2026-12-18). Só existe no jogo local; no link público os
 //  botões de velocidade e nível continuam na barra.
 // ============================================================
 
@@ -25,11 +26,18 @@ const Admin = {
     p.innerHTML = `
       <div class="ph"><span class="pico">🛠</span><div class="ptitle"><small>DAWN BREAKERS</small>ADMIN</div>
         <div class="pbtns"><button data-act="lock">🔓</button><button data-act="close">✕</button></div></div>
+      <div class="ad-tabs"><button class="ad-tab on" data-tab="jog">⚔ Jogador</button><button class="ad-tab" data-tab="itens">🛡 Itens</button><button class="ad-tab" data-tab="rec">◆ Recursos</button></div>
       <div class="pb">
-        <fieldset><legend>Velocidade</legend><div class="ad-row" id="ad-speed"></div></fieldset>
+        <div class="ad-page on" data-page="jog">
+        <fieldset class="ad-inf"><legend>Modo teste</legend>
+          <label class="ad-sw"><input type="checkbox" id="ad-infhp"><span class="ad-sw-k"></span><span class="ad-sw-t">❤ Vida infinita<small>não perde vida nem morre</small></span></label>
+          <label class="ad-sw"><input type="checkbox" id="ad-infess"><span class="ad-sw-k"></span><span class="ad-sw-t">✧ Essência infinita<small>skills sem gastar Essência</small></span></label>
+          <div class="ad-note">Não valem no PVP. Ficam salvas neste personagem.</div>
+        </fieldset>
+        <fieldset><legend>Velocidade do jogo</legend><div class="ad-row" id="ad-speed"></div></fieldset>
         <fieldset><legend>Nível</legend>
           <div class="ad-row" id="ad-level"></div>
-          <div class="ad-row"><label>Ir para o nível <input type="number" id="ad-lv" min="1" max="200" value="50"></label><button class="ad-btn" data-ad="lv">Aplicar</button></div>
+          <div class="ad-row"><label class="ad-inl">Ir para o nível <input type="number" id="ad-lv" min="1" max="200" value="50"></label><button class="ad-btn gold" data-ad="lv">Aplicar</button></div>
         </fieldset>
         <fieldset><legend>Recarga das skills · <span id="ad-cdcls"></span></legend>
           <div class="ad-grid">
@@ -39,6 +47,8 @@ const Admin = {
           <div class="ad-row"><button class="ad-btn gold" data-ad="cd">Aplicar</button><button class="ad-btn" data-ad="cdreset">Voltar ao normal</button></div>
           <div class="ad-note" id="ad-cdnote"></div>
         </fieldset>
+        </div>
+        <div class="ad-page" data-page="itens">
         <fieldset><legend>Equipamentos</legend>
           <div class="ad-grid">
             <label>Peça <select id="ad-slot">${opt([['all', 'Conjunto completo'], ...Object.entries(GEAR_SLOTS).map(([k, s]) => [k, s.name])])}</select></label>
@@ -55,13 +65,16 @@ const Admin = {
           </div>
           <div class="ad-row"><button class="ad-btn gold" data-ad="ringeq">Criar e equipar</button><button class="ad-btn" data-ad="ring">Só criar</button></div>
         </fieldset>
+        </div>
+        <div class="ad-page" data-page="rec">
+        <fieldset><legend>Fragmentos</legend>
+          <div class="ad-row ad-qtd"><button class="ad-mini" data-q="1000">1 mil</button><button class="ad-mini" data-q="100000">100 mil</button><button class="ad-mini" data-q="10000000">10 mi</button><input type="number" id="ad-frags" min="1" max="1000000000" value="1000"></div>
+          <div class="ad-row"><button class="ad-btn" data-ad="frags">◆ Dar comuns</button><button class="ad-btn gold" data-ad="gold">✦ Dar dourados</button></div>
+        </fieldset>
         <fieldset><legend>Outfits (teste)</legend>
           <div class="ad-row"><button class="ad-btn gold" data-ad="ofsim">Liberar todos</button><button class="ad-btn" data-ad="ofnao">Bloquear todos</button></div>
         </fieldset>
-        <fieldset><legend>Fragmentos</legend>
-          <div class="ad-row"><label>Quantidade <input type="number" id="ad-frags" min="1" max="1000000000" value="1000" style="width:110px"></label></div>
-          <div class="ad-row"><button class="ad-btn" data-ad="frags">◆ Dar comuns</button><button class="ad-btn gold" data-ad="gold">✦ Dar dourados</button></div>
-        </fieldset>
+        </div>
       </div>`;
     document.getElementById('p-bestiario').parentNode.appendChild(p);
     if (!DEFAULT_HIDDEN.includes('p-admin')) DEFAULT_HIDDEN.push('p-admin');
@@ -71,13 +84,49 @@ const Admin = {
     this.el('ad-speed').appendChild(this.el('nav-speed'));
     this.el('ad-level').appendChild(this.el('nav-dev'));
 
-    p.addEventListener('click', e => { const t = e.target.closest('[data-ad]'); if (t) this.act(t.dataset.ad); });
+    p.addEventListener('click', e => {
+      const t = e.target.closest('[data-ad]'); if (t) return this.act(t.dataset.ad);
+      const ab = e.target.closest('[data-tab]'); if (ab) return this.aba(ab.dataset.tab);
+      const q = e.target.closest('[data-q]'); if (q) this.el('ad-frags').value = q.dataset.q;
+    });
+    // vida e Essência infinitas (liga/desliga na hora)
+    for (const [id, k, n] of [['ad-infhp', 'hp', 'Vida infinita'], ['ad-infess', 'ess', 'Essência infinita']])
+      this.el(id).addEventListener('change', e => {
+        S.adminInf = Object.assign({}, S.adminInf, { [k]: e.target.checked }); e.target.blur();
+        if (e.target.checked) this.encher();
+        Sfx.play('ui'); UI.toast(`ADMIN: ${n} ${e.target.checked ? 'ligada' : 'desligada'}`, 'gold'); writeSave(); UI.dirty = true;
+      });
+    this.ganchos();
     // a recarga mostrada é sempre a da classe do personagem atual (atualiza ao abrir o painel)
-    b.addEventListener('click', () => setTimeout(() => this.cdSync(), 0));
-    this.cdSync();
+    b.addEventListener('click', () => setTimeout(() => { this.cdSync(); this.infSync(); }, 0));
+    this.cdSync(); this.infSync();
     p.addEventListener('change', e => { if (e.target.tagName === 'SELECT') e.target.blur(); });
   },
 
+  aba(k) {
+    for (const t of document.querySelectorAll('#p-admin [data-tab]')) t.classList.toggle('on', t.dataset.tab === k);
+    for (const g of document.querySelectorAll('#p-admin [data-page]')) g.classList.toggle('on', g.dataset.page === k);
+  },
+  // ---------- vida e Essência infinitas (modo teste; desligadas no PVP) ----------
+  inf(k) { return typeof S !== 'undefined' && !!(S.adminInf && S.adminInf[k]) && !(typeof Game !== 'undefined' && Game.pvp); },
+  infSync() { if (typeof S === 'undefined') return; this.el('ad-infhp').checked = !!(S.adminInf && S.adminInf.hp); this.el('ad-infess').checked = !!(S.adminInf && S.adminInf.ess); },
+  encher() {
+    const p = Game.player;
+    if (this.inf('hp') && p && p.state !== 'dead') { const mx = Stats.maxHp(); if (p.hp !== mx) { p.hp = mx; UI.dirty = true; } }
+    if (this.inf('ess') && S.essence !== ESS_MAX) { S.essence = ESS_MAX; UI.dirty = true; }
+  },
+  ganchos() {
+    const G = Game, upd = G.update, hurt = G.hurtPlayer, haz = G.hazard, die = G.die;
+    G.update = function () { const r = upd.apply(this, arguments); if (this.mode === 'play') Admin.encher(); return r; };
+    // com vida infinita o golpe ainda empurra e mostra o dano, mas a vida não chega a zero
+    const blinda = fn => function () {
+      if (!Admin.inf('hp')) return fn.apply(this, arguments);
+      const p = this.player; p.hp = Infinity;
+      try { return fn.apply(this, arguments); } finally { if (p.state !== 'dead') p.hp = Stats.maxHp(); }
+    };
+    G.hurtPlayer = blinda(hurt); G.hazard = blinda(haz);
+    G.die = function () { if (Admin.inf('hp') && this.player.state !== 'dead') { this.player.hp = Stats.maxHp(); return; } return die.apply(this, arguments); };
+  },
   num(id) {
     const i = this.el(id), lo = +i.min, hi = +i.max;
     const v = Math.max(lo, Math.min(hi, Math.floor(+i.value) || lo));
