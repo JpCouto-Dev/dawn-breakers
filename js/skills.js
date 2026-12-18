@@ -854,18 +854,18 @@ const MagoFX = {
 MagoFX.load();
 
 // ============================================================
-//  Efeitos do Guerreiro desenhados pelo satochato (2026-12-17): img/skills/guerreiro-efeitos-v1.webp,
+//  Efeitos do Guerreiro desenhados pelo satochato (2026-12-17): img/skills/guerreiro-efeitos-v2.webp,
 //  recortado da prancha dele (3 px = 1 unidade do jogo).
-//  Q (Corte Giratório): 10 quadros em volta do herói, acompanhando ele. E (Impacto Esmagador): 12 quadros
-//  presos ao ponto do impacto no chão. Com anel, ganha a cor do elemento. Sem a imagem, fica o desenho antigo.
+//  Q (Corte Giratório): 10 quadros em volta do herói, acompanhando ele. E (Impacto Esmagador): o golpe cai (00-02),
+//  o fogo corre pelo chão repetindo 03-06 em trechos (cada trecho esfria com 10-11) e termina na erupção (07-09). Com anel, ganha a cor do elemento. Sem a imagem, fica o desenho antigo.
 // ============================================================
 const GuerreiroFX = {
   U: 3, F: null, cache: {},
   // [x, y, w, h, px, py] no atlas; (px, py) = ponto de apoio dentro do recorte (centro do giro / impacto no chão)
-  AT: {"Q":[[0,0,141,112,44,34],[143,0,249,206,116,107],[394,0,319,235,154,116],[715,0,341,227,169,114],[1058,0,346,268,172,129],[1406,0,371,316,186,162],[0,318,348,252,176,124],[350,318,360,236,179,118],[712,318,316,236,156,119],[1030,318,313,307,153,198]],"E":[[1345,318,137,225,71,211],[1484,318,476,222,133,182],[0,627,487,211,95,157],[489,627,537,211,131,165],[1028,627,538,208,126,174],[0,840,537,248,131,209],[539,840,560,273,131,221],[1101,840,555,303,118,253],[0,1145,554,308,128,261],[556,1145,553,302,126,256],[1111,1145,522,245,103,195],[1635,1145,413,231,23,189]]},
+  AT: {"Q":[[0,0,141,112,44,34],[143,0,252,207,116,107],[397,0,320,235,155,116],[719,0,341,226,169,114],[1062,0,346,266,172,127],[1410,0,370,316,185,162],[0,318,348,252,176,124],[350,318,360,237,179,118],[712,318,318,236,158,119],[1032,318,313,223,153,114]],"E":[[1347,318,136,225,66,193],[1485,318,477,208,130,162],[0,572,486,188,96,136],[488,572,538,198,114,160],[1028,572,544,197,130,164],[0,772,572,237,133,199],[574,772,556,255,138,213],[1132,772,550,295,124,253],[0,1069,577,291,138,252],[579,1069,546,287,138,248],[1127,1069,526,192,119,153],[0,1362,414,193,33,156]]},
   ok() { return !!this.F; },
   load() {
-    Loader.usa('img/skills/guerreiro-efeitos-v1.webp', im => {
+    Loader.usa('img/skills/guerreiro-efeitos-v2.webp', im => {
       const cut = ([x, y, w, h, px, py]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h); return { cv: c, px, py }; };
       this.F = { Q: this.AT.Q.map(cut), E: this.AT.E.map(cut) };
     });
@@ -884,12 +884,28 @@ const GuerreiroFX = {
     const p = Game.player, i = Math.min(9, Math.floor(o.t * 10 / o.max));
     this.put(ctx, 'Q', i, o.el, Math.round(p.cx - cx), Math.round(p.cy - cy), o.dir);
   },
-  // E: o golpe cai no tique 20 (quadro 01); o resto segue até o tique 126
-  ET: [12, 20, 26, 34, 42, 50, 58, 66, 76, 86, 96, 111],
+  // E: o golpe cai no tique 20 (quadro 01); a partir do 32 o fogo corre em trechos (ver Skills.updateWaves)
+  CABECA: 82, PASSO: 90, ERUPCAO: 58,
+  // quadro de um trecho com a idade a: corrida 03-06 duas vezes, depois esfria (10, 11); erupção 07-09 e esfria
+  quadroTrecho(k, a) {
+    if (k === 'erupcao') { if (a < 24) return [[7, 8, 9][Math.floor(a / 8)], 1]; if (a < 36) return [10, 1]; return a < 48 ? [11, (48 - a) / 12] : null; }
+    if (a < 40) return [3 + Math.floor(a / 5) % 4, 1]; if (a < 52) return [10, 1]; return a < 64 ? [11, (64 - a) / 12] : null;
+  },
   drawE(ctx, o, cx, cy) {
-    const t = o.t; if (t < this.ET[0] || t > 126) return;
-    let i = 0; while (i < 11 && t >= this.ET[i + 1]) i++;
-    this.put(ctx, 'E', i, o.el, Math.round(o.x0 - cx), Math.round(o.gy0 - cy), o.dir, t > 120 ? (126 - t) / 6 : 1);
+    const t = o.t;
+    if (t >= 12 && t < 32) this.put(ctx, 'E', t < 20 ? 0 : t < 26 ? 1 : 2, o.el, Math.round(o.x0 - cx), Math.round(o.gy0 - cy), o.dir);
+    for (const q of o.fx || []) {
+      const f = this.quadroTrecho(q.k, t - q.t0); if (!f) continue;
+      this.put(ctx, 'E', f[0], o.el, Math.round(o.x0 + o.dir * q.off - cx), Math.round(q.gy - cy), o.dir, f[1]);
+    }
+  },
+  // chamado a cada tique da onda: abre um trecho novo quando a frente do fogo passa, e a erupção quando ela para
+  trechos(o) {
+    if (!o.fx) { o.fx = []; o.prox = 0; }
+    if (o.t < 32) return;
+    const andou = (o.front - o.x0) * o.dir;
+    while (!o.erupcao && (o.prox === 0 || andou >= o.prox + this.CABECA)) { o.fx.push({ k: 'trecho', off: o.prox, gy: o.prox === 0 ? o.gy0 : o.gy, t0: o.t }); o.prox += this.PASSO; }
+    if (o.stop && !o.erupcao) { o.erupcao = true; o.fx.push({ k: 'erupcao', off: Math.max(0, andou - 20 - this.ERUPCAO), gy: o.gy, t0: o.t }); }
   },
 };
 GuerreiroFX.load();
@@ -1083,7 +1099,7 @@ const Skills = {
     return null;
   },
   updateWaves() {
-    const RANGE = 200;
+    const RANGE = 280; // 200 até 2026-12-17; aumentado para o fogo da arte nova ir mais longe
     for (const o of this.waves) {
       o.t++;
       const col = SkillFX.wcol(o.el), p = Game.player;
@@ -1096,8 +1112,8 @@ const Skills = {
       }
       // a frente da onda corre pelo chão; desce degraus e plataformas (mesma distância na horizontal);
       // para numa parede, num abismo sem chão ou no fim do alcance
-      if (o.t === 71 && !o.stop) { o.stop = true; o.stopT = 70; }
-      if (o.t > 20 && o.t <= 70 && !o.stop) {
+      if (o.t === 89 && !o.stop) { o.stop = true; o.stopT = 88; }
+      if (o.t > 20 && o.t <= 88 && !o.stop) {
         const nx = o.front + o.dir * 4.4, tx = Math.floor(nx / T);
         const wall = World.isSolid(tx, Math.floor((o.gy - 6) / T));
         const g2 = wall ? null : this.floorAt(nx, o.gy - 4, 160);
@@ -1126,13 +1142,14 @@ const Skills = {
         if (o.t % 3 === 0) o.dust.push({ x: o.front - o.dir * 6, y: o.gy - 7, r: 8, vr: .7, vy: -.3, life: 44, max: 44 });
         if (o.t % 4 === 0 && !arte) FX.burst(o.front, o.gy - 8, 3, [col[1], col[2]], { speed: 1.4, life: 16, spread: Math.PI, grav: -.04, glow: true });
       }
+      if (typeof GuerreiroFX !== 'undefined') GuerreiroFX.trechos(o);
       if (o.t === 74) { Game.shake = Math.max(Game.shake, 4); if (!arte) FX.burst(p.cx, p.cy, 22, [col[1], col[2], '#ffffff'], { speed: 2.6, life: 26, spread: Math.PI * 2, grav: -.03, glow: true }); }
       for (const r of o.rocks) { r.x += r.vx; r.y += r.vy; r.vy += .22; r.life--; if (r.y > r.gy - 2 && r.vy > 0) { r.y = r.gy - 2; r.vy *= -.3; r.vx *= .6; r.life -= 4; } }
       o.rocks = o.rocks.filter(r => r.life > 0);
       for (const q of o.dust) { q.r += q.vr; q.y += q.vy; q.life--; }
       o.dust = o.dust.filter(q => q.life > 0);
     }
-    this.waves = this.waves.filter(o => o.t < 134 || o.rocks.length || o.dust.length);
+    this.waves = this.waves.filter(o => o.t < (o.erupcao ? 150 : 134) || o.rocks.length || o.dust.length);
   },
   // golpe do portal em todos que estão dentro dele
   portalHit(o, mult) {
