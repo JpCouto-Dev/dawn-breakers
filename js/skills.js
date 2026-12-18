@@ -200,7 +200,7 @@ const SkillFX = {
   drawPortal(ctx, o, cx, cy) {
     const p = Game.player, col = this.PCOL[o.el] || this.PCOL.none, t = o.t;
     const X = Math.round(o.x - cx), GY = Math.round(o.gy - cy), Y = GY - 26;
-    const tipX = Math.round(p.cx + o.dir * 10 - cx), tipY = Math.round(p.y + 3 - cy);
+    const mo = Hero.mao(p), tipX = Math.round(mo.x - cx), tipY = Math.round(mo.y - cy);
     ctx.save(); ctx.globalCompositeOperation = o.el === 'sombrio' ? 'source-over' : 'lighter';
     // 1) círculo mágico nos pés do Mago (abre na carga, some quando o portal abre)
     if (t < 40) {
@@ -655,7 +655,7 @@ const SkillFX = {
     ctx.save(); ctx.globalCompositeOperation = dark ? 'source-over' : 'lighter';
     // 1) carga: luz se juntando na ponta do cajado (motas de luz sendo puxadas)
     if (t < 26) {
-      const sx = Math.round(p.cx + p.facing * 6 - cx), sy = Math.round(p.y - 8 - cy), q = Math.min(1, t / 20);
+      const m = Hero.mao(p), sx = Math.round(m.x - cx), sy = Math.round(m.y - cy), q = Math.min(1, t / 20);
       const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 5 + q * 10); g.addColorStop(0, col[2]); g.addColorStop(.4, col[1] + 'aa'); g.addColorStop(1, col[0] + '00');
       ctx.globalAlpha = t > 20 ? (26 - t) / 6 : 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, 5 + q * 10, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = col[2];
@@ -1042,7 +1042,7 @@ const Skills = {
       // até o golpe (tique 56) o tempo corre em dobro: o golpe sai em ~0,5 s (antes ~0,9 s), para o alvo não escapar
       o.t += o.t < 56 ? 2 : 1;
       const col = SkillFX.hcol(o.el);
-      if (o.t < 22 && o.t % 3 === 0) FX.burst(p.cx + p.facing * 6, p.y - 8, 2, [col[1], col[2]], { speed: 1, life: 14, spread: Math.PI * 2, grav: -.02, glow: true });
+      if (o.t < 22 && o.t % 3 === 0) FX.burst(Hero.mao(p).x, Hero.mao(p).y, 2, [col[1], col[2]], { speed: 1, life: 14, spread: Math.PI * 2, grav: -.02, glow: true });
       if (o.t === 16) Sfx.play('julg_desce');
       if (o.t === 56) {
         this.holyHit(o, 3);
@@ -1094,7 +1094,7 @@ const Skills = {
       o.t++;
       const col = SkillFX.acol(o.el);
       if (o.phase === 'charge') {
-        if (o.t % 3 === 0) FX.burst(p.cx + o.dir * 10, p.cy - 4, 2, [col[1], col[2]], { speed: 1.2, life: 12, spread: Math.PI * 2, grav: 0, glow: true });
+        if (o.t % 3 === 0) FX.burst(Hero.mao(p).x, Hero.mao(p).y, 2, [col[1], col[2]], { speed: 1.2, life: 12, spread: Math.PI * 2, grav: 0, glow: true });
         if (o.t >= 22) {
           o.phase = 'fly'; o.ft = 0; o.x = p.cx + o.dir * 24; o.y = p.cy - 3; o.dist = 0;
           Game.shake = Math.max(Game.shake, 5); Sfx.play('dash');

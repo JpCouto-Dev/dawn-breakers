@@ -150,7 +150,7 @@ const Cls = {
     const kind = this.caster() ? 'orb' : 'arrow';
     const spd = kind === 'orb' ? 4.5 : 7;
     let vx, vy, tgt = null;
-    const x0 = p.cx, y0 = p.cy - 2;
+    const m = Hero.mao(p, p.atkDir), x0 = m.x, y0 = m.y; // sai da mão (antes saía do peito)
     // mira em qualquer ângulo: escolhe o alvo e mira onde ele VAI estar (não onde está agora)
     let t = null;
     if (p.atkDir === 'up') { t = this.target(p, Game.enemies); if (t && !(t.e.cy < p.cy)) t = null; }
@@ -167,8 +167,8 @@ const Cls = {
     if (kind === 'orb') S.essence = Math.max(0, S.essence - SPELL_ESS);
     if (S.ammo < 15) this.autoAmmo();
     UI.dirty = true;
-    Game.shots.push(new Shot(kind, p.cx, p.cy - 2, vx, vy, tgt));
-    if (Game.pvp) Pvp.atirou(kind, p.cx, p.cy - 2, vx, vy, !!tgt); // o outro jogador vê a flecha/magia
+    Game.shots.push(new Shot(kind, x0, y0, vx, vy, tgt));
+    if (Game.pvp) Pvp.atirou(kind, x0, y0, vx, vy, !!tgt); // o outro jogador vê a flecha/magia
     Sfx.play(kind === 'orb' ? 'djump' : 'dash');
   },
 };

@@ -123,6 +123,54 @@ const Hero = {
     return (k && ((cena && Skins.forma(k)) || Skins.anim(k))) || this.cache['anim:' + cls] || null;
   },
 
+  // ---------- efeito desenhado nos quadros do golpe (pedido do satochato, 2026-12-18) ----------
+  // Os quadros do golpe vêm com o efeito pintado junto (meia-lua, luz, brilho da flecha). Guerreiro: o corte de verdade
+  // é desenhado à parte (Hero.slash, na cor do anel), então o pintado sai (eram dois cortes, um sempre branco).
+  // Sacerdote e Arqueiro: com anel, o pintado ganha a cor do anel (o Mago já fazia isso, StaffOrb). Vale para os outfits.
+  EF_GOLPE: {
+    andarilho: (h, s, v, a) => s < .22 && v > 150 && a < 250,
+    sacerdote: (h, s, v, a) => h >= 30 && h <= 62 && s > .35 && v > 170,
+    arqueiro: (h, s, v, a) => s < .25 && v > 170 && a < 240,
+  },
+  golpe(q, cls) {
+    const ef = this.EF_GOLPE[cls]; if (!q || !q.cv || !ef) return q;
+    const r = cls !== 'andarilho' && typeof Rings !== 'undefined' && Rings.equipped(), el = r && StaffOrb.PAL[r.el] ? r.el : null;
+    if (cls !== 'andarilho' && !el) return q;
+    const C = q._golpe || (q._golpe = {}), k = el || 'x'; if (C[k]) return C[k];
+    try {
+      const w = q.cv.width, h = q.cv.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(q.cv, 0, 0);
+      const id = g.getImageData(0, 0, w, h), d = id.data, P = el && StaffOrb.PAL[el].map(StaffOrb.rgb), N = w * h, m = new Uint8Array(N);
+      for (let p = 0; p < N; p++) { const i = p * 4, a = d[i + 3]; if (!a) continue; const R = d[i], G = d[i + 1], B = d[i + 2], v = Math.max(R, G, B), s = v ? (v - Math.min(R, G, B)) / v : 0; if (ef(StaffOrb.hue(R, G, B), s, v, a)) m[p] = 1; }
+      // Guerreiro: o miolo do corte é opaco e claro como a lâmina; sai só o que fica a até 3 px do corte já achado
+      if (cls === 'andarilho') {
+        let z = m.slice();
+        for (let it = 0; it < 4; it++) { const z2 = z.slice(); for (let p = 0; p < N; p++) if (z[p]) { const x = p % w; for (const q of [p - 1, p + 1, p - w, p + w]) if (q >= 0 && q < N && Math.abs((q % w) - x) <= 1) z2[q] = 1; } z = z2; }
+        for (let p = 0; p < N; p++) if (z[p] && !m[p]) { const i = p * 4, R = d[i], G = d[i + 1], B = d[i + 2], v = Math.max(R, G, B), s = v ? (v - Math.min(R, G, B)) / v : 0; if (d[i + 3] && s < .22 && v > 150) m[p] = 2; }
+      }
+      for (let p = 0; p < N; p++) {
+        if (!m[p]) continue; const i = p * 4;
+        if (!P) { d[i + 3] = 0; continue; }
+        const v = Math.max(d[i], d[i + 1], d[i + 2]);
+        const t = Math.max(0, Math.min(1, (v / 255 - .25) / .75)) * 3, j = Math.min(2, Math.floor(t)), f = t - j;
+        for (let c = 0; c < 3; c++) d[i + c] = P[j][c] + (P[j + 1][c] - P[j][c]) * f;
+      }
+      g.putImageData(id, 0, 0);
+      return (C[k] = Object.assign({}, q, { cv, _golpe: null }));
+    } catch (e) { return (C[k] = q); }
+  },
+  // ponto da mão (de onde saem flecha, magia e a carga das skills), medido nos quadros do golpe: [x para a frente, y a partir
+  // do topo da caixa] em px do jogo, por direção do golpe
+  MAO: {
+    mago: { fwd: [20, -2], up: [12, -18], down: [12, 8] },
+    sacerdote: { fwd: [20, -2], up: [12, -18], down: [12, 8] },
+    arqueiro: { fwd: [14, -4], up: [8, -12], down: [14, 8] },
+    andarilho: { fwd: [16, 0], up: [10, -14], down: [14, 6] },
+  },
+  mao(p, dir = 'fwd', cls = CLS) {
+    const M = (this.MAO[cls] || this.MAO.mago)[dir === 'up' || dir === 'down' ? dir : 'fwd'], z = this.tam ? this.tam() : 1;
+    return { x: p.cx + (p.facing < 0 ? -1 : 1) * M[0] * z, y: p.y + p.h - (p.h - M[1]) * z };
+  },
   castI(k, D, n) {
     const pk = Math.max(0, Math.round(n * .6) - 1), ida = Math.min(12, D * .45), volta = Math.min(8, D * .3);
     if (k < ida) return k / ida * (pk + 1);
@@ -183,7 +231,7 @@ const Hero = {
     // vai até o meio do golpe, segura enquanto a skill sai e volta no fim; no ar usa o golpe do pulo
     const ck = p._castF === undefined ? -1 : f - p._castF, cd = p._castD || 26;
     if (ck >= 0 && ck < cd) { const L = (air && F.up) || F.atk0; if (L && L.length) return this.corpo(at(L, this.castI(ck, cd, L.length)), cls); }
-    if (p.atkT > 0) { const L = p.atkDir === 'up' ? F.up : p.atkDir === 'down' ? F.down : F.atk0; return at(L, (1 - p.atkT / 12) * L.length); }
+    if (p.atkT > 0) { const L = p.atkDir === 'up' ? F.up : p.atkDir === 'down' ? F.down : F.atk0; return this.golpe(at(L, (1 - p.atkT / 12) * L.length), cls); }
     if (air) {
       const k = (f - p._djF) / 4; // pulo duplo
       if (k >= 0 && k < F.dj.length) return at(F.dj, k);
