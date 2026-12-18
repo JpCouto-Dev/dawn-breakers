@@ -167,6 +167,7 @@ const Hero = {
   golpe(q, cls) {
     if (!q || !q.cv) return q;
     const sk = cls === 'andarilho-skill'; if (sk) cls = 'andarilho';
+    const A = this.anim(cls); if (A && A.fica) return q; // outfit que guarda o efeito pintado (fica em js/skins.js)
     const tira = cls === 'andarilho' && !sk, r = !tira && typeof Rings !== 'undefined' && Rings.equipped(), el = r && StaffOrb.PAL[r.el] ? r.el : null;
     if (!tira && !el) return q;
     const C = q._golpe || (q._golpe = {}), k = (sk ? 's' : '') + (el || 'x'); if (C[k]) return C[k];
