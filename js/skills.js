@@ -328,6 +328,7 @@ const SkillFX = {
     ctx.quadraticCurveTo(x - w * .7, gy - h * .55, x + lean, gy - h); ctx.quadraticCurveTo(x + w * .7, gy - h * .55, x + w, gy); ctx.closePath(); ctx.fill();
   },
   drawWave(ctx, o, cx, cy) {
+    if (typeof GuerreiroFX !== 'undefined' && GuerreiroFX.ok()) { GuerreiroFX.drawE(ctx, o, cx, cy); return; }
     const p = Game.player, t = o.t, col = this.wcol(o.el), d = o.dir, GY = Math.round(o.gy - cy);
     const dark = o.el === 'sombrio';
     ctx.save();
@@ -738,7 +739,9 @@ const SkillFX = {
       ctx.save();
       // sombrio escuro e a Bênção (dourado sobre o céu claro) em cor cheia; o resto soma luz
       ctx.globalCompositeOperation = o.el === 'sombrio' || o.k === 'bencao' ? 'source-over' : 'lighter';
-      if (o.k === 'corte') {
+      if (o.k === 'corte' && GuerreiroFX.ok()) {
+        ctx.restore(); GuerreiroFX.drawQ(ctx, o, cx, cy); continue;
+      } else if (o.k === 'corte') {
         // dois cortes opostos dando 2 voltas em volta do herói
         const x = p.cx - cx, y = p.cy - cy, a = q * Math.PI * 4 * o.dir, grow = Math.min(1, q * 5);
         ctx.translate(Math.round(x), Math.round(y)); ctx.globalAlpha = out;
@@ -849,6 +852,47 @@ const MagoFX = {
   },
 };
 MagoFX.load();
+
+// ============================================================
+//  Efeitos do Guerreiro desenhados pelo satochato (2026-12-17): img/skills/guerreiro-efeitos-v1.webp,
+//  recortado da prancha dele (3 px = 1 unidade do jogo).
+//  Q (Corte Giratório): 10 quadros em volta do herói, acompanhando ele. E (Impacto Esmagador): 12 quadros
+//  presos ao ponto do impacto no chão. Com anel, ganha a cor do elemento. Sem a imagem, fica o desenho antigo.
+// ============================================================
+const GuerreiroFX = {
+  U: 3, F: null, cache: {},
+  // [x, y, w, h, px, py] no atlas; (px, py) = ponto de apoio dentro do recorte (centro do giro / impacto no chão)
+  AT: {"Q":[[0,0,141,112,44,34],[143,0,249,206,116,107],[394,0,319,235,154,116],[715,0,341,227,169,114],[1058,0,346,268,172,129],[1406,0,371,316,186,162],[0,318,348,252,176,124],[350,318,360,236,179,118],[712,318,316,236,156,119],[1030,318,313,307,153,198]],"E":[[1345,318,137,225,71,211],[1484,318,476,222,133,182],[0,627,487,211,95,157],[489,627,537,211,131,165],[1028,627,538,208,126,174],[0,840,537,248,131,209],[539,840,560,273,131,221],[1101,840,555,303,118,253],[0,1145,554,308,128,261],[556,1145,553,302,126,256],[1111,1145,522,245,103,195],[1635,1145,413,231,23,189]]},
+  ok() { return !!this.F; },
+  load() {
+    Loader.usa('img/skills/guerreiro-efeitos-v1.webp', im => {
+      const cut = ([x, y, w, h, px, py]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h); return { cv: c, px, py }; };
+      this.F = { Q: this.AT.Q.map(cut), E: this.AT.E.map(cut) };
+    });
+  },
+  cv(k, i, el) {
+    const q = this.F[k][i]; if (!el || !SkillFX.EL[el]) return q.cv;
+    const key = k + i + el; return this.cache[key] || (this.cache[key] = Powers.recolor(q.cv, SkillFX.EL[el]));
+  },
+  put(ctx, k, i, el, x, y, dir, alpha = 1) {
+    const q = this.F[k][i], im = this.cv(k, i, el), U = this.U;
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.translate(x, y); ctx.scale(dir || 1, 1); ctx.drawImage(im, -q.px / U, -q.py / U, im.width / U, im.height / U); ctx.restore();
+  },
+  // Q: 24 tiques, 10 quadros
+  drawQ(ctx, o, cx, cy) {
+    const p = Game.player, i = Math.min(9, Math.floor(o.t * 10 / o.max));
+    this.put(ctx, 'Q', i, o.el, Math.round(p.cx - cx), Math.round(p.cy - cy), o.dir);
+  },
+  // E: o golpe cai no tique 20 (quadro 01); o resto segue até o tique 126
+  ET: [12, 20, 26, 34, 42, 50, 58, 66, 76, 86, 96, 111],
+  drawE(ctx, o, cx, cy) {
+    const t = o.t; if (t < this.ET[0] || t > 126) return;
+    let i = 0; while (i < 11 && t >= this.ET[i + 1]) i++;
+    this.put(ctx, 'E', i, o.el, Math.round(o.x0 - cx), Math.round(o.gy0 - cy), o.dir, t > 120 ? (126 - t) / 6 : 1);
+  },
+};
+GuerreiroFX.load();
 
 const Skills = {
   cdT: 0,          // recarga restante da Q, em quadros (60 por segundo de jogo)
@@ -1043,10 +1087,11 @@ const Skills = {
     for (const o of this.waves) {
       o.t++;
       const col = SkillFX.wcol(o.el), p = Game.player;
-      if (o.t < 14 && o.t % 3 === 0) FX.burst(p.cx - o.dir * 3, p.y - 8, 2, [col[1], col[2]], { speed: 1, life: 14, spread: Math.PI * 2, grav: -.03, glow: true });
+      const arte = GuerreiroFX.ok();
+      if (o.t < 14 && o.t % 3 === 0 && !arte) FX.burst(p.cx - o.dir * 3, p.y - 8, 2, [col[1], col[2]], { speed: 1, life: 14, spread: Math.PI * 2, grav: -.03, glow: true });
       if (o.t === 20) {
         Game.shake = Math.max(Game.shake, 8); Sfx.play('djump');
-        FX.burst(o.x0, o.gy0 - 4, 26, [col[0], col[1], col[2], '#ffffff'], { speed: 3.2, life: 24, spread: Math.PI, grav: .12, glow: true });
+        if (!arte) FX.burst(o.x0, o.gy0 - 4, 26, [col[0], col[1], col[2], '#ffffff'], { speed: 3.2, life: 24, spread: Math.PI, grav: .12, glow: true });
         for (let i = 0; i < 8; i++) o.rocks.push({ x: o.x0 + (Math.random() - .5) * 16, y: o.gy0 - 3, gy: o.gy0, vx: (Math.random() - .5) * 3, vy: -2.5 - Math.random() * 2.5, s: 1 + (Math.random() * 2 | 0), c: Math.random() < .5 ? '#6a4a2a' : '#8a6a44', life: 40 });
       }
       // a frente da onda corre pelo chão; desce degraus e plataformas (mesma distância na horizontal);
@@ -1079,9 +1124,9 @@ const Skills = {
         // pedras e poeira saindo da frente
         if (o.t % 2 === 0) o.rocks.push({ x: o.front, y: o.gy - 3, gy: o.gy, vx: o.dir * (.5 + Math.random() * 1.5), vy: -1.8 - Math.random() * 2.2, s: 1 + (Math.random() * 2 | 0), c: Math.random() < .5 ? '#6a4a2a' : '#8a6a44', life: 34 });
         if (o.t % 3 === 0) o.dust.push({ x: o.front - o.dir * 6, y: o.gy - 7, r: 8, vr: .7, vy: -.3, life: 44, max: 44 });
-        if (o.t % 4 === 0) FX.burst(o.front, o.gy - 8, 3, [col[1], col[2]], { speed: 1.4, life: 16, spread: Math.PI, grav: -.04, glow: true });
+        if (o.t % 4 === 0 && !arte) FX.burst(o.front, o.gy - 8, 3, [col[1], col[2]], { speed: 1.4, life: 16, spread: Math.PI, grav: -.04, glow: true });
       }
-      if (o.t === 74) { Game.shake = Math.max(Game.shake, 4); FX.burst(p.cx, p.cy, 22, [col[1], col[2], '#ffffff'], { speed: 2.6, life: 26, spread: Math.PI * 2, grav: -.03, glow: true }); }
+      if (o.t === 74) { Game.shake = Math.max(Game.shake, 4); if (!arte) FX.burst(p.cx, p.cy, 22, [col[1], col[2], '#ffffff'], { speed: 2.6, life: 26, spread: Math.PI * 2, grav: -.03, glow: true }); }
       for (const r of o.rocks) { r.x += r.vx; r.y += r.vy; r.vy += .22; r.life--; if (r.y > r.gy - 2 && r.vy > 0) { r.y = r.gy - 2; r.vy *= -.3; r.vx *= .6; r.life -= 4; } }
       o.rocks = o.rocks.filter(r => r.life > 0);
       for (const q of o.dust) { q.r += q.vr; q.y += q.vy; q.life--; }
@@ -1164,8 +1209,8 @@ const Skills = {
       Game.hitEnemy(e, { mult: 2, dir: Math.sign(e.cx - p.cx) || p.facing, ranged: true, angle: Math.atan2(e.cy - p.cy, e.cx - p.cx) });
     }
     this.defT = 5 * 60;
-    SkillFX.add({ k: 'corte', max: 24, dir: p.facing || 1 });
-    FX.burst(p.cx, p.cy, 34, ['#e8f4ff', '#9ab0c8', '#ffffff', '#7ec8ff'], { speed: 3.4, life: 20, spread: Math.PI * 2, grav: 0, glow: true });
+    SkillFX.add({ k: 'corte', max: 24, dir: p.facing || 1, el: SkillFX.ringEl() });
+    if (!GuerreiroFX.ok()) FX.burst(p.cx, p.cy, 34, ['#e8f4ff', '#9ab0c8', '#ffffff', '#7ec8ff'], { speed: 3.4, life: 20, spread: Math.PI * 2, grav: 0, glow: true });
     FX.num(p.cx, p.y - 12, 'DEFESA +40%', '#bfe8ff');
     Game.shake = Math.max(Game.shake, 4); Sfx.play('dash');
   },
