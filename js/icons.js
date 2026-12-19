@@ -11,7 +11,7 @@
 const Icons = {
   PAL: {
     K: '#1a1410', W: '#fff8e8', E: '#e9e1cf', e: '#a89878',
-    Y: '#ffd860', O: '#c88a2a', o: '#7a4a12',
+    y: '#fff2b4', Y: '#ffd860', O: '#c88a2a', o: '#7a4a12',
     G: '#6fc040', L: '#b4ec78', g: '#2f6a24',
     B: '#9a6430', b: '#5a3a1a',
     S: '#d4dce8', s: '#7a8698', a: '#3a3a48', A: '#9a9aae',
@@ -25,7 +25,8 @@ const Icons = {
   ART: {
     tree: ['.....G......', '....GLG.....', '...GGLGG....', '....GgGG....', '...GGLGGG...', '..GGGgGGGG..', '....GgGGG...', '..GGGLGGGGG.', '.GGGgGgGGgG.', '.....bB.....', '.....bB.....', '....bbBb....'],
     skull: ['...EEEEEE...', '..EEEEEEEE..', '.EEWEEEEEEE.', '.EEEEEEEEEe.', '.EaaaEEaaaE.', '.EaaaEEaaaE.', '.eEEEaaEEEe.', '..eEEEEEEe..', '...EaEaEa...', '...EEEEEE...', '....eeee....'],
-    ring: ['.....CW.....', '....CWCc....', '.....cc.....', '....YYYY....', '...YO..OY...', '..YO....OY..', '..Y......O..', '..Y......O..', '..YO....OO..', '...YO..Oo...', '....OOoo....'],
+    // aro dourado aberto no meio e pedra lapidada em cima (pedido do JP, 2026-12-19: o anterior parecia um globo)
+    ring: ['....WCCCc....', '...WWCCCcc...', '....CCCcc....', '.....Ccc.....', '...yYYoOOo...', '..yYo...OOo..', '.yYo.....OOo.', '.yY.......Oo.', '.YY.......Oo.', '.YO.......Oo.', '.YOO.....OOo.', '..OOO...OOo..', '...oOOOOoo...'],
     potion: ['....bBBb....', '....bBBb....', '.....EE.....', '.....EE.....', '....E..E....', '...ERRRRE...', '..ERRWRRRE..', '..ERWRRRRE..', '..ERRRRRrE..', '..ErRRRrrE..', '...ErrrrE...', '....EEEE....'],
     hammer: ['.sSSSSSSs...', '.SWSSSSSSs..', '.sSSSSSSSs..', '..ss.Bs.....', '.....Bb.....', '.....Bb.....', '.....Bb.....', '.....Bb.....', '.....Bb.....', '.....Bb.....', '.....bb.....'],
     sword: ['..........SW', '.........SWs', '........SWs.', '.......SWs..', '......SWs...', '..O..SWs....', '...OSWs.....', '....Os......', '...bOO......', '..bb..O.....', '.bb.........', 'YY..........'],
