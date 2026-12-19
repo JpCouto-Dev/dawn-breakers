@@ -49,7 +49,9 @@ const LojaTeste = {
       if (tx.item === 'reativar') return st === 'cancelado' ? null : { motivo: 'falha' };
       if (st === 'ativo' || st === 'cancelado') return { motivo: 'vip_ativo' };
       if (tx.item === 'gratis') return t.testeUsado ? { motivo: 'teste_usado' } : st === 'teste' ? { motivo: 'vip_ativo' } : null;
-      return tx.item === 'mensal' || tx.item === 'anual' ? null : { motivo: 'falha' };
+      if (tx.item !== 'mensal' && tx.item !== 'anual') return { motivo: 'falha' };
+      const preco = LOJA.precoVip(tx.item, !t.promoUsada);
+      return t.rubis < preco ? { motivo: 'saldo', falta: preco - t.rubis } : null;
     }
     return { motivo: 'falha' };
   },
@@ -62,7 +64,7 @@ const LojaTeste = {
     else {
       const de = new Date(this.vip(t).st === 'teste' ? t.vip.fim : Date.now()); // assinou no teste: conta a partir do fim dele
       if (tx.item === 'gratis') { de.setDate(de.getDate() + LOJA.vip.diasTeste); t.testeUsado = true; }
-      else { de.setMonth(de.getMonth() + (tx.item === 'anual' ? 12 : 1)); if (tx.item === 'mensal') t.promoUsada = true; }
+      else { t.rubis -= LOJA.precoVip(tx.item, !t.promoUsada); de.setMonth(de.getMonth() + (tx.item === 'anual' ? 12 : 1)); if (tx.item === 'mensal') t.promoUsada = true; }
       t.vip = { plano: tx.item, fim: de.getTime(), cancelado: false };
     }
   },

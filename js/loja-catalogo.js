@@ -1,11 +1,16 @@
 'use strict';
 // ============================================================
 //  Catálogo da Loja (pedido do Sato em 2026-12-19): ÚNICO lugar com pacotes, planos, preços padrão e textos.
-//  Preços em reais ficam em centavos. O preço próprio de cada outfit continua em SKINS (js/skins.js) e o dos
+//  Nenhum valor em real aparece no jogo (Sato, 2026-12-19): tudo é em Rubi, e 1 Rubi = 1 real na página de fora.
+//  O preço próprio de cada outfit continua em SKINS (js/skins.js) e o dos
 //  suprimentos em POTIONS (js/ui.js) e SUPPLIES (js/classes.js): aqui só se lê de lá, sem copiar valor.
 // ============================================================
 const LOJA = {
-  // ---------- Rubis (Rubi da Aurora, a moeda cash). gemas = tamanho do monte no desenho ----------
+  // ---------- Rubis (Rubi da Aurora, a moeda cash) ----------
+  // Página de fora do jogo onde se adiciona Rubi. Ainda não existe: vazio = o botão avisa "em breve".
+  // Quando existir, é só pôr o endereço aqui ('https://...')
+  paginaRubis: '',
+  // FORA DE USO desde 2026-12-19: pacotes com preço em real (centavos); a janela não mostra mais. gemas = tamanho do monte no desenho ----------
   rubis: [
     { id: 'rubi-50', nome: 'Punhado de Rubis', qtd: 50, reais: 499, bonus: 0, gemas: 3 },
     { id: 'rubi-120', nome: 'Bolsa de Rubis', qtd: 120, reais: 999, bonus: 20, gemas: 5, destaque: true },
@@ -17,7 +22,7 @@ const LOJA = {
   // ---------- VIP da Aurora ----------
   // Os benefícios são só ilustrativos por enquanto (decisão do Sato, 2026-12-19): nenhum está ligado no jogo.
   vip: {
-    nome: 'VIP da Aurora', mensal: 1999, promo: 999, anual: 14990, diasTeste: 3,
+    nome: 'VIP da Aurora', mensal: 20, promo: 10, anual: 150, diasTeste: 3, // em Rubis
     curtos: [['watch', 'Offline 24h'], ['people', '2º personagem'], ['cog', 'Automação inteligente']],
     beneficios: [
       ['watch', 'Farm offline por 24 horas, com rendimento total'],
@@ -39,6 +44,9 @@ const LOJA = {
     ],
     vencimento: 'Você não perde itens, personagens, Rubis já recebidos nem progresso. A expedição, o offline ampliado, os presets extras e os cosméticos VIP são desativados. Suas configurações continuam salvas.',
   },
+
+  // preço de um plano em Rubis; promo = ainda não usou o primeiro mês com desconto
+  precoVip(plano, promo) { return { mensal: promo ? this.vip.promo : this.vip.mensal, anual: this.vip.anual }[plano] || 0; },
 
   // ---------- Outfits: preço padrão em Rubis, só para outfit sem preço próprio em SKINS ----------
   outfit: { simples: 100, tema: 250, formas: 400, bundle: 700 },

@@ -5,13 +5,12 @@
 //  A estrutura é refeita só quando algo importante muda (chave()); os números correm no lugar (vivo()).
 // ============================================================
 const Loja = {
-  CATS: [['destaques', 'Destaques', 'star'], ['vip', 'VIP', 'crown'], ['rubis', 'Rubis', 'ruby'], ['outfits', 'Outfits', 'shirt'], ['suprimentos', 'Suprimentos', 'potion']],
+  CATS: [['destaques', 'Destaques', 'star'], ['vip', 'VIP', 'crown'], ['outfits', 'Outfits', 'shirt'], ['suprimentos', 'Suprimentos', 'potion']],
   tab: 'destaques', classe: 'todas', foco: '', dlg: null, qtd: {}, _chave: '', _raf: 0, _volta: null, _monte: {},
 
   // ---------- ajudas ----------
   el(id) { return document.getElementById(id); },
   ic(nome, k = 2) { const b = Icons.build(nome); return `<img class="pxi" src="${b.src}" alt="" draggable="false" style="width:${b.w * k}px;height:${b.h * k}px">`; },
-  reais(c) { return 'R$ ' + (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
   data(t) { return new Date(t).toLocaleDateString('pt-BR'); },
   rubi(n) { return `${this.ic('ruby', 1.5)} ${fmt(n)} Rubis`; },
   // monte de rubis lapidados, desenhado em pixel (n pedras). Sempre o mesmo desenho para o mesmo n
@@ -131,9 +130,21 @@ const Loja = {
     else if (a === 'foto') { const f = b.closest('.lj-foto'), im = f.querySelector('img'); f.classList.remove('falhou'); im.src = Skins.get(v).mini + '?r=' + Date.now(); }
     else if (a === 'saldo') { this._chave = ''; this.vivo(); if (!this.est().ok) UI.toast('Loja: o saldo continua indisponível. Tente de novo daqui a pouco.', 'warn'); }
     else if (a === 'compra') { const [tipo, item] = v.split(':'); this.abreDlg({ t: 'confirma', tx: LojaServico.nova(tipo, item), de: this.dlg && this.dlg.t === 'outfit' ? this.dlg : null }); }
+    else if (a === 'addrubi') this.addRubi();
     else if (a === 'gerencia') this.abreDlg({ t: 'vip' });
     else if (a === 'confirma') this.confirma();
     else if (a === 'fecha') this.volta();
+  },
+
+  // ---------- adicionar Rubi: página de fora do jogo ----------
+  addRubi() {
+    if (LojaServico.ocupado) return;
+    if (LOJA.paginaRubis) window.open(LOJA.paginaRubis, '_blank', 'noopener');
+    else this.abreDlg({ t: 'rubi', de: this.dlg && this.dlg.t !== 'rubi' ? this.dlg : null });
+  },
+  d_rubi() {
+    return `<h3>Adicionar Rubi</h3><img class="lj-monte" src="${this.monte(8)}" alt="" draggable="false"><p>A página para adicionar Rubi ainda não está pronta. Em breve!</p>
+      <div class="lj-bts"><button class="lj-btn verde" data-a="fecha" data-k="fecha">Entendi</button></div>`;
   },
 
   // ---------- compra ----------
@@ -145,7 +156,7 @@ const Loja = {
   },
   quanto(s) { const q = this.qtd[s.id] || 1; return q === 'max' ? Math.max(1, Math.min(LOJA.SUP_MAX, Math.floor(S.frags / s.preco))) : q; },
   MOTIVO: {
-    indisponivel: 'Pagamento ainda não disponível. Nada foi cobrado.', falha: 'A compra não foi concluída e nada foi cobrado. Tente de novo.',
+    indisponivel: 'Ainda não disponível. Nada foi cobrado.', falha: 'A compra não foi concluída e nada foi cobrado. Tente de novo.',
     saldo: 'Rubis insuficientes. Nada foi descontado.', possuida: 'Você já tem este outfit. Nada foi descontado.', vip_ativo: 'Você já tem o VIP ativo. Nada foi cobrado.',
     teste_usado: 'O teste grátis já foi usado nesta conta.', preco: 'O preço deste outfit está indisponível. Nada foi descontado.', ocupado: 'Já há uma compra em andamento.',
   },
@@ -207,7 +218,8 @@ const Loja = {
   saldos() {
     const e = this.est(), c = (i, n, v) => `<div class="lj-saldo">${this.ic(i, i === 'ruby' ? 1.9 : 2.2)}<div><small>${n}</small>${v}</div></div>`;
     this.el('lj-saldos').innerHTML = c('frag', 'Fragmentos', '<b data-n="frags"></b>') + c('gold', 'Frag. Dourados', '<b data-n="gold"></b>') +
-      c('ruby', 'Rubis', e.ok ? `<b>${fmt(e.rubis)}</b>` : '<button class="lj-link" data-a="saldo" data-k="saldo">Indisponível · tentar de novo</button>');
+      c('ruby', 'Rubis', e.ok ? `<b>${fmt(e.rubis)}</b>` : '<button class="lj-link" data-a="saldo" data-k="saldo">Indisponível · tentar de novo</button>')
+      .replace(/<\/div>$/, '<button class="lj-mais" data-a="addrubi" data-k="addrubi" title="Adicionar Rubi" aria-label="Adicionar Rubi">+<span> Adicionar</span></button></div>');
   },
   sec(ic, nome, extra = '') { return `<h3 class="lj-sec">${this.ic(ic, 1.7)}<span>${nome}</span>${extra}</h3>`; },
   logoVip() { return `${this.ic('crown', 2.6)}<h2>VIP <i>da</i> <em>Aurora</em></h2>`; },
@@ -216,8 +228,7 @@ const Loja = {
     const V = LOJA.vip, st = (this.est().vip || {}).st, out = this.classes().map(c => SKINS.find(s => s.cls === c)).filter(Boolean).slice(0, 3);
     return `<div class="lj-banner" data-a="tab" data-v="vip" data-k="banner" tabindex="0" role="group" aria-label="VIP da Aurora">
         <div class="lj-bt">${this.logoVip()}<ul>${V.curtos.map(([i, t]) => `<li>${this.ic(i, 1.5)}${t}</li>`).join('')}</ul></div>
-        <div class="lj-bp"><b>${this.reais(V.mensal)}<small>/mês</small></b><button class="lj-btn verde" data-a="tab" data-v="vip" data-k="banner-b">${st === 'ativo' || st === 'cancelado' ? 'Ver meu VIP' : 'Assinar VIP'}</button></div></div>
-      ${this.sec('ruby', 'Rubis')}<div class="lj-grade g3">${LOJA.rubis.filter(p => p.destaque).map(p => this.cRubi(p)).join('')}</div>
+        <div class="lj-bp"><b>${this.ic('ruby', 2)} ${V.mensal} Rubis<small>/mês</small></b><button class="lj-btn verde" data-a="tab" data-v="vip" data-k="banner-b">${st === 'ativo' || st === 'cancelado' ? 'Ver meu VIP' : 'Assinar VIP'}</button></div></div>
       ${this.sec('shirt', 'Outfits')}${out.length ? `<div class="lj-grade g3">${out.map(s => this.cOutfit(s)).join('')}</div>` : '<div class="lj-vazio">Nenhum outfit cadastrado ainda.</div>'}
       ${this.sec('potion', 'Suprimentos')}<div class="lj-faixa">${LOJA.suprimentos.map(c => {
         const s = LOJA.sup(c.id);
@@ -225,11 +236,6 @@ const Loja = {
           ${s.usa ? '<small>Você tem <i data-n="tem"></i></small><small class="lj-falta" data-n="falta"></small>' : `<small>${s.so}</small>`}</div>
           ${s.usa ? `<button class="lj-btn verde mais" data-a="comprasup" data-v="${s.id}" data-q="1" data-k="rap-${s.id}" aria-label="Comprar ${s.por} de ${s.nome}">+</button>` : ''}</div>`;
       }).join('')}</div>`;
-  },
-  cRubi(p) {
-    return `<div class="lj-card" data-a="compra" data-v="rubis:${p.id}" data-k="${p.id}" tabindex="0" role="group" aria-label="${p.nome}">${p.selo ? `<span class="lj-fita">${p.selo}</span>` : ''}${p.bonus ? `<span class="lj-bonus">+${p.bonus}% bônus</span>` : ''}
-      <img class="lj-monte" src="${this.monte(p.gemas)}" alt="" draggable="false"><small>${p.nome}</small><b>${fmt(p.qtd)} Rubis</b>
-      <button class="lj-btn" data-a="compra" data-v="rubis:${p.id}" data-k="${p.id}-b">${this.reais(p.reais)}</button></div>`;
   },
   textoPreco(s, st) { const p = LOJA.precoOutfit(s); return st === 'bloqueada' ? (p ? this.rubi(p) : 'Preço indisponível') : st === 'equipada' ? 'Equipada' : 'Possuída'; },
   cOutfit(s) {
@@ -240,9 +246,6 @@ const Loja = {
       <b>${s.nome}</b><small>${CLASSES[s.cls].name}</small>
       <span class="lj-preco">${this.textoPreco(s, st)}${st === 'bloqueada' ? this.ic('lock', 1.2) : ''}</span>
       <button class="lj-btn" data-a="ver" data-v="${s.id}" data-k="of-${s.id}-b">Ver</button></div>`;
-  },
-  t_rubis() {
-    return `${this.sec('ruby', 'Rubis da Aurora')}<p class="lj-txt">O Rubi é a moeda dos outfits da Loja.</p><div class="lj-grade g3">${LOJA.rubis.map(p => this.cRubi(p)).join('')}</div>`;
   },
   t_outfits() {
     const L = this.classes().filter(c => this.classe === 'todas' || c === this.classe).flatMap(c => SKINS.filter(s => s.cls === c));
@@ -259,8 +262,8 @@ const Loja = {
     return `<div class="lj-banner parado"><div class="lj-bt">${this.logoVip()}</div>
         <div class="lj-estado ${st || 'erro'}"><b>${txt[0]}</b><span>${txt[1]}</span>${!e.ok ? '<button class="lj-btn" data-a="saldo" data-k="vip-saldo">Tentar de novo</button>' : tem ? '<button class="lj-btn verde" data-a="gerencia" data-k="vip-ger">Gerenciar assinatura</button>' : ''}</div></div>
       ${!e.ok || tem ? '' : `<div class="lj-grade g3 planos">
-        <div class="lj-card plano"><small>Plano mensal</small><b>${this.reais(V.mensal)}/mês</b><span>${e.promo ? `primeiro mês por ${this.reais(V.promo)}` : 'renova todo mês'}</span>${b('mensal', 'Assinar VIP', 'verde')}</div>
-        <div class="lj-card plano"><small>Plano anual</small><b>${this.reais(V.anual)}</b><span>por ano (${this.reais(Math.round(V.anual / 12))} por mês)</span>${b('anual', 'Assinar anual')}</div>
+        <div class="lj-card plano"><small>Plano mensal</small><b>${this.ic('ruby', 1.8)} ${V.mensal} Rubis/mês</b><span>${e.promo ? `primeiro mês por ${V.promo} Rubis` : 'renova todo mês'}</span>${b('mensal', 'Assinar VIP', 'verde')}</div>
+        <div class="lj-card plano"><small>Plano anual</small><b>${this.ic('ruby', 1.8)} ${V.anual} Rubis</b><span>por ano</span>${b('anual', 'Assinar anual')}</div>
         <div class="lj-card plano"><small>Teste grátis</small><b>${V.diasTeste} dias</b><span>uma vez por conta</span>${st === 'teste' ? '<button class="lj-btn" disabled>Em andamento</button>' : e.gratis ? b('gratis', 'Testar grátis') : '<button class="lj-btn" disabled>Já usado</button>'}</div></div>`}
       ${this.sec('crown', 'Benefícios', '<i class="lj-breve">Em breve: ainda não funcionam no jogo</i>')}<ul class="lj-ben">${V.beneficios.map(([i, t]) => `<li>${this.ic(i, 1.7)}<span>${t}</span></li>`).join('')}</ul>
       ${this.sec('watch', 'Quando o VIP vence')}<p class="lj-txt">${V.vencimento}</p>`;
@@ -312,18 +315,18 @@ const Loja = {
   d_confirma(D) {
     const { tx } = D, i = this.item(tx), e = this.est(), V = LOJA.vip, vai = LojaServico.ocupado === tx.id, l = (a, b, c = '') => `<div class="${c}"><span>${a}</span><b>${b}</b></div>`;
     let L = '', falta = 0, sim = 'Confirmar compra', tit = 'Confirmar compra';
-    if (tx.tipo === 'rubis') L = l('Item', `${i.nome} (${fmt(i.qtd)} Rubis)`) + l('Preço', this.reais(i.reais)) + (e.ok ? l('Saldo atual', this.rubi(e.rubis)) + l('Saldo depois', this.rubi(e.rubis + i.qtd)) : '');
-    else if (tx.tipo === 'outfit') {
-      const p = LOJA.precoOutfit(i); falta = e.ok ? Math.max(0, p - e.rubis) : 0;
-      L = l('Outfit', `${i.nome} (${CLASSES[i.cls].name})`) + l('Preço', this.rubi(p)) + (e.ok ? l('Saldo atual', this.rubi(e.rubis)) + (falta ? l('Faltam', this.rubi(falta), 'ruim') : l('Saldo depois', this.rubi(e.rubis - p))) : '');
+    // linhas de preço e saldo em Rubis, iguais para outfit e VIP
+    const conta = p => { falta = e.ok ? Math.max(0, p - e.rubis) : 0; return l('Preço', this.rubi(p)) + (e.ok ? l('Saldo atual', this.rubi(e.rubis)) + (falta ? l('Faltam', this.rubi(falta), 'ruim') : l('Saldo depois', this.rubi(e.rubis - p))) : ''); };
+    if (tx.tipo === 'outfit') {
+      L = l('Outfit', `${i.nome} (${CLASSES[i.cls].name})`) + conta(LOJA.precoOutfit(i));
     } else if (tx.item === 'cancelar') { tit = sim = 'Cancelar renovação'; L = l('VIP da Aurora', e.ok && e.vip.fim ? `continua até ${this.data(e.vip.fim)}` : ''); }
     else if (tx.item === 'reativar') { tit = 'Reativar renovação'; sim = 'Reativar'; L = l('VIP da Aurora', 'volta a renovar no vencimento'); }
     else if (tx.item === 'gratis') { tit = 'Teste grátis'; sim = 'Começar teste'; L = l('VIP da Aurora', `${V.diasTeste} dias grátis`) + l('Limite', 'uma vez por conta') + l('Benefícios', 'em breve no jogo'); }
-    else L = l('Item', `VIP da Aurora, plano ${tx.item}`) + l('Preço', tx.item === 'anual' ? this.reais(V.anual) + ' por ano' : e.promo ? `${this.reais(V.promo)} no primeiro mês, depois ${this.reais(V.mensal)}/mês` : this.reais(V.mensal) + '/mês') + l('Benefícios', 'em breve no jogo');
+    else L = l('Item', `VIP da Aurora, plano ${tx.item}`) + conta(LOJA.precoVip(tx.item, e.promo)) + l('Renovação', tx.item === 'anual' ? `${V.anual} Rubis por ano` : `${V.mensal} Rubis por mês`) + l('Benefícios', 'em breve no jogo');
     const semSaldo = !e.ok && !vai, msg = D.msg || (semSaldo ? 'Seu saldo está indisponível agora. Nada foi cobrado.' : falta ? 'Rubis insuficientes. Nada foi descontado.' : '');
     return `<h3>${tit}</h3>${LojaServico.emTeste() ? '<p class="lj-nota">Modo de teste: nenhum dinheiro de verdade é usado.</p>' : ''}<div class="lj-linhas">${L}</div>${msg ? `<p class="lj-msg" role="alert">${msg}</p>` : ''}
       <div class="lj-bts"><button class="lj-btn" data-a="fecha" data-k="fecha" ${vai ? 'disabled' : ''}>${D.fim ? 'Entendi' : 'Voltar'}</button>
-        ${falta ? '<button class="lj-btn verde" data-a="tab" data-v="rubis" data-k="irrubis">Ver pacotes de Rubis</button>' : D.fim ? '' : semSaldo ? '<button class="lj-btn verde" data-a="saldo" data-k="denovo">Tentar de novo</button>'
+        ${falta ? '<button class="lj-btn verde" data-a="addrubi" data-k="irrubis">Adicionar Rubi</button>' : D.fim ? '' : semSaldo ? '<button class="lj-btn verde" data-a="saldo" data-k="denovo">Tentar de novo</button>'
           : `<button class="lj-btn verde" data-a="confirma" data-k="sim" ${vai ? 'disabled' : ''}>${vai ? 'Processando...' : D.msg ? 'Tentar de novo' : sim}</button>`}</div>`;
   },
   d_vip() {

@@ -1406,6 +1406,9 @@ body.cp-dragging, body.cp-dragging * { cursor: grabbing !important; user-select:
 .lj-saldo small { display: block; font-size: 12px; line-height: 1.2; color: #c8b48a; white-space: nowrap; }
 .lj-saldo b { font: 700 16px/1.2 Georgia, serif; color: #f0e2bd; }
 .lj img, .lj-saldos img { flex: none; image-rendering: pixelated; }
+.lj-mais { align-self: stretch; margin: 0 -7px 0 2px; padding: 0 9px; border: 1px solid #98a05a; border-radius: 3px; background: linear-gradient(#4b5c2e, #2c391a); color: #f1ecc8; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.lj-mais:hover { border-color: #d9e08a; filter: brightness(1.15); }
+.lj-bp img, .plano b img { vertical-align: -4px; }
 .lj-link { font-size: 12px; color: #f0c070; text-decoration: underline; }
 #p-loja .lj { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 186px minmax(0, 1fr); gap: 12px; padding: 10px; overflow: hidden; }
 .lj-cats { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-right: 10px; border-right: 1px solid #4a3719; }
@@ -1540,7 +1543,7 @@ body.cp-dragging, body.cp-dragging * { cursor: grabbing !important; user-select:
   .lj-ben { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 480px) {
-  .lj-saldo > img { display: none; }
+  .lj-saldo > img, .lj-mais span { display: none; }
   .lj-faixa { grid-template-columns: minmax(0, 1fr); }
   .lj-rap { border-left: 0; }
   .lj-rap + .lj-rap { border-top: 1px solid #3d2f1a; }
