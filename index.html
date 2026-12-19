@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Dawn Breakers · v0.2 idle</title>
   <link rel="preload" as="image" href="img/loading.webp?v=1" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.css?v=70">
+  <link rel="stylesheet" href="css/style.css?v=71">
   <link rel="stylesheet" href="css/skin.css?v=3">
 </head>
 <body>
@@ -54,8 +54,8 @@
         <button class="nav-btn" data-panel="p-forja" title="Forja: melhorar equipamentos"><i><img class="hud-ico" src="img/hud/forja.png?v=1" alt="" draggable="false"></i><span>Forja</span></button>
         <button class="nav-btn" data-panel="p-tarefas" title="Tarefas diárias e desafios (L)"><i><img class="hud-ico" src="img/hud/tarefas.png?v=1" alt="" draggable="false"></i><span>Tarefas</span><em id="nav-quest-count" class="badge attr">0</em></button>
         <button class="nav-btn" data-panel="p-status" title="Status (U)"><i><img class="hud-ico" src="img/hud/status.png?v=1" alt="" draggable="false"></i><span>Status</span><em id="nav-attr-count" class="badge attr">0</em></button>
-        <button class="nav-btn" data-panel="p-corpo" title="Inventário: o que está no corpo (G)"><i><img class="hud-ico" src="img/hud/inventario.png?v=1" alt="" draggable="false"></i><span>Inventário</span></button>
-        <button class="nav-btn" data-panel="p-inv" title="Mochila (I)"><i>🎒</i><span>Mochila</span><em id="nav-bag-count" class="badge">0</em></button>
+        <button class="nav-btn" data-panel="p-corpo" title="Inventário: o que está no corpo (G)"><i><img class="hud-ico" src="img/hud/bau.png?v=1" alt="" draggable="false"></i><span>Inventário</span></button>
+        <button class="nav-btn" data-panel="p-inv" title="Mochila (I)"><i><img class="hud-ico" src="img/hud/inventario.png?v=1" alt="" draggable="false"></i><span>Mochila</span><em id="nav-bag-count" class="badge">0</em></button>
         <button class="nav-btn" data-panel="p-auto" title="Automação (O)"><i><img class="hud-ico" src="img/hud/automacao.png?v=1" alt="" draggable="false"></i><span>Automação</span></button>
         <button class="nav-btn" data-panel="p-mapa" title="Mapa (M)"><i><img class="hud-ico" src="img/hud/mapa.png?v=1" alt="" draggable="false"></i><span>Mapa</span></button>
         <button class="nav-btn" data-panel="p-registro" title="Registro"><i><img class="hud-ico" src="img/hud/analyzer.png?v=1" alt="" draggable="false"></i><span>Analyzer</span></button>
@@ -151,25 +151,24 @@
 
       <!-- INVENTÁRIO (substitui a Mochila; js/inventory.js) -->
       <section class="panel inv" id="p-inv" data-pos="left:calc(var(--gx, 0px) + 8px);top:calc(var(--gy, 0px) + 8px)">
-        <div class="ph"><span class="pico">🎒</span><div class="ptitle">Mochila</div><span id="inv-sub" class="inv-sub"></span>
+        <div class="ph"><span class="pico"><img src="img/hud/inventario.png?v=1" alt="" draggable="false"></span><div class="ptitle">Mochila</div><span id="inv-sub" class="inv-sub"></span>
           <div class="pbtns"><button data-act="lock">🔓</button><button data-act="min">▭</button><button data-act="close">✕</button></div></div>
         <div class="pb">
           <div class="inv-top">
             <div id="inv-tabs" class="inv-tabs"></div>
             <label class="inv-search"><span id="inv-lens"></span><input id="inv-q" type="text" placeholder="Buscar..." autocomplete="off" spellcheck="false"></label>
-            <select id="inv-sort" class="inv-sort"></select>
+            <select id="inv-sort" class="inv-sort" title="Ordenar por"></select>
           </div>
           <div class="inv-main">
             <div class="inv-left">
-              <div class="inv-lh">🎒 <span>Mochila Unificada</span><button id="inv-multi" class="inv-multi" data-imulti title="Marcar vários itens para vender ou descartar de uma vez">Selecionar</button><small id="inv-count"></small></div>
+              <div class="inv-lh"><span>Mochila Unificada</span><button id="inv-multi" class="inv-multi" data-imulti title="Marcar vários itens para vender ou descartar de uma vez">Selecionar</button><small id="inv-count"></small></div>
               <div id="inv-eq" class="inv-eq"></div>
               <div id="inv-opts" class="inv-opts hidden">
-                <label class="check"><input type="checkbox" id="inv-autoequip"> Equipar sozinho o melhor</label>
+                <label class="check"><input type="checkbox" id="inv-autoequip"> Equipar o melhor</label>
                 <label class="check">Vender sozinho: <select id="inv-autosell"><option value="-1">nada</option><option value="0">Comuns</option><option value="1">até Raras</option><option value="2">até Super Raras</option></select></label>
               </div>
               <div id="inv-grid" class="inv-grid"></div>
               <div id="inv-pager" class="inv-pager"></div>
-              <div class="inv-pfoot"><div class="inv-ptrack"><div id="inv-prog"></div></div><span id="inv-plabel"></span></div>
             </div>
             <div id="inv-detail" class="inv-right"></div>
           </div>
@@ -179,8 +178,8 @@
       </section>
 
       <!-- INVENTÁRIO DO CORPO (TESTE 2026-12-14, estilo Tibia; js/corpo.js) -->
-      <section class="panel" id="p-corpo" data-pos="right:12px;top:92px">
-        <div class="ph"><span class="pico">🛡️</span><div class="ptitle"><small>NO CORPO</small>INVENTÁRIO</div>
+      <section class="panel" id="p-corpo" data-pos="right:12px;top:108px">
+        <div class="ph"><span class="pico"><img src="img/hud/bau.png?v=1" alt="" draggable="false"></span><div class="ptitle"><small>NO CORPO</small>INVENTÁRIO</div>
           <div class="pbtns"><button data-act="lock">🔓</button><button data-act="min">▭</button><button data-act="close">✕</button></div></div>
         <div class="pb">
           <div class="cp-top"><canvas id="cp-hero" width="64" height="64"></canvas><div><b id="cp-head"></b><small>Clique num espaço para ver o item</small></div></div>
@@ -376,7 +375,7 @@
   <script src="js/refart.js?v=43"></script>
   <script src="js/hero.js?v=45"></script>
   <script src="js/outfits.js?v=15"></script>
-  <script src="js/ui.js?v=67"></script>
+  <script src="js/ui.js?v=68"></script>
   <script src="js/game.js?v=118"></script>
   <script src="js/skins.js?v=24"></script>
   <script src="js/bosses.js?v=10"></script>
@@ -388,10 +387,10 @@
   <script src="js/auras.js?v=23"></script>
   <script src="js/bot.js?v=26"></script>
   <script src="js/impact.js?v=8"></script>
-  <script src="js/icons.js?v=8"></script>
+  <script src="js/icons.js?v=9"></script>
   <script src="js/mobile.js?v=5"></script>
   <script src="js/admin.js?v=10"></script>
-  <script src="js/inventory.js?v=9"></script>
+  <script src="js/inventory.js?v=10"></script>
   <script src="js/corpo.js?v=2"></script>
   <script src="js/loot.js?v=11"></script>
   <script src="js/update.js?v=3"></script>

@@ -11,9 +11,11 @@
 
 const INV_PER = 16; // 4 x 4 (era 20; tirada uma linha em 2026-12-10)
 const INV_TABS = [['all', 'Todos'], ['cons', 'Consumíveis'], ['equip', 'Equipamentos'], ['mat', 'Materiais'], ['fav', 'Favoritos']];
+// aviso no meio da grade quando o filtro não tem nada
+const INV_VAZIO = { all: 'Sua mochila está vazia', cons: 'Nenhum consumível ainda', equip: 'Nenhum equipamento ainda', mat: 'Nenhum material ainda', fav: 'Nenhum favorito ainda' };
 const INV_SORTS = [['nota', 'Nota'], ['rar', 'Raridade'], ['nome', 'Nome'], ['qtd', 'Quantidade']];
 // os 6 eixos do gráfico (atributos que os equipamentos dão)
-const INV_AXES = [['dmg', 'Dano', '#ff9a6a'], ['hp', 'Vida', '#ff6a7a'], ['block', 'Bloqueio', '#6ab8ff'], ['crit', 'Crítico', '#ffd060'], ['xp', 'XP', '#c08aff'], ['frag', 'Fragmentos', '#7fe0ff']];
+const INV_AXES = [['dmg', 'Dano', '#ff9a6a'], ['hp', 'Vida', '#ff6a7a'], ['block', 'Bloqueio', '#6ab8ff'], ['crit', 'Crítico', '#ffd060'], ['xp', 'XP', '#c08aff'], ['frag', 'Fragmentos', '#9db2c2']];
 const INV_STAT_ICON = { dmg: 'sword', hp: 'heart', block: 'shield', xp: 'scroll', crit: 'target', frag: 'frag', soul: 'swirl', heal: 'hearth', luck: 'clover' };
 const INV_EQ_SLOTS = [['arma', 'ARMA'], ['armadura', 'ARMADURA'], ['escudo', 'ESCUDO'], ['bota', 'BOTA'], ['capa', 'CAPA'], ['anel', 'ANEL']];
 const INV_SLOT_ICON = { arma: 'sword', armadura: 'armor', escudo: 'shield', capa: 'cape', bota: 'boot', anel: 'ring' };
@@ -76,6 +78,13 @@ const Inv = {
     }[this.sort];
     return L.sort((a, b) => by(a, b) || a.key.localeCompare(b.key));
   },
+  // o item escolhido aparece no filtro e na busca de agora? (o que está vestido conta como equipamento)
+  inFilter(e, L) {
+    if (!e || !L.length) return false;
+    if (!e.worn && !e.slot) return L.some(x => x.key === e.key);
+    const q = this.q.trim().toLowerCase();
+    return (this.tab === 'all' || this.tab === 'equip' || (this.tab === 'fav' && e.fav)) && (!q || e.name.toLowerCase().includes(q));
+  },
   // item escolhido: da mochila ou um equipado (eq:arma)
   selected(L) {
     if (this.sel === 'eq:anel') {
@@ -96,8 +105,8 @@ const Inv = {
     const P = $('p-inv'); if (!P) return;
     if (!Icons.ART.potblue) Icons.ART.potblue = Icons.ART.potion.map(r => r.replace(/R/g, 'C').replace(/r/g, 'c'));
     $('inv-tabs').innerHTML = INV_TABS.map(([k, n]) => `<button class="inv-tab" data-itab="${k}">${n}</button>`).join('');
-    $('inv-sort').innerHTML = INV_SORTS.map(([k, n]) => `<option value="${k}">Ordenar: ${n} ↓</option>`).join('');
-    $('inv-lens').innerHTML = this.ic('lens');
+    $('inv-sort').innerHTML = INV_SORTS.map(([k, n]) => `<option value="${k}">${n} ↓</option>`).join('');
+    $('inv-lens').innerHTML = this.ic('lens', '', { C: '#6e6248', c: '#4e4432', W: '#b5a37c', a: '#b09a6c' });
     $('inv-tabs').addEventListener('click', e => { const b = e.target.closest('[data-itab]'); if (!b) return; this.tab = b.dataset.itab; this.page = 0; Sfx.play('ui'); this.render(true); });
     $('inv-q').addEventListener('input', e => { this.q = e.target.value; this.page = 0; this.render(true); });
     $('inv-q').addEventListener('keydown', e => e.stopPropagation()); // digitar na busca não mexe o herói
@@ -197,7 +206,7 @@ const Inv = {
     if (!UI.visible('p-inv')) return;
     const L = this.list(), pages = Math.max(1, Math.ceil(L.length / INV_PER));
     this.page = Math.min(this.page, pages - 1);
-    if (!this.selected(all)) this.sel = L.length ? L[0].key : null;
+    if (!this.inFilter(this.selected(all), L)) this.sel = L.length ? L[0].key : null;
     const sel = this.selected(all), g = Gear.ensure();
     for (const k of [...this.pick]) { const e = all.find(x => x.key === k); if (!e || !this.sellable(e)) this.pick.delete(k); }
     // cabeçalho, abas
@@ -223,13 +232,15 @@ const Inv = {
       grid += `<div class="inv-cell ${!this.multi && e.key === this.sel ? 'sel' : ''} ${e.r >= 0 ? 'rr' : ''} ${pk}" data-isel="${e.key}" style="${e.rc ? '--rc:' + e.rc : ''}" title="${e.name}">
         ${e.fav ? '<i class="inv-fav">★</i>' : ''}${e.eq ? '<i class="inv-badge">E</i>' : ''}${e.up ? '<i class="inv-up">▲</i>' : ''}
         ${this.multi && pk !== 'nopick' ? `<i class="inv-check">${pk === 'picked' ? '✔' : ''}</i>` : ''}
-        <div class="inv-ci">${this.ic(e.icon, '', e.kind === 'ring' && e.ref && Icons.GEM[e.ref.el])}</div><b>${e.name}</b><em>x${fmt(e.qty || 1)}</em></div>`;
+        <div class="inv-ci">${this.ic(e.icon, '', e.kind === 'ring' && e.ref && Icons.GEM[e.ref.el])}</div>${e.kind === 'gear' || e.kind === 'ring' ? '' : `<em>x${fmt(e.qty || 1)}</em>`}</div>`;
     }
-    for (let i = pg.length; i < INV_PER; i++) grid += '<div class="inv-cell empty"></div>';
-    // páginas: < 1 2 3 > (no máximo 5 números à vista)
-    let a = Math.max(0, Math.min(this.page - 2, pages - 5)), b = Math.min(pages, a + 5), pager = `<button class="inv-pg arrow" data-ipage="<" ${this.page ? '' : 'disabled'}>&lt;</button>`;
-    for (let i = a; i < b; i++) pager += `<button class="inv-pg ${i === this.page ? 'on' : ''}" data-ipage="${i}">${i + 1}</button>`;
-    pager += `<button class="inv-pg arrow" data-ipage=">" ${this.page < pages - 1 ? '' : 'disabled'}>&gt;</button>`;
+    if (pg.length) for (let i = pg.length; i < INV_PER; i++) grid += '<div class="inv-cell empty"></div>';
+    else {
+      const q = this.q.trim().replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+      grid = `<div class="inv-none"><b>${q ? `Nada encontrado para “${q}”` : INV_VAZIO[this.tab]}</b>${!q && this.tab === 'equip' ? '<span>O que você está usando fica no Inventário.</span>' : !q && this.tab === 'fav' ? '<span>Marque a estrela de um item para guardá-lo aqui.</span>' : ''}</div>`;
+    }
+    // páginas: setas e "1 de 3"
+    const pager = `<button class="inv-pg arrow" data-ipage="<" title="Página anterior" ${this.page ? '' : 'disabled'}>&lt;</button><span class="inv-pn">${this.page + 1} de ${pages}</span><button class="inv-pg arrow" data-ipage=">" title="Próxima página" ${this.page < pages - 1 ? '' : 'disabled'}>&gt;</button>`;
     const det = this.multi ? this.multiDetail() : this.detail(sel);
     const bar = this.multi ? this.multiBar() : this.bar(sel);
     const html = [head, this.tab, eq, grid, pager, this.page, pages, det, bar, g.autoEquip, g.autoSell, this.multi, this.lootView].join('|');
@@ -247,8 +258,6 @@ const Inv = {
     const mb = $('inv-multi'); mb.textContent = this.multi ? 'Cancelar' : 'Selecionar'; mb.classList.toggle('on', this.multi);
     $('inv-count').textContent = `${fmt(L.length)} ${L.length === 1 ? 'item' : 'itens'}`;
     $('inv-pager').innerHTML = pager;
-    $('inv-prog').style.width = ((this.page + 1) / pages * 100) + '%';
-    $('inv-plabel').textContent = `Página ${this.page + 1}${pages > 1 ? ' de ' + pages : ''}`;
     $('inv-detail').innerHTML = det;
     $('inv-bar').innerHTML = bar;
     if (sel && sel.kind === 'gear') this.radar(sel.ref);
@@ -275,9 +284,9 @@ const Inv = {
 
   // ---------- detalhe do item ----------
   detail(e) {
-    if (!e) return '<div class="inv-dh">Detalhe do Item</div><div class="inv-empty">Nada aqui ainda.</div>';
+    if (!e) return '<div class="inv-dh">Detalhe do Item</div><div class="inv-empty">Nenhum item selecionado.</div>';
     const fav = `<button class="inv-star ${e.fav ? 'on' : ''}" data-iact="fav" title="${e.fav ? 'Tirar dos Favoritos' : 'Pôr nos Favoritos'}">${this.ic('star')}</button>`;
-    const art = `<div class="inv-art" style="--rc:${e.rc || '#d9b26a'}"><div class="inv-glow"></div>${this.ic(e.icon, 'big', e.kind === 'ring' && e.ref && Icons.GEM[e.ref.el])}<span class="sp s1"></span><span class="sp s2"></span><span class="sp s3"></span><span class="sp s4"></span></div>`;
+    const art = `<div class="inv-art" style="--rc:${e.rc || (e.kind === 'frag' ? '#5f7585' : '#d9b26a')}"><div class="inv-glow"></div>${this.ic(e.icon, 'big', e.kind === 'ring' && e.ref && Icons.GEM[e.ref.el])}<span class="sp s1"></span><span class="sp s2"></span><span class="sp s3"></span><span class="sp s4"></span></div>`;
     let h = `<div class="inv-dh">Detalhe do Item</div>${fav}${art}<div class="inv-name" style="${e.rc ? 'color:' + e.rc : ''}">${e.name}</div>`;
     if (e.kind === 'gear') {
       const it = e.ref, rr = RARITIES[it.r], n = this.nota(it);

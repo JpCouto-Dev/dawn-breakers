@@ -406,10 +406,40 @@ const UI = {
     let sc = L.scale || DEFAULT_SCALE[p.id] || 1;
     if (gw) sc = Math.min(sc, (gw - 16) / (p.offsetWidth || 900));
     p.style.right = p.style.bottom = 'auto'; p.style.transform = 'none'; p.style.translate = 'none';
-    p.style.left = 'calc(var(--gx, 0px) + 8px)'; p.style.top = 'calc(var(--gy, 0px) + 8px)';
+    // se nenhum lado couber sem tapar o personagem, diminui só o que falta (até 75%)
+    const W = p.offsetWidth || 800, spot = this.invSpot(W * sc);
+    if (spot.cut > 0 && !document.body.classList.contains('small')) sc = Math.min(sc, Math.max(.75, sc - spot.cut / W));
+    p.style.left = this.invSpot(W * sc).x + 'px';
+    // se não couber embaixo, sobe um pouco (sem entrar na barra de cima)
+    p.style.maxHeight = '';
+    const gy = parseFloat(cs.getPropertyValue('--gy')) || 0, stH = $('stage').clientHeight, H = Math.max(p.offsetHeight, 712) * sc;
+    const top = Math.round(Math.max(Math.min(gy + 8, 108), Math.min(gy + 8, stH - H - 8))); p.style.top = top + 'px';
     p.style.transformOrigin = 'top left'; p.style.scale = +sc.toFixed(3);
-    p.style.maxHeight = gh ? Math.floor((gh - 16) / sc) + 'px' : '';
+    p.style.maxHeight = gh ? Math.floor((stH - top - 8) / sc) + 'px' : ''; // pode passar da tela do jogo para baixo, sem sair do palco
     p.classList.toggle('shrunk', sc < 1);
+  },
+  // Inventário ainda no lugar padrão: abre à direita, ou à esquerda se a Mochila estiver ocupando a direita
+  placeCorpo() {
+    const p = $('p-corpo'), inv = $('p-inv'); if (!p || (this.layout[p.id] || {}).pos) return;
+    const st = $('stage').getBoundingClientRect(), esq = !inv.classList.contains('hidden') && inv.getBoundingClientRect().right > st.right - 298;
+    p.style.left = esq ? '12px' : 'auto'; p.style.right = esq ? 'auto' : '12px';
+  },
+  // lado em que a Mochila abre: no canto esquerdo da tela do jogo; se ali ela tapar o personagem (ou o nome dele),
+  // vai para a beirada da janela ou para a direita. Conta onde ele está agora e o meio da tela, para onde a câmera o leva
+  // devolve x e quanto ainda tapa do personagem (cut)
+  invSpot(w) {
+    const st = $('stage').getBoundingClientRect(), c = canvas.getBoundingClientRect(), gx = c.left - st.left, P = Game.player;
+    const max = Math.max(0, st.width - w - 8), fit = x => Math.max(Math.min(8, max), Math.min(max, x));
+    if (!P || !c.width) return { x: fit(gx + 8), cut: 0 };
+    const k = c.width / VIEW_W, nome = (Slots.get() || {}).name || '';
+    ctx.save(); ctx.font = '600 5px "Trebuchet MS", sans-serif';
+    const half = (Math.max(14, ctx.measureText(nome).width / 2) + 8) * k; ctx.restore();
+    const pts = [gx + (P.x + P.w / 2 - Game.cam.x) * k, gx + c.width / 2];
+    const corpo = $('p-corpo'), cr = corpo && !corpo.classList.contains('hidden') && (this.layout['p-corpo'] || {}).pos ? corpo.getBoundingClientRect() : { left: st.right - 298, right: st.right - 12 }; // no lugar padrão: conta a direita, onde ele abre
+    const over = (x, a, b) => Math.max(0, Math.min(x + w, b) - Math.max(x, a));
+    const cost = x => pts.reduce((s, q, i) => s + over(x, q - half, q + half) * (i ? 10 : 20), 0) + over(x, cr.left - st.left, cr.right - st.left);
+    const x = Math.round([gx + 8, 8, gx + c.width - w - 8, max].map(fit).reduce((a, b) => cost(b) < cost(a) ? b : a));
+    return { x, cut: over(x, pts[0] - half, pts[0] + half) };
   },
   syncLock(p) {
     const b = p.querySelector('[data-act="lock"]');
@@ -423,7 +453,7 @@ const UI = {
     const p = $(id);
     const hide = !p.classList.contains('hidden');
     p.classList.toggle('hidden', hide);
-    if (!hide) { if (id === 'p-inv') this.placeInv(p); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); }
+    if (!hide) { if (id === 'p-inv') this.placeInv(p); if (id === 'p-inv' || id === 'p-corpo') this.placeCorpo(); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); }
     this.saveLayout(p, { hidden: hide });
     this.updateNav();
     this.dirty = true; this.full = true;
@@ -434,9 +464,17 @@ const UI = {
     p._zo = ++this._zn || (this._zn = 1);
     const open = [...document.querySelectorAll('.panel:not(.hidden)')].filter(q => q.id !== 'p-mapa').sort((a, b) => (a._zo || 0) - (b._zo || 0));
     open.forEach((q, i) => { q.style.zIndex = Math.max(14, 19 - (open.length - 1 - i)); });
+    this.syncFocus();
+  },
+  // janela em foco = a aberta ou clicada por último. Marca a janela (.foc / .unf) e o botão dela na barra
+  syncFocus() {
+    const open = [...document.querySelectorAll('.panel:not(.hidden)')].sort((a, b) => (a._zo || 0) - (b._zo || 0)), top = open[open.length - 1];
+    document.querySelectorAll('.panel').forEach(q => { q.classList.toggle('foc', q === top); q.classList.toggle('unf', !!top && q !== top && open.includes(q)); });
+    document.querySelectorAll('#navbar [data-panel]').forEach(b => b.classList.toggle('foc', !!top && b.dataset.panel === top.id));
   },
   updateNav() {
     document.querySelectorAll('#navbar [data-panel]').forEach(b => b.classList.toggle('on', !$(b.dataset.panel).classList.contains('hidden')));
+    this.syncFocus();
   },
   visible(id) { return !$(id).classList.contains('hidden'); },
 
@@ -1140,7 +1178,7 @@ const PanelStack = {
       if (!p.classList || !p.classList.contains('panel') || !p.id) return;
       const open = !p.classList.contains('hidden'), i = this.list.indexOf(p.id);
       if (open && i < 0) { this.list.push(p.id); if (p.id !== 'p-mapa') UI.front(p); }
-      else if (!open && i >= 0) this.list.splice(i, 1);
+      else if (!open && i >= 0) { this.list.splice(i, 1); UI.syncFocus(); }
     };
     stage.querySelectorAll('section.panel').forEach(sync);
     new MutationObserver(ms => { for (const m of ms) { if (m.type === 'attributes') sync(m.target); else m.addedNodes.forEach(n => n.nodeType === 1 && sync(n)); } })

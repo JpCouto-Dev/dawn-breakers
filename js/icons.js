@@ -19,6 +19,7 @@ const Icons = {
     C: '#7fe8ff', c: '#2a8ab8',
     P: '#b07aff', p: '#5a2a9a',
     F: '#ff9a20', H: '#5ae070',
+    V: '#dde5ea', D: '#8ea3b3', d: '#55697a', // azul acinzentado dos Fragmentos
   },
   OUT: '#120c08',
   // grades 12x12 (linhas menores são completadas com vazio)
@@ -51,7 +52,7 @@ const Icons = {
     dark: ['....pppp....', '..ppPPPPpp..', '.pPPPPPPPPp.', '.pPPPWPPPPp.', 'pPPPWPPPPPPp', 'pPPPPPPPPPPp', 'pPPPPPPPPPpp', 'pPPPPPPPPppp', '.pPPPPPPppp.', '.ppPPPPpppp.', '..pppppppp..'],
     spark: ['.....Y......', '.....Y......', '....YWY.....', '..YYWWWYY...', '....YWY.....', '.....Y......', '.....Y...Y..', '........YWY.', '.........Y..'],
     galaxy: ['.....P......', '.....P......', '....PWP.....', '..PPWWWPP...', '....PWP.....', '.....P......', '.....P...C..', '........CWC.', '.........C..'],
-    frag: ['....C....', '...CWC...', '..CCWCc..', '.CCCCCcc.', '..cCCcc..', '...ccc...', '....c....'],
+    frag: ['....D....', '...DVD...', '..DDVDd..', '.DDDDDdd.', '..dDDdd..', '...ddd...', '....d....'],
     gold: ['....Y....', '....Y....', '...YWY...', 'YYYWWWYYO', '...YWO...', '....O....', '....O....'],
     target: ['..RRRRRR..', '.RWWWWWWR.', 'RWRRRRRRWR', 'RWRWWWWRWR', 'RWRWRRWRWR', 'RWRWRRWRWR', 'RWRWWWWRWR', 'RWRRRRRRWR', '.RWWWWWWR.', '..RRRRRR..'],
     heart: ['.RRR..RRR.', 'RRWRRRRRRR', 'RWRRRRRRRR', 'RRRRRRRRRR', '.RRRRRRRRr', '..RRRRRRr.', '...RRRRr..', '....RRr...', '.....r....'],
