@@ -21,6 +21,7 @@ function defaultSave() {
     up: {}, items: {},
     potions: {}, // poções compradas na Loja (usadas no botão Usar)
     potAuto: { vida: 0, essencia: 0 }, // AUTO toma a poção abaixo destes % (0 = desligado), escolhido no Perfil
+    autoPrio: null, autoPre: null, morte3: 'continuar', // janela Automação: ordem do AUTO, presets e "Se morrer 3 vezes" (js/automacao.js)
     potBuy: { vida: { on: false, qty: 10 }, essencia: { on: false, qty: 10 } }, // compra automática de cada poção quando acaba (Perfil)
     abilities: { dash: false, double: false },
     auto: true, autoBuy: false, hunt: 'clareira', huntD: 0, huntTab: 0, autoAdvance: true, huntPinned: false, speed: 1,
@@ -1033,7 +1034,7 @@ const Game = {
     ensureWeek();
     Session.reset();
     this.arena = null; this.walk = null;
-    this.player.reset();
+    this.player.reset(); Automacao.entrou();
     this.enterRoom('clareira', { spawn: true });
     this.mode = 'play';
     writeSave();
@@ -1049,7 +1050,7 @@ const Game = {
     ensureWeek();
     Session.reset();
     this.arena = null; this.walk = null;
-    this.player.reset();
+    this.player.reset(); Automacao.entrou();
     const room = S.auto && ROOMS[S.hunt] ? S.hunt : S.bench.room;
     this.enterRoom(room, S.auto ? { spawn: true } : { bench: true });
     this.mode = 'play';
@@ -1262,7 +1263,7 @@ const Game = {
     if (S.level < huntLevel(id, d)) return UI.toast(`Requer nível ${huntLevel(id, d)}`, 'warn');
     if (this.fade.phase) return; // já está trocando de sala
     // escolher à mão uma área abaixo da melhor "fixa" a caçada ali
-    if (manual) { const b = bestHuntD(); S.huntPinned = ladderIdx(id, d) < ladderIdx(b.id, b.d); }
+    if (manual) { Automacao.zera(); const b = bestHuntD(); S.huntPinned = ladderIdx(id, d) < ladderIdx(b.id, b.d); }
     this.walk = null;
     Sfx.play('door');
     this.transition(() => { S.hunt = id; S.huntD = d; this.player.state = 'normal'; this.enterRoom(id, { spawn: true }); });
@@ -1450,6 +1451,7 @@ const Game = {
     const p = this.player;
     p.state = 'dead'; p.deadT = 110; p.vx = p.vy = 0; p.hp = 0;
     S.stats.deaths++; Session.deaths++;
+    this.terceira = !this.arena && Automacao.morreu(World.id, this.huntD()); // "Se morrer 3 vezes"
     if (this.arena) {
       this.arena.over = true;
       UI.toast(`Derrotado por ${BOSSES[this.arena.id].name} (${arenaDiff().name}). Tente de novo na próxima semana!`, 'warn');
@@ -1472,11 +1474,13 @@ const Game = {
     // renasce no começo do mesmo mapa e na mesma dificuldade em que morreu (pedido do usuário).
     // Painel Automação: "Voltar à hunt ao morrer" desligado, ou sem Poção de Vida → renasce na Clareira Musgosa
     let id = World.id, hd = this.huntD();
+    const t3 = this.terceira; this.terceira = false;
     const pots = (S.potions && S.potions.vida) || 0;
     if (id !== 'clareira' && (S.autoReturn === false || pots <= 0)) {
       id = 'clareira'; hd = 0; S.hunt = 'clareira'; S.huntD = 0;
       UI.toast(S.autoReturn === false ? 'Voltar à hunt desligado: você renasceu na Clareira Musgosa' : 'Sem Poção de Vida: você renasceu na Clareira Musgosa', 'warn');
-    }
+    } else if (t3 && S.morte3 === 'voltar') id = Automacao.voltaArea(id, hd);
+    if (t3 && S.morte3 === 'parar') Automacao.paraAuto();
     this.transition(() => {
       const p = this.player;
       p.reset(); S.essence = 0;
@@ -1647,6 +1651,7 @@ const Game = {
         // mantém a dificuldade (Difícil -> Difícil, Médio -> Médio); nunca volta ao Normal
         if (link) {
           p.doorLock = true;
+          if (!Bot.controlling()) Automacao.zera(); // trocou de área na mão: zera o "Se morrer 3 vezes"
           Sfx.play('door');
           this.transition(() => {
             if (hd > 0 && HUNTS.includes(link.to)) { S.hunt = link.to; S.huntD = hd; }

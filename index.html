@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Dawn Breakers · v0.2 idle</title>
   <link rel="preload" as="image" href="img/loading.webp?v=1" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.css?v=79">
+  <link rel="stylesheet" href="css/style.css?v=80">
   <link rel="stylesheet" href="css/skin.css?v=3">
 </head>
 <body>
@@ -92,33 +92,13 @@
         </div>
       </section>
 
-      <!-- AUTOMAÇÃO: potes de Vida e Essência e voltar à hunt (js/automacao.js) -->
-      <section class="panel" id="p-auto" data-pos="right:10px;top:var(--fy)">
-        <div class="ph"><span class="pico">⚙</span><div class="ptitle"><small>DAWN BREAKERS</small>AUTOMAÇÃO</div>
-          <div class="pbtns"><button data-act="lock">🔓</button><button data-act="min">▭</button><button data-act="close">✕</button></div></div>
-        <div class="pb">
-          <div class="au-row vida" data-k="vida">
-            <div class="au-top"><b><i class="pa-dot vida"></i>Vida</b><button class="au-tog" data-autog="vida">Ligado</button></div>
-            <small class="au-sub">usar abaixo de <span data-aupct="vida">50</span>%</small>
-            <div class="au-sl"><input type="range" min="5" max="95" step="5" data-ausl="vida"><b data-aupct2="vida">50%</b></div>
-            <div class="au-pot"><img data-auico="vida" alt=""><b data-aun="vida">0</b></div>
-          </div>
-          <div class="au-row ess" data-k="essencia">
-            <div class="au-top"><b><i class="pa-dot ess"></i>Essência</b><button class="au-tog" data-autog="essencia">Ligado</button></div>
-            <small class="au-sub">usar abaixo de <span data-aupct="essencia">50</span>%</small>
-            <div class="au-sl"><input type="range" min="5" max="95" step="5" data-ausl="essencia"><b data-aupct2="essencia">50%</b></div>
-            <div class="au-pot"><img data-auico="essencia" alt=""><b data-aun="essencia">0</b></div>
-          </div>
-          <div class="au-ret">
-            <div class="au-top"><b>Voltar à hunt ao morrer</b><button class="au-tog" data-autog="ret">Ligado</button></div>
-            <small>só volta enquanto houver Poção de Vida na mochila; senão renasce na Clareira Musgosa</small>
-          </div>
-          <div class="au-buy pot-auto">
-            <span class="pa-title">Compra automática</span>
-            <label class="pa-buy" title="Quando a Poção de Vida acabar, compra esta quantidade com Fragmentos comuns"><input type="checkbox" id="pa-buy-vida"> <i class="pa-dot vida"></i>Comprar Vida quando acabar: <input type="number" id="pa-buy-q-vida" min="1" max="9999" step="1" inputmode="numeric" value="10"></label>
-            <label class="pa-buy" title="Quando a Poção de Mana acabar, compra esta quantidade com Fragmentos comuns"><input type="checkbox" id="pa-buy-essencia"> <i class="pa-dot ess"></i>Comprar Essência quando acabar: <input type="number" id="pa-buy-q-essencia" min="1" max="9999" step="1" inputmode="numeric" value="10"></label>
-          </div>
-        </div>
+      <!-- AUTOMAÇÃO: presets, regras e prioridades do AUTO (js/automacao.js monta o conteúdo) -->
+      <section class="panel" id="p-auto" tabindex="-1" data-pos="left:50%;top:108px;transform:translateX(-50%)">
+        <div class="ph"><span class="pico">⚙</span><div class="ptitle"><small>DAWN BREAKERS</small>AUTOMAÇÃO<em>Regras, prioridades e presets</em></div>
+          <button class="au-auto" id="au-auto" data-au="auto"><i>↻</i><span><b>AUTO</b><small id="au-auto-sub"></small></span></button>
+          <div class="pbtns"><button data-act="lock" aria-label="Travar posição e tamanho">🔓</button><button data-act="close" aria-label="Fechar Automação">✕</button></div></div>
+        <div class="pb" id="au-pb"></div>
+        <div class="au-rod"><i aria-hidden="true">i</i><p>As regras valem com o AUTO ligado e jogando na mão. As prioridades, só com o AUTO ligado.</p><span id="au-selo"></span></div>
       </section>
 
       <!-- MAPA -->
@@ -380,8 +360,8 @@
   <script src="js/refart.js?v=43"></script>
   <script src="js/hero.js?v=45"></script>
   <script src="js/outfits.js?v=15"></script>
-  <script src="js/ui.js?v=74"></script>
-  <script src="js/game.js?v=119"></script>
+  <script src="js/ui.js?v=75"></script>
+  <script src="js/game.js?v=120"></script>
   <script src="js/skins.js?v=25"></script>
   <script src="js/bosses.js?v=10"></script>
   <script src="js/quests.js?v=11"></script>
@@ -390,21 +370,21 @@
   <script src="js/souls.js?v=2"></script>
   <script src="js/vfx.js?v=2"></script>
   <script src="js/auras.js?v=23"></script>
-  <script src="js/bot.js?v=26"></script>
+  <script src="js/bot.js?v=27"></script>
   <script src="js/impact.js?v=8"></script>
   <script src="js/icons.js?v=11"></script>
   <script src="js/loja-catalogo.js?v=2"></script>
   <script src="js/loja-servico.js?v=2"></script>
-  <script src="js/loja.js?v=4"></script>
+  <script src="js/loja.js?v=5"></script>
   <script src="js/mobile.js?v=5"></script>
   <script src="js/admin.js?v=11"></script>
-  <script src="js/inventory.js?v=13"></script>
+  <script src="js/inventory.js?v=14"></script>
   <script src="js/corpo.js?v=4"></script>
-  <script src="js/status.js?v=1"></script>
+  <script src="js/status.js?v=2"></script>
   <script src="js/autovenda.js?v=1"></script>
   <script src="js/update.js?v=3"></script>
-  <script src="js/automacao.js?v=1"></script>
-  <script src="js/chat.js?v=7"></script>
+  <script src="js/automacao.js?v=2"></script>
+  <script src="js/chat.js?v=8"></script>
   <script src="js/vendor/supabase-2.120.0.js"></script>
   <script src="js/nuvem.js?v=5"></script>
   <script src="js/pvp.js?v=7"></script>

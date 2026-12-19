@@ -177,6 +177,7 @@ const Status = {
       p.style.maxHeight = 'none';
       p.style.top = (b < st.height / 2 && b + p.offsetHeight * esc + 8 <= st.height ? b : 8) + 'px'; // tela baixa: sobe por cima da barra de atalhos
     }
+    p.classList.toggle('sobre', !(UI.layout[p.id] || {}).pos && parseFloat(p.style.top) < b); // por cima da barra de atalhos, não embaixo dela
     p.style.maxHeight = Math.max(240, (st.height - parseFloat(p.style.top) - 8) / esc) + 'px';
   },
 };

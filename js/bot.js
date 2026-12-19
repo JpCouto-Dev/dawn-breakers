@@ -19,7 +19,7 @@ const Bot = {
 
   controlling() { return S.auto && this.manualT <= 0 && Game.mode === 'play'; },
 
-  onRoom() { this.climb = null; this.homeT = 0; this.highT = 0; this.hroute = null; this.kiteT = 0; this.hopDir = 0; this.kiteDir = 0; this.hopCD = 0; this.route = null; this.openDoor = null; this.walkT = 0; this.ignore.clear(); this.stuck = 0; this.chaseT = 0; this.jumpT = 0; this.flushRate(true); },
+  onRoom() { this.naoEspera = 0; this.climb = null; this.homeT = 0; this.highT = 0; this.hroute = null; this.kiteT = 0; this.hopDir = 0; this.kiteDir = 0; this.hopCD = 0; this.route = null; this.openDoor = null; this.walkT = 0; this.ignore.clear(); this.stuck = 0; this.chaseT = 0; this.jumpT = 0; this.flushRate(true); },
 
   // mede ganhos reais por hora em cada área (usado nos ganhos offline)
   track(frags, xp) {
@@ -90,38 +90,57 @@ const Bot = {
     const candidates = foes.filter(e => !this.ignore.has(e) && this.reachable(p, e.cx, e.y + e.h));
     // relíquias de habilidade (ex.: Dash no Santuário) também são coletadas no AUTO
     const relic = Game.props.find(o => o.type === 'relic' && !o.gone && this.reachable(p, o.x, o.y + 10));
-    if (echo && this.reachable(p, echo.x + 6, echo.y + 16)) { tgt = { x: echo.x + 6, y: echo.y + 8 }; kind = 'echo'; }
+    // ordem e interruptores escolhidos na janela Automação (js/automacao.js). Continuam fixos: chefe e arena, relíquia,
+    // caminho para a próxima área, descer de canto alto e moedas
+    const ordem = Automacao.ordem();
+    const perto = L => {
+      let best = null, bs = 1e9;
+      for (const e of L) {
+        const s = Math.abs(e.cx - p.cx) + Math.abs(e.cy - p.cy) * 1.6 + (e.isBoss ? -200 : 0);
+        if (s < bs) { bs = s; best = e; }
+      }
+      if (best) { tgt = { x: best.cx, y: best.cy, e: best }; kind = 'enemy'; }
+      return !!best;
+    };
+    const moedas = () => {
+      let best = null, bs = 1e9;
+      for (const k of Game.pickups) { if (!this.reachable(p, k.x, k.y + 4)) continue; const s = Math.hypot(k.x - p.cx, k.y - p.cy); if (s < bs) { bs = s; best = k; } }
+      if (best) { tgt = { x: best.x + 2, y: best.y + 2 }; kind = 'coin'; }
+      return !!best;
+    };
+    const busca = {
+      eco: () => { if (!echo || !this.reachable(p, echo.x + 6, echo.y + 16)) return false; tgt = { x: echo.x + 6, y: echo.y + 8 }; kind = 'echo'; return true; },
+      raro: () => perto(candidates.filter(e => e.rare)),
+      perto: () => perto(candidates) || moedas(),
+      bau: () => {
+        const st = Game.props.find(o => o.type === 'stash' && !o.gone && !this.ignore.has(o) && this.reachable(p, o.x + 8, o.y + 16));
+        if (!st) return false;
+        tgt = { x: st.x + 8, y: st.y + 8, o: st }; kind = 'stash'; return true;
+      },
+    };
+    if (Game.arena) { if (!perto(candidates)) moedas(); } // chefe: as prioridades não valem
+    else if (ordem[0] === 'eco' && busca.eco()) { /* eco em primeiro: antes até da relíquia e do caminho */ }
     else if (relic) { tgt = { x: relic.x, y: relic.y }; kind = 'relic'; }
     // subiu de nível: vai andando até a porta do próximo mapa (pedido do usuário)
     else if (Game.walk && (tgt = this.walkRoute(p))) kind = 'door';
     // preso num canto alto (ex.: chegando no Abismo pelo buraco, na escada de galhos): desce pela rota até o chão do spawn
     else if (this.homeT > 0 && (tgt = this.homeRoute(p))) kind = 'home';
-    else if (candidates.length) {
-      let best = null, bs = 1e9;
-      for (const e of candidates) {
-        const s = Math.abs(e.cx - p.cx) + Math.abs(e.cy - p.cy) * 1.6 + (e.isBoss ? -200 : 0) + (e.rare ? -150 : 0);
-        if (s < bs) { bs = s; best = e; }
-      }
-      tgt = { x: best.cx, y: best.cy, e: best }; kind = 'enemy';
-    } else {
-      const coins = Game.pickups.filter(k => this.reachable(p, k.x, k.y + 4));
-      let best = null, bs = 1e9;
-      for (const k of coins) { const s = Math.hypot(k.x - p.cx, k.y - p.cy); if (s < bs) { bs = s; best = k; } }
-      if (best) { tgt = { x: best.x + 2, y: best.y + 2 }; kind = 'coin'; }
-      else {
-        const st = Game.props.find(o => o.type === 'stash' && this.reachable(p, o.x + 8, o.y + 16));
-        if (st) { tgt = { x: st.x + 8, y: st.y + 8 }; kind = 'stash'; }
-      }
-    }
+    else if (!ordem.some(k => busca[k]())) moedas();
+    this.semAlvo = !tgt && !Game.arena && !ordem.includes('perto');
+    let espera = null;
+    if (!tgt && !Game.arena && !this.semAlvo && (espera = this.proximo(p))) { tgt = { x: espera.tx * T + 8, y: p.cy }; kind = 'idle'; }
     if (!tgt) {
       const sp = Game.spawnPoint;
       tgt = { x: sp.x + 5, y: sp.y + 7 }; kind = 'idle';
     }
     this.status = kind === 'enemy' ? (tgt.e.isBoss ? `Lutando: ${tgt.e.def.name}` : `Caçando ${BESTIARY[tgt.e.kind].name}${tgt.e.rare ? ' ' + RARE_TYPES[tgt.e.rare].name + ' ' + RARE_TYPES[tgt.e.rare].icon : ''}`)
       : kind === 'echo' ? 'Recuperando o eco' : kind === 'coin' ? 'Coletando fragmentos' : kind === 'stash' ? 'Coletando cristais' : kind === 'relic' ? 'Pegando a relíquia' : kind === 'door' ? `Indo para ${huntName(Game.walk.id, Game.walk.d)}` : kind === 'home' ? 'Descendo para o chão do mapa' : 'Aguardando inimigos';
+    if (this.semAlvo) this.status = 'Sem alvo: confira as prioridades';
     let pathing = kind === 'door' || kind === 'home';
     if (kind !== 'door') this.openDoor = null;
 
+    // 25 s atrás do mesmo baú sem conseguir pegar: deixa para depois, para não travar o farm
+    if (kind === 'stash') { if (this.bauRef !== tgt.o) { this.bauRef = tgt.o; this.bauT = 0; } if (++this.bauT > 60 * 25) { this.ignore.set(tgt.o, now + 60 * 300); this.bauT = 0; } }
     // perseguição longa demais = ignora esse alvo por um tempo
     if (kind === 'enemy') {
       if (this.chaseId !== tgt.e || tgt.e.hp < this.chaseHp) { this.chaseId = tgt.e; this.chaseT = 0; } // está tirando vida dele: não desiste
@@ -186,6 +205,11 @@ const Bot = {
         // pulo duplo para alcançar alvos altos
         if (above && !e.isBoss && !p.onGround && S.abilities.double && p.canDouble && p.vy > -1 && dy < -30) { c.hit.add('jump'); c.held.add('jump'); this.jumpT = 14; }
       }
+    } else if (espera) {
+      // perto do lugar, mas fora dos 90 px em que o bicho não renasce
+      const d = Math.hypot(dx, espera.ty * T + 8 - p.cy);
+      dir = d < 98 ? -(Math.sign(dx) || 1) : d > 116 ? Math.sign(dx) : 0;
+      if (this.stuck > 50) { this.naoEspera = now + 600; this.stuck = 0; }
     } else if (kind === 'idle' && Math.abs(dx) < 10) dir = 0;
     else if (kind === 'door' || kind === 'home') dir = this.walkSteer(p, tgt, dir, H, jump);
 
@@ -209,6 +233,7 @@ const Bot = {
     if (dir !== 0) {
       H(dir > 0 ? 'right' : 'left');
       if (!pathing) this.navigate(p, dir, dx, dy, kind, jump, H); // a rota já desvia de paredes e espinhos
+      if (this.vaiDash(p, dir, tgt, up || (pathing ? tgt : null), kind)) c.hit.add('dash');
     }
 
     // preso?
@@ -566,6 +591,40 @@ const Bot = {
       away = hop; jump(20); this.hopDir = away; this.hopCD = 150; this.hopDbl = dbl;
     }
     return away;
+  },
+
+  // sem alvo: já vai para perto de onde o próximo inimigo vai renascer (pedido do Sato em 2026-12-19: mais farm)
+  naoEspera: 0,
+  proximo(p) {
+    if (Game.frame < this.naoEspera) return null;
+    let best = null, bs = 1e9;
+    for (const s of Game.spawners) {
+      if (s.e && !s.e.dead) continue;
+      const x = s.tx * T + 8, y = s.ty * T + 8;
+      if (!this.reachable(p, x, y)) continue;
+      const q = Math.max(300 - s.timer, (Math.abs(x - p.cx) - 100) / RUN) + Math.abs(y - p.cy) * .5;
+      if (q < bs) { bs = q; best = s; }
+    }
+    return best;
+  },
+
+  // Dash para chegar antes no próximo alvo (pedido do Sato em 2026-12-19). Só fora da arena e com o caminho livre:
+  // sem parede, buraco, espinho, porta, inimigo ou tiro no trecho, e parando antes da distância de luta
+  vaiDash(p, dir, tgt, rota, kind) {
+    const c = this.c, D = DASH_SPD * DASH_T;
+    if (!S.abilities.dash || Game.arena || p.dashCD > 0 || p.dashT || p.kbT > 0 || !p.airDash || this.kiting || this.hopDir) return false;
+    if (c.hit.has('attack') || c.hit.has('jump') || c.held.has('down') || (!p.onGround && p.vy < 0)) return false;
+    if (rota && rota.mv.type !== 'walk') return false; // salto da rota: a conta dele é andando
+    const alvo = rota || tgt, luta = !rota && kind === 'enemy' ? tgt.e.w / 2 + p.w / 2 + (Cls.ranged() && Cls.canShoot() ? this.KITE_FAR + 60 : 24) : 0;
+    if (Math.abs(alvo.x - p.cx) < D + luta) return false;
+    const foot = Math.floor((p.y + p.h - 1) / T), topo = Math.floor(p.y / T), x0 = p.cx, x1 = p.cx + dir * (D + p.w / 2 + 10);
+    for (let tx = Math.floor(Math.min(x0, x1) / T); tx <= Math.floor(Math.max(x0, x1) / T); tx++) {
+      for (let ty = topo; ty <= foot; ty++) { const t = World.at(tx, ty); if (World.isSolid(tx, ty) || t === '^' || World.isDoor(t)) return false; }
+      if (p.onGround && !World.isSolid(tx, foot + 1) && !World.isOneWay(tx, foot + 1)) return false;
+    }
+    if (!p.onGround && !this.landsSafe({ x: p.x + dir * D, y: p.y, vy: 0, w: p.w, h: p.h, cx: p.cx + dir * D }, dir)) return false;
+    const faixa = { x: Math.min(x0, x1) - 8, y: p.y - 20, w: Math.abs(x1 - x0) + 16, h: p.h + 40 };
+    return !Game.enemies.some(e => !e.dead && overlap(faixa, e)) && !Game.projectiles.some(z => !z.dead && overlap(faixa, { x: z.x, y: z.y, w: z.w || 8, h: z.h || 8 }));
   },
 
   // pula paredes, buracos e espinhos no caminho

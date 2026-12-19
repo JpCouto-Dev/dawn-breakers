@@ -105,6 +105,7 @@ const Loja = {
     else top = Math.max(0, Math.min(top, H - this.MIN_H - 8));
     p.style.width = L.w ? Math.max(Math.min(this.MIN_W, W - 8), Math.min(L.w, W - 8)) + 'px' : '';
     if (L.pos) p.style.left = Math.max(0, Math.min(parseFloat(p.style.left) || 0, W - p.offsetWidth)) + 'px';
+    p.classList.toggle('sobre', !L.pos && top < nav.offsetTop + nav.offsetHeight); // por cima da barra de atalhos, não embaixo dela
     p.style.top = top + 'px'; p.style.height = Math.min(L.h || 900, H - top - 8) + 'px';
     this.ajusta();
   },

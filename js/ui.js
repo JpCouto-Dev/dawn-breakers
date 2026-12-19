@@ -39,7 +39,7 @@ const DEFAULT_HIDDEN = ['p-bestiario', 'p-hunts', 'p-bosses', 'p-forja', 'p-stat
 
 // ---------- poções da Loja (ainda sem efeito; só aparecem na lista) ----------
 const POTIONS = [
-  { id: 'essencia', name: 'Poção de Mana', color: ['#8fd8ff', '#2f7fe0', '#163a8a'], desc: 'Recupera 30% da Essência máxima.', cost: 1 },
+  { id: 'essencia', name: 'Poção de Essência', color: ['#8fd8ff', '#2f7fe0', '#163a8a'], desc: 'Recupera 30% da Essência máxima.', cost: 1 },
   { id: 'vida', name: 'Poção de Vida', color: ['#ff9a9a', '#e0303a', '#7a0f1a'], desc: 'Cura 10% da vida máxima.', cost: 1 },
 ];
 // compra uma poção com Fragmentos comuns (◆)
@@ -86,7 +86,7 @@ function potionAutoBuy() {
     const ab = potBuyOf(pt.id); if (!ab.on) continue;
     if ((S.potions && S.potions[pt.id]) > 0) continue;
     const q = Math.min(Math.max(1, Math.floor(ab.qty || 1)), Math.floor(S.frags / pt.cost));
-    if (q < 1) continue;
+    if (q < 1) { Automacao.semFrags(pt); continue; }
     S.frags -= pt.cost * q; S.potions = S.potions || {}; S.potions[pt.id] = q;
     UI.toast(`Compra automática: +${fmt(q)} ${pt.name}`, 'info'); UI.dirty = true; UI.full = true; writeSave();
   }
@@ -198,12 +198,6 @@ const UI = {
     $('t-exp').addEventListener('click', () => this.exportSaves());
     $('t-imp').addEventListener('click', () => $('t-imp-file').click());
     $('t-imp-file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) this.importSaves(f); });
-    // compra automática das poções (fica no painel Automação)
-    for (const pt of POTIONS) {
-      const set = o => { S.potBuy = Object.assign({}, S.potBuy, { [pt.id]: Object.assign({}, potBuyOf(pt.id), o) }); writeSave(); };
-      $('pa-buy-' + pt.id).addEventListener('change', e => { set({ on: e.target.checked }); if (e.target.checked) potionAutoBuy(); });
-      $('pa-buy-q-' + pt.id).addEventListener('change', e => { const v = Math.max(1, Math.min(9999, Math.floor(+e.target.value || 1))); e.target.value = v; set({ qty: v }); });
-    }
     $('pf-res').addEventListener('click', e => { if (e.target.closest('[data-shop]')) { if (!this.visible('p-loja')) this.togglePanel('p-loja'); } });
     $('ring-list').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -256,7 +250,7 @@ const UI = {
     if (typeof Corpo !== 'undefined') Corpo.init(); // janela Equipamentos
     Status.init();
     // botões nunca ficam com foco (senão Espaço/Enter os acionaria)
-    document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(e.detail === 0 && b.closest('#p-loja, #p-corpo, #p-status'))) b.blur(); }, true); // Loja, Equipamentos e Status: clique pelo teclado mantém o foco
+    document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(e.detail === 0 && b.closest('#p-loja, #p-corpo, #p-status, #p-auto'))) b.blur(); }, true); // Loja, Equipamentos e Status: clique pelo teclado mantém o foco
     document.addEventListener('mouseup', () => { if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); });
     this.updateNav();
   },
@@ -367,11 +361,11 @@ const UI = {
   applyLayout(p) {
     // 2026-12-10: Automação fixa à direita (aberta) e Analyzer embaixo do Perfil, à esquerda;
     // posição antiga guardada desses dois é descartada uma vez
-    if ((p.id === 'p-auto' || p.id === 'p-registro') && !(this.layout[p.id] || {}).col2) this.layout[p.id] = { col2: 1 };
+    if (p.id === 'p-registro' && !(this.layout[p.id] || {}).col2) this.layout[p.id] = { col2: 1 };
     // Loja nova (2026-12-19): posição e tamanho da janela antiga não servem mais
     // Equipamentos também (era a janela estreita "Inventário")
     // Status também (era uma coluna só)
-    if ((p.id === 'p-loja' || p.id === 'p-corpo' || p.id === 'p-status') && !(this.layout[p.id] || {}).v2) this.layout[p.id] = { v2: 1 };
+    if ((p.id === 'p-loja' || p.id === 'p-corpo' || p.id === 'p-status' || p.id === 'p-auto') && !(this.layout[p.id] || {}).v2) this.layout[p.id] = { v2: 1 };
     const L = this.layout[p.id] || {};
     p.style.cssText = L.pos || p.dataset.pos;
     // ao iniciar o jogo todos os painéis começam fechados; só a barra de atalhos de cima fica visível
@@ -455,7 +449,7 @@ const UI = {
     const p = $(id);
     const hide = !p.classList.contains('hidden');
     p.classList.toggle('hidden', hide);
-    if (!hide) { if (id === 'p-inv') this.placeInv(p); if (id === 'p-inv' || id === 'p-corpo') this.placeCorpo(); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); if (id === 'p-loja') Loja.abriu(); if (id === 'p-status') Status.abriu(); if ((id === 'p-loja' || id === 'p-corpo' || id === 'p-status') && !p.contains(document.activeElement)) p.focus({ preventScroll: true }); } // com o foco na janela, o Tab entra nela
+    if (!hide) { if (id === 'p-inv') this.placeInv(p); if (id === 'p-inv' || id === 'p-corpo') this.placeCorpo(); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); if (id === 'p-loja') Loja.abriu(); if (id === 'p-status') Status.abriu(); if (id === 'p-auto') Automacao.abriu(); if ((id === 'p-loja' || id === 'p-corpo' || id === 'p-status' || id === 'p-auto') && !p.contains(document.activeElement)) p.focus({ preventScroll: true }); } // com o foco na janela, o Tab entra nela
     this.saveLayout(p, { hidden: hide });
     this.updateNav();
     this.dirty = true; this.full = true;
@@ -527,12 +521,7 @@ const UI = {
     $('pf-ess').style.width = (S.essence / 99 * 100) + '%';
     $('pf-ess-txt').textContent = `${S.essence} / 99`;
     $('pf-frags').textContent = fmt(S.frags);
-    {
-      for (const pt of POTIONS) {
-        const ab = potBuyOf(pt.id), cb = $('pa-buy-' + pt.id), qi = $('pa-buy-q-' + pt.id);
-        if (cb.checked !== !!ab.on) cb.checked = !!ab.on;
-        if (document.activeElement !== qi && qi.value !== String(ab.qty || 10)) qi.value = String(ab.qty || 10);
-      } }
+    Automacao.render();
     $('pf-gold').textContent = fmt(S.gold || 0);
     $('pf-bot').textContent = Bot.status;
     $('pf-bot-tag').textContent = Bot.controlling() ? 'Bot' : 'Você';
