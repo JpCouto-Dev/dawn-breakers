@@ -25,7 +25,8 @@ const Corpo = {
 
   init() {
     const P = $('p-corpo'); if (!P) return;
-    $('cp-cena').src = this.cena();
+    $('cp-cena').src = 'img/equip/manequim.png?v=1'; // prancha do Sato (2026-12-19)
+    for (const k in CORPO_SLOTS) new Image().src = this.vazio(k); // já deixa carregado
     P.addEventListener('click', e => {
       const t = e.target.closest('[data-cslot],[data-cact]'); if (!t) return;
       if (t.dataset.cslot) this.sel = t.dataset.cslot; // só seleciona
@@ -128,6 +129,11 @@ const Corpo = {
     const s = sel && document.querySelector('#inv-detail .inv-sum'); if (s) s.scrollIntoView({ block: 'nearest' });
   },
 
+  // ícone fantasma do slot vazio ou "em breve" (recortes da prancha do Sato)
+  vazio(k) { return `img/equip/vazio-${k}.png?v=1`; },
+  arte(k, s) { return s.soon || s.empty ? `<img class="cp-fan" src="${this.vazio(k)}" alt="" draggable="false">` : Inv.ic(CORPO_SLOTS[k].ic, '', s.over); },
+
+  // SEM USO desde 2026-12-19 (trocado por img/equip/manequim.png); guardado até o Sato liberar apagar.
   // manequim neutro em pixel: sem rosto, cabelo nem classe, num pedestal com musgo
   cena() {
     const W = 96, H = 150, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -178,16 +184,16 @@ const Corpo = {
   },
 
   cell(k) {
-    const d = CORPO_SLOTS[k], s = this.slot(k), off = s.soon || s.empty;
+    const d = CORPO_SLOTS[k], s = this.slot(k);
     const tip = s.soon ? `${d.n}: em breve` : s.empty ? `${d.n}: vazio` : `${d.n}: ${s.name} · ${s.rar}`;
     return `<button class="cp-slot s-${k} ${s.soon ? 'soon' : s.empty ? 'vazio' : ''} ${this.sel === k ? 'sel' : ''}" data-cslot="${k}" data-k="${k}" title="${tip}" aria-label="${tip}" aria-pressed="${this.sel === k}">
-      <span class="cp-box" style="${s.color ? '--rc:' + s.color : ''}">${Inv.ic(d.ic, off ? 'ghosted' : '', s.over)}${s.badge ? `<i class="cp-el">${s.badge}</i>` : ''}${s.it && s.it.up ? `<em class="cp-up">+${s.it.up}</em>` : ''}${s.soon ? '<i class="cp-soon">Em breve</i>' : s.empty ? '<i class="cp-soon vz">Vazio</i>' : ''}</span><small>${d.n}</small></button>`;
+      <span class="cp-box" style="${s.color ? '--rc:' + s.color : ''}">${this.arte(k, s)}${s.badge ? `<i class="cp-el">${s.badge}</i>` : ''}${s.it && s.it.up ? `<em class="cp-up">+${s.it.up}</em>` : ''}${s.soon ? '<i class="cp-soon">Em breve</i>' : s.empty ? '<i class="cp-soon vz">Vazio</i>' : ''}</span><small>${d.n}</small></button>`;
   },
 
   detail() {
     const k = this.sel, d = CORPO_SLOTS[k], s = this.slot(k);
     const bt = (a, t, cor = '', ic = '') => `<button class="cp-bt ${cor}" data-cact="${a}" data-k="b-${a}">${ic ? Inv.ic(ic) : ''}<span>${t}</span></button>`;
-    const arte = `<div class="cp-arte" style="${s.color ? '--rc:' + s.color : ''}">${Inv.ic(d.ic, s.soon || s.empty ? 'ghosted' : '', s.over)}</div>`;
+    const arte = `<div class="cp-arte" style="${s.color ? '--rc:' + s.color : ''}">${this.arte(k, s)}</div>`;
     const invoca = k === 'anel' ? bt('invoca', 'Invocar anéis', 'ouro', 'ring') : '', bag = bt('bag', 'Abrir Mochila', '', 'pack');
     if (s.soon) return `${arte}<div class="cp-dh">${d.n}</div><p class="cp-hint">Este equipamento ainda não está disponível.</p>`;
     if (s.empty) return `${arte}<div class="cp-dh">${d.n}</div><div class="cp-sub">Vazio</div>

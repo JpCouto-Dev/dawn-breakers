@@ -1181,8 +1181,13 @@ body.has-upd #toasts { top: calc(var(--gy, 0px) + 98px) !important; }
 #p-corpo .ptitle small { margin: 5px 0 0; font-size: 13px; letter-spacing: .5px; text-transform: none; color: #c3b594; text-shadow: none; }
 #p-corpo .pbtns { align-self: flex-start; }
 #p-corpo .pb { display: grid; grid-template-columns: 552px minmax(0, 1fr); gap: 10px 14px; padding: 10px 12px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #6a4e22 #0c0906; }
-.cp-corpo { position: relative; height: 474px; border-radius: 4px; background: radial-gradient(ellipse 34% 46% at 50% 50%, #4b3866 0, #2e2440 45%, #17131a 80%, transparent 100%); }
-#cp-cena { position: absolute; left: 50%; top: 88px; width: 192px; height: 300px; transform: translateX(-50%); image-rendering: pixelated; pointer-events: none; }
+.cp-corpo { position: relative; height: 474px; border-radius: 4px; }
+#cp-cena { position: absolute; left: 50%; top: 107px; width: 179px; height: 262px; transform: translateX(-50%); pointer-events: none; } /* inteiro entre Elmo e Bota */
+.cp-box .cp-fan { width: 62px; height: 62px; object-fit: contain; } /* slot vazio: asset nas cores originais */
+.cp-arte .cp-fan { width: 112px; height: 112px; object-fit: contain; }
+/* avisos com Equipamentos aberta: ver UI.placeToasts */
+body.eq-aberta #toasts { top: var(--eqt) !important; right: var(--eqr); left: auto; transform: none; align-items: flex-end; max-width: min(var(--eqw), calc(100vw - 60px)); }
+body.eq-aberta .toast { white-space: normal; }
 .cp-slot { position: absolute; width: 84px; padding: 0; text-align: center; cursor: pointer; }
 .cp-slot small { display: block; margin-top: 5px; font: 700 14px/1.1 Georgia, serif; color: #e0cfa4; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 .s-elmo { left: 234px; top: 0; } .s-bota { left: 234px; top: 370px; }
@@ -1191,11 +1196,9 @@ body.has-upd #toasts { top: calc(var(--gy, 0px) + 98px) !important; }
 .s-arma { left: 8px; top: 132px; } .s-escudo { left: 460px; top: 132px; }
 .cp-box { --rc: #5a4526; position: relative; width: 84px; height: 84px; display: grid; place-items: center; border: 3px solid var(--rc); outline: 2px solid #0c0906; border-radius: 4px; background: radial-gradient(#2a2216, #120e09); box-shadow: inset 0 0 14px #000; }
 .cp-box .pxi { width: calc(var(--pw) * 4px); height: calc(var(--ph) * 4px); }
-#p-corpo .ghosted { opacity: .3; filter: grayscale(1) brightness(1.2); } /* desenho de fundo do slot vazio */
 .cp-slot:hover .cp-box { filter: brightness(1.2); }
 .cp-slot.sel .cp-box { box-shadow: 0 0 0 2px #0c0906, 0 0 0 4px #f0d28a, 0 0 14px #f0d28a66, inset 0 0 14px #000; }
 .cp-slot.soon .cp-box { border-color: #3a3024; background: #100d09; }
-.cp-slot.soon .ghosted { opacity: .2; }
 .cp-slot.soon small { color: #948970; }
 .cp-up { position: absolute; right: -3px; top: -3px; padding: 1px 6px; font-style: normal; font-size: 13px; font-weight: 700; color: #f6e6bc; background: #2b2013; border: 1px solid #b98a44; border-radius: 3px; }
 .cp-el { position: absolute; left: 4px; top: 4px; font-style: normal; line-height: 0; }
@@ -1237,9 +1240,10 @@ body.has-upd #toasts { top: calc(var(--gy, 0px) + 98px) !important; }
   #cp-grid { position: relative; display: grid; grid-template-columns: repeat(3, 84px); justify-content: center; gap: 12px 22px; grid-template-areas: "amuleto elmo capa" "arma armadura escudo" "calca bota anel"; }
   .cp-slot { position: static; }
   .s-amuleto { grid-area: amuleto; } .s-elmo { grid-area: elmo; } .s-capa { grid-area: capa; } .s-arma { grid-area: arma; } .s-armadura { grid-area: armadura; } .s-escudo { grid-area: escudo; } .s-calca { grid-area: calca; } .s-bota { grid-area: bota; } .s-anel { grid-area: anel; }
-  #cp-cena { top: 14px; opacity: .45; }
+  #cp-cena { position: static; display: block; width: auto; height: 190px; margin: 0 auto 10px; transform: none; }
   .cp-arte { height: 96px; }
   .cp-arte .pxi { width: calc(var(--pw) * 5px); height: calc(var(--ph) * 5px); }
+  .cp-arte .cp-fan { width: 84px; height: 84px; }
 }
 @container (max-width: 340px) { #cp-grid { gap: 10px 6px; } }
 body.small #p-corpo:not(.hidden) { top: 4px !important; max-height: none; }

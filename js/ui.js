@@ -412,7 +412,7 @@ const UI = {
   // Equipamentos no lugar padrão: no meio, embaixo da barra; com a Mochila aberta, vai para o lado livre
   placeCorpo() {
     const p = $('p-corpo'), inv = $('p-inv'); if (!p || p.classList.contains('hidden')) return;
-    if (document.body.classList.contains('small')) { p.style.maxHeight = ''; return; }
+    if (document.body.classList.contains('small')) { p.style.maxHeight = ''; return this.placeToasts(); }
     const st = $('stage').getBoundingClientRect(), nav = $('navbar'), b = nav.offsetTop + nav.offsetHeight + 8;
     if (!(this.layout[p.id] || {}).pos) {
       const r = inv.getBoundingClientRect(), junto = !inv.classList.contains('hidden'), esq = junto && r.left + r.width / 2 > st.left + st.width / 2;
@@ -422,6 +422,7 @@ const UI = {
       p.style.top = (b < st.height / 2 ? b : 8) + 'px';
     }
     p.style.maxHeight = Math.max(240, (st.height - parseFloat(p.style.top) - 8) / (parseFloat(p.style.scale) || 1)) + 'px';
+    this.placeToasts();
   },
   // lado em que a Mochila abre: no canto esquerdo da tela do jogo; se ali ela tapar o personagem (ou o nome dele),
   // vai para a beirada da janela ou para a direita. Conta onde ele está agora e o meio da tela, para onde a câmera o leva
@@ -967,9 +968,17 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
     while (box.children.length > 3) box.firstChild.remove();
     const d = document.createElement('div');
     d.className = 'toast ' + kind; d.textContent = text; if (color) d.style.color = color;
-    box.appendChild(d);
+    box.appendChild(d); this.placeToasts();
     setTimeout(() => d.classList.add('out'), 2800);
     setTimeout(() => d.remove(), 3400);
+  },
+  // com Equipamentos aberta, os avisos descem do cabeçalho dela, à direita, sem cobrir slot (pedido do Sato, 2026-12-19)
+  placeToasts() {
+    const p = $('p-corpo'), box = $('toasts'), on = !!p && !p.classList.contains('hidden');
+    document.body.classList.toggle('eq-aberta', on); if (!on) return;
+    const r = p.getBoundingClientRect(), o = box.offsetParent.getBoundingClientRect();
+    box.style.setProperty('--eqr', Math.max(4, o.right - r.right + 48) + 'px'); box.style.setProperty('--eqt', Math.max(4, r.top - o.top + 12) + 'px');
+    box.style.setProperty('--eqw', p.offsetWidth > 764 ? Math.round(230 * r.width / p.offsetWidth) + 'px' : '340px'); // janela larga: só na coluna do detalhe
   },
   bossBar(show, name) {
     $('bossbar').classList.toggle('hidden', !show);
