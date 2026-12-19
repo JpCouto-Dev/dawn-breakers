@@ -132,7 +132,7 @@ const UI = {
     // segurar e arrastar o botão Perfil move a barra para qualquer lugar da tela (pedido do usuário);
     // um clique sem arrastar continua abrindo o Perfil. A posição fica guardada.
     try { const pos = JSON.parse(Store.get('musgo_navpos') || 'null'); if (pos) this.placeNav(pos.x, pos.y); } catch (e) { }
-    addEventListener('resize', () => this.clampNav());
+    addEventListener('resize', () => { this.clampNav(); setTimeout(() => this.placeCorpo(), 60); });
     const av = nav.querySelector('.nav-avatar');
     let drag = null, moved = false;
     av.addEventListener('pointerdown', e => {
@@ -254,9 +254,9 @@ const UI = {
     // Inventário (substitui a Mochila e a lista do painel Equipamento, que fica escondido)
     $('p-equip').classList.add('hidden'); $('p-aneis').classList.add('hidden'); // a invocação de anéis também foi para o Inventário
     Inv.init();
-    if (typeof Corpo !== 'undefined') Corpo.init(); // Inventário do corpo (TESTE 2026-12-14)
+    if (typeof Corpo !== 'undefined') Corpo.init(); // janela Equipamentos
     // botões nunca ficam com foco (senão Espaço/Enter os acionaria)
-    document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(e.detail === 0 && b.closest('#p-loja'))) b.blur(); }, true); // Loja: clique pelo teclado mantém o foco
+    document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(e.detail === 0 && b.closest('#p-loja, #p-corpo'))) b.blur(); }, true); // Loja e Equipamentos: clique pelo teclado mantém o foco
     document.addEventListener('mouseup', () => { if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); });
     this.updateNav();
   },
@@ -368,7 +368,8 @@ const UI = {
     // posição antiga guardada desses dois é descartada uma vez
     if ((p.id === 'p-auto' || p.id === 'p-registro') && !(this.layout[p.id] || {}).col2) this.layout[p.id] = { col2: 1 };
     // Loja nova (2026-12-19): posição e tamanho da janela antiga não servem mais
-    if (p.id === 'p-loja' && !(this.layout[p.id] || {}).v2) this.layout[p.id] = { v2: 1 };
+    // Equipamentos também (era a janela estreita "Inventário")
+    if ((p.id === 'p-loja' || p.id === 'p-corpo') && !(this.layout[p.id] || {}).v2) this.layout[p.id] = { v2: 1 };
     const L = this.layout[p.id] || {};
     p.style.cssText = L.pos || p.dataset.pos;
     // ao iniciar o jogo todos os painéis começam fechados; só a barra de atalhos de cima fica visível
@@ -408,11 +409,19 @@ const UI = {
     p.style.maxHeight = gh ? Math.floor((stH - top - 8) / sc) + 'px' : ''; // pode passar da tela do jogo para baixo, sem sair do palco
     p.classList.toggle('shrunk', sc < 1);
   },
-  // Inventário ainda no lugar padrão: abre à direita, ou à esquerda se a Mochila estiver ocupando a direita
+  // Equipamentos no lugar padrão: no meio, embaixo da barra; com a Mochila aberta, vai para o lado livre
   placeCorpo() {
-    const p = $('p-corpo'), inv = $('p-inv'); if (!p || (this.layout[p.id] || {}).pos) return;
-    const st = $('stage').getBoundingClientRect(), esq = !inv.classList.contains('hidden') && inv.getBoundingClientRect().right > st.right - 298;
-    p.style.left = esq ? '12px' : 'auto'; p.style.right = esq ? 'auto' : '12px';
+    const p = $('p-corpo'), inv = $('p-inv'); if (!p || p.classList.contains('hidden')) return;
+    if (document.body.classList.contains('small')) { p.style.maxHeight = ''; return; }
+    const st = $('stage').getBoundingClientRect(), nav = $('navbar'), b = nav.offsetTop + nav.offsetHeight + 8;
+    if (!(this.layout[p.id] || {}).pos) {
+      const r = inv.getBoundingClientRect(), junto = !inv.classList.contains('hidden'), esq = junto && r.left + r.width / 2 > st.left + st.width / 2;
+      const w = p.offsetWidth * (parseFloat(p.style.scale) || 1);
+      p.style.right = 'auto'; p.style.transform = 'none'; p.style.translate = 'none'; p.style.transformOrigin = 'top left';
+      p.style.left = Math.max(4, !junto ? (st.width - w) / 2 : esq ? 12 : st.width - w - 12) + 'px';
+      p.style.top = (b < st.height / 2 ? b : 8) + 'px';
+    }
+    p.style.maxHeight = Math.max(240, (st.height - parseFloat(p.style.top) - 8) / (parseFloat(p.style.scale) || 1)) + 'px';
   },
   // lado em que a Mochila abre: no canto esquerdo da tela do jogo; se ali ela tapar o personagem (ou o nome dele),
   // vai para a beirada da janela ou para a direita. Conta onde ele está agora e o meio da tela, para onde a câmera o leva
@@ -425,7 +434,7 @@ const UI = {
     ctx.save(); ctx.font = '600 5px "Trebuchet MS", sans-serif';
     const half = (Math.max(14, ctx.measureText(nome).width / 2) + 8) * k; ctx.restore();
     const pts = [gx + (P.x + P.w / 2 - Game.cam.x) * k, gx + c.width / 2];
-    const corpo = $('p-corpo'), cr = corpo && !corpo.classList.contains('hidden') && (this.layout['p-corpo'] || {}).pos ? corpo.getBoundingClientRect() : { left: st.right - 298, right: st.right - 12 }; // no lugar padrão: conta a direita, onde ele abre
+    const corpo = $('p-corpo'), cr = corpo && !corpo.classList.contains('hidden') && (this.layout['p-corpo'] || {}).pos ? corpo.getBoundingClientRect() : { left: st.right - 12 - (corpo && !corpo.classList.contains('hidden') ? corpo.offsetWidth : 286), right: st.right - 12 }; // no lugar padrão: conta a direita, onde ele abre
     const over = (x, a, b) => Math.max(0, Math.min(x + w, b) - Math.max(x, a));
     const cost = x => pts.reduce((s, q, i) => s + over(x, q - half, q + half) * (i ? 10 : 20), 0) + over(x, cr.left - st.left, cr.right - st.left);
     const x = Math.round([gx + 8, 8, gx + c.width - w - 8, max].map(fit).reduce((a, b) => cost(b) < cost(a) ? b : a));
@@ -443,7 +452,7 @@ const UI = {
     const p = $(id);
     const hide = !p.classList.contains('hidden');
     p.classList.toggle('hidden', hide);
-    if (!hide) { if (id === 'p-inv') this.placeInv(p); if (id === 'p-inv' || id === 'p-corpo') this.placeCorpo(); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); if (id === 'p-loja') Loja.abriu(); }
+    if (!hide) { if (id === 'p-inv') this.placeInv(p); if (id === 'p-inv' || id === 'p-corpo') this.placeCorpo(); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); if (id === 'p-loja') Loja.abriu(); if ((id === 'p-loja' || id === 'p-corpo') && !p.contains(document.activeElement)) p.focus({ preventScroll: true }); } // com o foco na janela, o Tab entra nela
     this.saveLayout(p, { hidden: hide });
     this.updateNav();
     this.dirty = true; this.full = true;
@@ -988,7 +997,7 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
     $('pause-controls').innerHTML = controlsHTML();
     const hint = document.querySelector('#dialog .dlg-hint'); if (hint) hint.textContent = Input.keyText('up') + ' / ' + Input.keyText('jump') + ' / Enter para fechar';
     // dica das teclas nos botões da barra
-    const tip = { 'p-equip': ['gear', 'Equipamento'], 'p-tarefas': ['quests', 'Tarefas diárias e desafios'], 'p-status': ['status', 'Status'], 'p-inv': ['bag', 'Mochila'], 'p-corpo': ['gear', 'Inventário: o que está no corpo'], 'p-auto': ['autom', 'Automação'], 'p-mapa': ['map', 'Mapa'] };
+    const tip = { 'p-equip': ['gear', 'Equipamento'], 'p-tarefas': ['quests', 'Tarefas diárias e desafios'], 'p-status': ['status', 'Status'], 'p-inv': ['bag', 'Mochila'], 'p-corpo': ['gear', 'Equipamentos: itens equipados'], 'p-auto': ['autom', 'Automação'], 'p-mapa': ['map', 'Mapa'] };
     for (const [p, [a, n]] of Object.entries(tip)) { const b = document.querySelector('#navbar [data-panel="' + p + '"]'); if (b) b.title = n + ' (' + Input.keyText(a) + ')'; }
     const menu = document.querySelector('#navbar [data-action="menu"]'); if (menu) menu.title = 'Menu (' + Input.keyText('pause') + ')';
     if ($('tb-menu')) $('tb-menu').title = 'Menu (' + Input.keyText('pause') + ')';

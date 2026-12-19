@@ -76,7 +76,7 @@ const Input = (() => {
     ACTIONS: [
       ['left', 'Andar para a esquerda'], ['right', 'Andar para a direita'], ['up', 'Cima / interagir / banco'], ['down', 'Baixo / descer plataforma'],
       ['jump', 'Pular'], ['attack', 'Atacar'], ['dash', 'Dash'], ['heal', 'Poção de Vida'],
-      ['auto', 'Modo automático'], ['map', 'Mapa'], ['bag', 'Mochila'], ['gear', 'Inventário'], ['status', 'Status'], ['quests', 'Tarefas'], ['autom', 'Automação'], ['skill', 'Habilidade de classe'], ['skill2', 'Habilidade da arma'], ['pause', 'Menu / pausa'],
+      ['auto', 'Modo automático'], ['map', 'Mapa'], ['bag', 'Mochila'], ['gear', 'Equipamentos'], ['status', 'Status'], ['quests', 'Tarefas'], ['autom', 'Automação'], ['skill', 'Habilidade de classe'], ['skill2', 'Habilidade da arma'], ['pause', 'Menu / pausa'],
     ],
     // a tecla sai de qualquer outra ação (uma tecla = uma ação só)
     setKey(a, i, code) {

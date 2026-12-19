@@ -64,6 +64,7 @@ const Loja = {
     p.addEventListener('keydown', e => {
       const t = e.target, campo = t.tagName === 'INPUT' && t.type === 'number';
       if (e.key === 'Tab') return e.stopPropagation();
+      if (t === p) return; // foco na janela, sem botão escolhido: as teclas continuam do jogo
       if (campo) { if (e.key === 'Escape' || e.key === 'Enter') t.blur(); return e.stopPropagation(); }
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.stopPropagation(); // não pula nem abre o chat

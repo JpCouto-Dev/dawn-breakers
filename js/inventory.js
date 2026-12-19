@@ -85,7 +85,8 @@ const Inv = {
   },
   // o item escolhido aparece no filtro e na busca de agora? (o que está vestido conta como equipamento)
   inFilter(e, L) {
-    if (!e || !L.length) return false;
+    if (!e) return false;
+    if (!L.length) return e.slot && this.tab === 'equip' && !this.q.trim(); // a invocação de anéis abre mesmo com a Mochila vazia
     if (!e.worn && !e.slot) return L.some(x => x.key === e.key);
     const q = this.q.trim().toLowerCase();
     return (this.tab === 'all' || this.tab === 'equip' || (this.tab === 'fav' && e.fav)) && (!q || e.name.toLowerCase().includes(q));
@@ -243,7 +244,7 @@ const Inv = {
     if (pg.length) for (let i = pg.length; i < INV_PER; i++) grid += '<div class="inv-cell empty"></div>';
     else {
       const q = this.q.trim().replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-      grid = `<div class="inv-none"><b>${q ? `Nada encontrado para “${q}”` : INV_VAZIO[this.tab]}</b>${!q && this.tab === 'equip' ? '<span>O que você está usando fica no Inventário.</span>' : !q && this.tab === 'fav' ? '<span>Marque a estrela de um item para guardá-lo aqui.</span>' : ''}</div>`;
+      grid = `<div class="inv-none"><b>${q ? `Nada encontrado para “${q}”` : INV_VAZIO[this.tab]}</b>${!q && this.tab === 'equip' ? '<span>O que você está usando fica em Equipamentos.</span>' : !q && this.tab === 'fav' ? '<span>Marque a estrela de um item para guardá-lo aqui.</span>' : ''}</div>`;
     }
     // páginas: setas e "1 de 3"
     const pager = `<button class="inv-pg arrow" data-ipage="<" title="Página anterior" ${this.page ? '' : 'disabled'}>&lt;</button><span class="inv-pn">${this.page + 1} de ${pages}</span><button class="inv-pg arrow" data-ipage=">" title="Próxima página" ${this.page < pages - 1 ? '' : 'disabled'}>&gt;</button>`;
