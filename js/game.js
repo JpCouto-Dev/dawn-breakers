@@ -1065,7 +1065,10 @@ const Game = {
   // ----- ganhos offline -----
   estimateRate(room, d = 0) {
     const r = S.rates[huntKey(room, d)];
-    if (r && r.t > 120) return r;
+    return r && r.t > 120 ? r : this.baseRate(room, d);
+  },
+  // só o cadastro da área, sem a média medida (janela Hunts)
+  baseRate(room, d = 0) {
     const tier = huntTier(room, d), kills = 300, up = tierMul(tier, 1.6) / tierMul(ROOMS[room].tier || 1, 1.6);
     return {
       frags: kills * 3.5 * tierMul(tier, 1.7) * Stats.fragMult(),

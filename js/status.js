@@ -167,8 +167,8 @@ const Status = {
   // ---------- lugar na tela ----------
   abriu() { this.qtd = 1; this.aviso = ''; this.render(); this.coloca(); },
   // no meio, embaixo da barra de atalhos, e sem passar do fim da tela
-  coloca() {
-    const p = $('p-status'); if (!p || p.classList.contains('hidden')) return;
+  coloca(p = $('p-status')) { // a janela Hunts usa a mesma conta
+    if (!p || p.classList.contains('hidden')) return;
     if (document.body.classList.contains('small')) { p.style.maxHeight = ''; return; }
     const st = $('stage').getBoundingClientRect(), nav = $('navbar'), b = nav.offsetTop + nav.offsetHeight + 8, esc = parseFloat(p.style.scale) || 1;
     if (!(UI.layout[p.id] || {}).pos) {

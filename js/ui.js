@@ -209,9 +209,6 @@ const UI = {
     $('t-new').addEventListener('click', () => this.openCreate(false));
 
     // cliques dentro dos painéis (delegação)
-    $('hunt-list').addEventListener('click', e => { const b = e.target.closest('[data-hunt]'); if (b) Game.travel(b.dataset.hunt, true, +b.dataset.hd || 0); });
-    // botões Normal / Médio / Difícil
-    $('hunt-diffs').addEventListener('click', e => { const b = e.target.closest('[data-hd]'); if (!b) return; b.blur(); S.huntTab = +b.dataset.hd; this.full = true; });
     $('boss-list').addEventListener('click', e => {
       const b = e.target.closest('[data-boss]');
       if (b) {
@@ -242,15 +239,15 @@ const UI = {
       else if (t.dataset.gunequip) Gear.unequip(t.dataset.gunequip);
       Sfx.play('ui'); this.full = true; this.dirty = true;
     });
-    $('autoadvance').addEventListener('change', e => { S.autoAdvance = e.target.checked; if (S.autoAdvance) S.huntPinned = false; writeSave(); this.full = true; e.target.blur(); });
 
     // Inventário (substitui a Mochila e a lista do painel Equipamento, que fica escondido)
     $('p-equip').classList.add('hidden'); $('p-aneis').classList.add('hidden'); // a invocação de anéis também foi para o Inventário
     Inv.init();
     if (typeof Corpo !== 'undefined') Corpo.init(); // janela Equipamentos
     Status.init();
+    Hunts.init();
     // botões nunca ficam com foco (senão Espaço/Enter os acionaria)
-    document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(e.detail === 0 && b.closest('#p-loja, #p-corpo, #p-status, #p-auto'))) b.blur(); }, true); // Loja, Equipamentos e Status: clique pelo teclado mantém o foco
+    document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(e.detail === 0 && b.closest('#p-loja, #p-corpo, #p-status, #p-auto, #p-hunts'))) b.blur(); }, true); // Loja, Equipamentos e Status: clique pelo teclado mantém o foco
     document.addEventListener('mouseup', () => { if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); });
     this.updateNav();
   },
@@ -365,7 +362,7 @@ const UI = {
     // Loja nova (2026-12-19): posição e tamanho da janela antiga não servem mais
     // Equipamentos também (era a janela estreita "Inventário")
     // Status também (era uma coluna só)
-    if ((p.id === 'p-loja' || p.id === 'p-corpo' || p.id === 'p-status' || p.id === 'p-auto') && !(this.layout[p.id] || {}).v2) this.layout[p.id] = { v2: 1 };
+    if ((p.id === 'p-loja' || p.id === 'p-corpo' || p.id === 'p-status' || p.id === 'p-auto' || p.id === 'p-hunts') && !(this.layout[p.id] || {}).v2) this.layout[p.id] = { v2: 1 };
     const L = this.layout[p.id] || {};
     p.style.cssText = L.pos || p.dataset.pos;
     // ao iniciar o jogo todos os painéis começam fechados; só a barra de atalhos de cima fica visível
@@ -449,7 +446,7 @@ const UI = {
     const p = $(id);
     const hide = !p.classList.contains('hidden');
     p.classList.toggle('hidden', hide);
-    if (!hide) { if (id === 'p-inv') this.placeInv(p); if (id === 'p-inv' || id === 'p-corpo') this.placeCorpo(); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); if (id === 'p-loja') Loja.abriu(); if (id === 'p-status') Status.abriu(); if (id === 'p-auto') Automacao.abriu(); if ((id === 'p-loja' || id === 'p-corpo' || id === 'p-status' || id === 'p-auto') && !p.contains(document.activeElement)) p.focus({ preventScroll: true }); } // com o foco na janela, o Tab entra nela
+    if (!hide) { if (id === 'p-inv') this.placeInv(p); if (id === 'p-inv' || id === 'p-corpo') this.placeCorpo(); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); if (id === 'p-loja') Loja.abriu(); if (id === 'p-status') Status.abriu(); if (id === 'p-auto') Automacao.abriu(); if (id === 'p-hunts') Hunts.abriu(); if ((id === 'p-loja' || id === 'p-corpo' || id === 'p-status' || id === 'p-auto' || id === 'p-hunts') && !p.contains(document.activeElement)) p.focus({ preventScroll: true }); } // com o foco na janela, o Tab entra nela
     this.saveLayout(p, { hidden: hide });
     this.updateNav();
     this.dirty = true; this.full = true;
@@ -549,7 +546,7 @@ const UI = {
     this.renderBestiary();
     this.renderMap();
     if (this.full || this.tick % 30 === 0) {
-      this.renderHunts();
+      Hunts.render(); // js/hunts.js
       this.renderBosses();
       this.renderForja();
       this.renderShop();
@@ -663,35 +660,6 @@ const UI = {
       c.fillStyle = '#f2d08a'; c.font = 'bold 18px Georgia'; c.textAlign = 'center';
       c.fillText('Você está numa arena', cv.width / 2, cv.height / 2);
     }
-  },
-
-  renderHunts() {
-    if (!this.visible('p-hunts')) return;
-    let html = '';
-    const d = S.huntTab || 0;
-    // botões de dificuldade (o Médio/Difícil aparece com cadeado até o nível da primeira área)
-    let tabs = '';
-    HUNT_DIFFS.forEach((D, i) => {
-      const lk = S.level < huntLevel(HUNTS[0], i);
-      tabs += `<button class="hd-btn ${i === d ? 'on' : ''}" data-hd="${i}" style="--hc:${D.col}" title="${D.name}: a partir do Nv. ${huntLevel(HUNTS[0], i)}">${lk ? '🔒 ' : ''}${D.name}<small>Nv. ${huntLevel(HUNTS[0], i)}+</small></button>`;
-    });
-    if (this._hdTabs !== tabs) { this._hdTabs = tabs; $('hunt-diffs').innerHTML = tabs; }
-    for (const id of HUNTS) {
-      const r = ROOMS[id], lv = huntLevel(id, d);
-      const lock = S.level < lv, cur = World.id === id && Game.huntD() === d;
-      const rate = Game.estimateRate(id, d);
-      const measured = S.rates[huntKey(id, d)] && S.rates[huntKey(id, d)].t > 120;
-      const xm = Stats.xpMult(), up = tierMul(huntTier(id, d), 1.6) / tierMul(r.tier || 1, 1.6);
-      const xpTxt = r.xpRange ? `${fmt(r.xpRange[0] * xm * up)} ~ ${fmt(r.xpRange[1] * xm * up)} XP/h` : `~${fmt(rate.xp)} XP/h`;
-      html += `<div class="hunt ${cur ? 'cur' : ''} ${lock ? 'lock' : ''}">
-        <div class="h-tier">${r.tier > 6 ? `<em>✦${r.tier - 6}</em>${'★'.repeat(6)}` : `${'★'.repeat(r.tier)}<span>${'★'.repeat(6 - r.tier)}</span>`}</div>
-        <div class="h-info"><b>${r.name}</b><small>${d ? `<b style="color:${HUNT_DIFFS[d].col}">${HUNT_DIFFS[d].name}</b> · ` : ''}Nv. ${lv}+ · ${measured ? '' : '~'}◆ ${fmt(rate.frags)}/h · ${xpTxt}${r.rareMul ? ` · <span style="color:#c8a8ff">✨ raras x${r.rareMul}</span>` : ""}</small></div>
-        ${cur ? '<span class="h-cur">Caçando aqui</span>' : `<button class="sbtn" data-hunt="${id}" data-hd="${d}" ${lock ? 'disabled' : ''}>${lock ? '🔒 Nv. ' + lv : 'Caçar'}</button>`}
-      </div>`;
-    }
-    if (this._hunts !== html) { this._hunts = html; $('hunt-list').innerHTML = html; }
-    $('autoadvance').checked = S.autoAdvance !== false;
-    $('hunt-pin').textContent = S.autoAdvance && S.huntPinned ? '📌 Área escolhida à mão: fica aqui até liberar uma área nova.' : '';
   },
 
   renderBosses() {
