@@ -93,11 +93,40 @@ const Icons = {
     '🎯': 'target', '❤': 'heart', '💚': 'hearth', '⏱': 'watch', '🚫': 'no', '🎁': 'gift', '👻': 'ghost',
     '💪': 'arm', '🌀': 'swirl', '🍀': 'clover', '🔮': 'orb', '🏹': 'bow', '🍃': 'leaf', '🌙': 'moon',
   },
+  // itens com a arte da prancha do Sato (2026-12-19), em img/itens: nome: [arquivo, largura, altura] na mesma
+  // medida das grades (14 de lado), para nenhuma janela mudar. Sem linha aqui = usa a grade de ART, que continua guardada.
+  // elmo, amuleto, calca e bota já estão na pasta, para quando esses itens existirem; Fragmentos segue no losango antigo
+  ARTE: {
+    'sword': ['arma', 13.76, 14],
+    'armor': ['armadura', 14, 12.63],
+    'shield': ['escudo', 11.98, 14],
+    'cape': ['capa', 14, 12.01],
+    'potion': ['pocao-vida', 9.81, 14],
+    'potblue': ['pocao-mana', 9.81, 14],
+    'quiver': ['flechas', 13.76, 14],
+    'crystal': ['cargas', 14, 13.91],
+    'ghost': ['eco', 12.61, 14],
+    'leaf': ['asas', 14, 14],
+    'chest': ['reliquia', 14, 12.01],
+    'gold': ['frag-dourado', 14, 14],
+    'ruby': ['rubi', 14, 14],
+    'ring:fogo': ['anel-fogo', 11.85, 14],
+    'ring:gelo': ['anel-gelo', 11.77, 14],
+    'ring:eletrico': ['anel-eletrico', 11.85, 14],
+    'ring:sombrio': ['anel-sombrio', 11.77, 14],
+  },
+  ARTE_V: 1,
+  arte(name, over) {
+    if (name === 'ring') name += ':' + (Object.keys(this.GEM).find(k => this.GEM[k] === over) || 'gelo');
+    const a = this.ARTE[name];
+    return a && { src: `img/itens/${a[0]}.png?v=${this.ARTE_V}`, w: a[1], h: a[2] };
+  },
   url: {},
   // over: troca de cores da paleta só para este desenho (ex.: a pedra do anel na cor do elemento)
   build(name, over) {
     const key = over ? name + '|' + Object.entries(over).join(',') : name;
     if (this.url[key]) return this.url[key];
+    const arte = this.arte(name, over); if (arte) return (this.url[key] = arte);
     const rows = this.ART[name], h = rows.length, w = Math.max(...rows.map(r => r.length));
     const W = w + 2, H = h + 2, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d'), solid = new Uint8Array(W * H);
@@ -157,6 +186,7 @@ const Icons = {
     for (const n of list) this.swapText(n);
   },
   start() {
+    for (const k in this.ARTE) new Image().src = `img/itens/${this.ARTE[k][0]}.png?v=${this.ARTE_V}`; // já deixa carregado
     const app = document.getElementById('app') || document.body;
     this.scan(app);
     new MutationObserver(ms => {

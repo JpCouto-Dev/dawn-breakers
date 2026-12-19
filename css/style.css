@@ -1740,3 +1740,6 @@ body.small #p-loja .lj { overflow: hidden; }
 body.small #p-loja .ph { padding: 6px 8px; }
 body.small #p-loja .pico { width: 30px; height: 30px; }
 body.small #p-loja .ptitle { font-size: 21px; }
+
+/* itens com arte pintada: reduzem com suavização; os ícones em grade continuam em pixel */
+img[src*="img/itens/"] { image-rendering: auto !important; object-fit: contain; }
