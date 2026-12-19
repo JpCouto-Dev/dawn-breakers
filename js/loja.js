@@ -98,10 +98,50 @@ const Loja = {
     const p = this.el('p-loja'); if (p.classList.contains('hidden')) return;
     if (document.body.classList.contains('small')) { p.style.height = ''; return; }
     const H = this.el('stage').clientHeight, nav = this.el('navbar');
+    const L = UI.layout['p-loja'] || {}, W = this.el('stage').clientWidth;
     let top = parseFloat(p.style.top) || 0;
-    if (!(UI.layout['p-loja'] || {}).pos) { const b = nav.offsetTop + nav.offsetHeight + 8; top = b < H / 2 ? b : 8; }
-    top = Math.max(0, Math.min(top, H - 380));
-    p.style.top = top + 'px'; p.style.height = Math.min(900, H - top - 8) + 'px';
+    // tela baixa: sobe por cima da barra de atalhos, para caber sem rolagem
+    if (!L.pos) { const b = nav.offsetTop + nav.offsetHeight + 8; top = b < H / 2 && H - b - 8 >= this.MIN_H ? b : 8; }
+    else top = Math.max(0, Math.min(top, H - this.MIN_H - 8));
+    p.style.width = L.w ? Math.max(Math.min(this.MIN_W, W - 8), Math.min(L.w, W - 8)) + 'px' : '';
+    if (L.pos) p.style.left = Math.max(0, Math.min(parseFloat(p.style.left) || 0, W - p.offsetWidth)) + 'px';
+    p.style.top = top + 'px'; p.style.height = Math.min(L.h || 900, H - top - 8) + 'px';
+    this.ajusta();
+  },
+  // sem rolagem (pedido do Sato, 2026-12-19): usa o desenho mais folgado que couber (normal, a1, a2 ou a3).
+  // Nenhum nível deixa texto menor que 12px. Em tela estreita (celular) a lista continua rolando
+  MIN_W: 920, MIN_H: 600,
+  ajusta(de = 0) {
+    const p = this.el('p-loja'), a = this.el('lj-area'), fixo = document.body.classList.contains('small') || p.offsetWidth <= 900;
+    for (let n = fixo ? 0 : de; n <= 3; n++) {
+      for (const i of [1, 2, 3]) p.classList.toggle('a' + i, !fixo && n >= i);
+      this.nivel = n; if (fixo || a.scrollHeight <= a.clientHeight + 1) return;
+    }
+  },
+  // cantinho de ajustar o tamanho: muda largura e altura, e o conteúdo se arruma. Duplo clique volta ao normal
+  puxador(p) {
+    const h = document.createElement('div'); h.className = 'rz'; h.title = 'Arraste para ajustar o tamanho · duplo clique volta ao normal'; p.appendChild(h);
+    h.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation(); UI.anchorTopLeft(p);
+      const st = this.el('stage'), w0 = p.offsetWidth, h0 = p.offsetHeight, x0 = e.clientX, y0 = e.clientY, l = parseFloat(p.style.left), t = parseFloat(p.style.top);
+      const lim = (v, min, max) => Math.round(Math.max(Math.min(min, max), Math.min(v, max)));
+      let mexeu = false; p.classList.add('dragging'); h.setPointerCapture(e.pointerId);
+      const mv = ev => {
+        mexeu = true;
+        p.style.width = lim(w0 + ev.clientX - x0, this.MIN_W, st.clientWidth - l - 4) + 'px'; p.style.height = lim(h0 + ev.clientY - y0, this.MIN_H, st.clientHeight - t - 4) + 'px';
+        this.ajusta();
+      };
+      const up = () => {
+        h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+        p.classList.remove('dragging');
+        if (mexeu) UI.saveLayout(p, { pos: `left:${p.style.left};top:${p.style.top}`, w: p.offsetWidth, h: p.offsetHeight });
+      };
+      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    });
+    h.addEventListener('dblclick', e => {
+      e.stopPropagation(); UI.saveLayout(p, { pos: '', w: 0, h: 0 });
+      p.style.cssText = p.dataset.pos; this.coloca();
+    });
   },
   // Esc: fecha o detalhe ou a confirmação antes da janela. true = tratou
   volta() {
@@ -195,7 +235,7 @@ const Loja = {
       this._chave = k; const y = area.scrollTop, f = document.activeElement, fk = f && area.contains(f) && f.dataset.k;
       this.el('lj-teste').classList.toggle('hidden', !LojaServico.emTeste());
       this.el('lj-cats').querySelectorAll('button').forEach(b => { const on = b.dataset.v === this.tab; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
-      this.saldos(); area.innerHTML = this['t_' + this.tab](); area.scrollTop = y;
+      this.saldos(); area.innerHTML = this['t_' + this.tab](); this.ajusta(); area.scrollTop = y;
       const n = fk && area.querySelector(`[data-k="${fk}"]`); if (n) n.focus({ preventScroll: true });
       if (this.foco) this.focar(this.foco);
       if (this.dlg && !LojaServico.ocupado) this.pintaDlg();
@@ -215,6 +255,7 @@ const Loja = {
       const u = c.querySelector('[data-a="usa"]');
       if (u) { const cd = potionCD(s.id), t = cd ? (cd / 60).toFixed(1).replace('.', ',') + ' s' : 'Usar'; u.disabled = !s.tem || cd > 0; if (u.textContent !== t) u.textContent = t; }
     }
+    if (this.nivel < 3 && area.scrollHeight > area.clientHeight + 1) this.ajusta(this.nivel); // ex.: apareceu "Faltam X Fragmentos"
   },
   saldos() {
     const e = this.est(), c = (i, n, v) => `<div class="lj-saldo">${this.ic(i, i === 'ruby' ? 1.9 : 2.2)}<div><small>${n}</small>${v}</div></div>`;
@@ -251,7 +292,7 @@ const Loja = {
   t_outfits() {
     const L = this.classes().filter(c => this.classe === 'todas' || c === this.classe).flatMap(c => SKINS.filter(s => s.cls === c));
     return `${this.sec('shirt', 'Outfits')}<div class="lj-filtros">${[['todas', 'Todas'], ...Object.keys(CLASSES).map(c => [c, CLASSES[c].name])].map(([k, n]) => `<button class="${k === this.classe ? 'on' : ''}" aria-pressed="${k === this.classe}" data-a="classe" data-v="${k}" data-k="cl-${k}">${n}</button>`).join('')}</div>
-      ${L.length ? `<div class="lj-grade g3">${L.map(s => this.cOutfit(s)).join('')}</div>` : `<div class="lj-vazio">${this.classe === 'todas' ? 'Nenhum outfit cadastrado ainda.' : `Ainda não há outfits de ${CLASSES[this.classe].name}.`}</div>`}`;
+      ${L.length ? `<div class="lj-grade g3 todos">${L.map(s => this.cOutfit(s)).join('')}</div>` : `<div class="lj-vazio">${this.classe === 'todas' ? 'Nenhum outfit cadastrado ainda.' : `Ainda não há outfits de ${CLASSES[this.classe].name}.`}</div>`}`;
   },
   t_vip() {
     const V = LOJA.vip, e = this.est(), v = e.vip || {}, st = v.st, ate = v.fim ? this.data(v.fim) : '';

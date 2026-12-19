@@ -287,6 +287,7 @@ const UI = {
   },
   setupResize(p) {
     if (p.id === 'p-mapa') return; // o mapa acompanha a tela do jogo
+    if (p.id === 'p-loja') return Loja.puxador(p); // a Loja muda de tamanho de verdade, sem encolher o texto
     const h = document.createElement('div');
     h.className = 'rz'; h.title = 'Arraste para aumentar ou diminuir · duplo clique volta ao normal';
     p.appendChild(h);

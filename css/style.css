@@ -1435,7 +1435,50 @@ body.cp-dragging, body.cp-dragging * { cursor: grabbing !important; user-select:
    ============================================================ */
 #p-loja { width: min(1180px, calc(100vw - 16px)); display: flex; flex-direction: column; background: linear-gradient(#17130d, #0e0b08); border: 2px solid #8a6a32; border-radius: 6px; box-shadow: 0 0 0 1px #2a1f10, 0 0 0 4px #0b0806, 0 0 0 5px #6a4e22, 0 12px 44px 6px #000c; container-type: inline-size; }
 #p-loja.hidden { display: none; }
-#p-loja .rz { display: none; } /* diminuir a janela deixaria o texto menor que 12px */
+body.small #p-loja .rz { display: none; }
+#p-loja .rz { width: 20px; height: 20px; }
+/* sem rolagem: a1, a2 e a3 apertam o conteúdo aos poucos (Loja.ajusta) */
+#p-loja.a1 .lj-sec { margin: 10px 0 6px; }
+#p-loja.a1 .lj-sec:first-child { margin-top: 0; }
+#p-loja.a1 .lj-grade.todos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#p-loja.a1 .lj-area .lj-foto { height: 128px; }
+#p-loja.a1 .lj-area .lj-foto > img { height: 100px; margin-bottom: 10px; }
+#p-loja.a1 .lj-banner { min-height: 116px; padding: 10px 20px; }
+#p-loja.a1 .lj-banner.parado { min-height: 84px; }
+#p-loja.a1 .lj-ben { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#p-loja.a1 .lj-card { padding: 9px 10px; }
+#p-loja.a1 .lj-card.plano > span { margin-bottom: 2px; }
+#p-loja.a2 .lj-area { padding-bottom: 2px; }
+#p-loja.a2 .lj-grade { gap: 8px; }
+#p-loja.a2 .lj-area .lj-foto { height: 92px; }
+#p-loja.a2 .lj-area .lj-foto > img { height: 82px; margin-bottom: 4px; }
+#p-loja.a2 .lj-card { padding: 7px 8px; gap: 2px; }
+#p-loja.a2 .lj-area .lj-card .lj-btn { min-height: 28px; padding: 2px 14px; }
+#p-loja.a2 .lj-banner { min-height: 96px; padding: 8px 18px; }
+#p-loja.a2 .lj-banner h2 { font-size: 27px; }
+#p-loja.a2 .lj-banner.parado { min-height: 70px; }
+#p-loja.a2 .lj-bp { gap: 6px; }
+#p-loja.a2 .lj-bp > b { font-size: 22px; }
+#p-loja.a2 .lj-bp .lj-btn { font-size: 15px; padding: 4px 20px; }
+#p-loja.a2 .lj-sec { margin: 7px 0 4px; font-size: 17px; }
+#p-loja.a2 .lj-ben { gap: 4px 8px; }
+#p-loja.a2 .lj-ben li { min-height: 28px; padding: 2px 8px; font-size: 12px; line-height: 1.15; }
+#p-loja.a2 .lj-ben img { width: 20px !important; height: 20px !important; }
+#p-loja.a2 .planos { margin-top: 8px; }
+#p-loja.a2 .lj-card.plano > b { font-size: 20px; }
+#p-loja.a2 .lj-txt { margin: 4px 0 0; font-size: 12px; line-height: 1.35; }
+#p-loja.a2 .lj-filtros { margin-bottom: 7px; }
+#p-loja.a2 .lj-rap { padding: 6px 10px; }
+#p-loja.a2 .lj-sup { gap: 7px; padding: 8px 12px; }
+#p-loja.a3 .lj-area .lj-foto { height: 72px; }
+#p-loja.a3 .lj-area .lj-foto > img { height: 68px; margin-bottom: 2px; }
+#p-loja.a3 .lj-banner { min-height: 80px; }
+#p-loja.a3 .lj-banner ul { margin-top: 4px; font-size: 13px; gap: 2px 16px; }
+#p-loja.a3 .lj-banner.parado { min-height: 58px; padding: 5px 18px; }
+#p-loja.a3 .lj-sec { margin: 5px 0 3px; }
+#p-loja.a3 .lj-card { padding: 5px 8px; }
+#p-loja.a3 .lj-st p { margin: 0; }
+#p-loja.a3 .lj-ben li { min-height: 25px; padding: 1px 8px; }
 #p-loja .ph { flex-wrap: wrap; gap: 8px 14px; padding: 8px 12px; background: none; border-bottom: 1px solid #6a4e22; }
 #p-loja .pico { width: 46px; height: 46px; border: 0; background: none; }
 #p-loja .ptitle { font-size: 30px; letter-spacing: 2px; color: #ecd9ac; text-shadow: 0 2px 0 #3e2a10, 0 3px 6px #000; }
