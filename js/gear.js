@@ -47,7 +47,6 @@ const Gear = {
     g.equip = g.equip || { arma: null, armadura: null, escudo: null, capa: null };
     g.bag = g.bag || [];
     if (g.autoEquip === undefined) g.autoEquip = true;
-    if (g.autoSell === undefined) g.autoSell = 0; // vende sozinho até esta raridade (-1 = nunca)
     g.seq = g.seq || 1;
     return g;
   },
@@ -121,12 +120,10 @@ const Gear = {
   give(it, src) {
     const g = this.ensure();
     const rr = RARITIES[it.r];
-    // vende sozinho as raridades baixas (se não for melhor que o equipado)
     const better = this.score(it) > this.score(g.equip[it.slot]);
     if (g.autoEquip && better) { this.equip(it, true); this.announce(it, src, 'equipado'); return; }
-    // Loot automático ligado (Inventário): o filtro decide entre guardar e vender; senão, a venda sozinha antiga
-    if (typeof Loot !== 'undefined' && Loot.on()) { if (Loot.filter(it)) return; }
-    else if (it.r <= g.autoSell && !better) { gainFrags(this.sellValue(it), true); return; }
+    // a Auto Venda (js/autovenda.js) decide: vender na hora ou guardar na mochila
+    if (AutoVenda.drop(it)) return;
     if (g.bag.length >= GEAR_BAG_MAX) {
       // mochila cheia: vende o pior entre o novo e os guardados
       let worst = it, ws = this.score(it) + it.r * 1000;
@@ -150,7 +147,7 @@ const Gear = {
     const i = g.bag.indexOf(it); if (i >= 0) g.bag.splice(i, 1);
     const old = g.equip[it.slot];
     g.equip[it.slot] = it;
-    if (old) { if (auto && old.r <= g.autoSell) gainFrags(this.sellValue(old), true); else g.bag.push(old); }
+    if (old) g.bag.push(old); // a peça trocada sempre volta para a mochila
     const p = Game.player; if (p.hp > Stats.maxHp()) p.hp = Stats.maxHp();
     writeSave(); UI.full = true; UI.dirty = true;
   },

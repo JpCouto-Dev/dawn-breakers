@@ -247,7 +247,6 @@ const UI = {
     $('quest-list').addEventListener('click', e => { const b = e.target.closest('[data-claim]'); if (!b) return; if (b.dataset.claim === 'bonus') Quests.claimBonus(); else Quests.claim(+b.dataset.claim); });
     // equipamento
     $('autoequip').addEventListener('change', e => { Gear.ensure().autoEquip = e.target.checked; if (e.target.checked) Gear.equipBest(); writeSave(); this.full = true; });
-    $('autosell').addEventListener('change', e => { Gear.ensure().autoSell = +e.target.value; writeSave(); this.full = true; });
     $('p-equip').addEventListener('click', e => {
       const g = Gear.ensure(), t = e.target.closest('[data-gact],[data-gsel],[data-gequip],[data-gsell],[data-gunequip]');
       if (!t) return;
@@ -881,7 +880,6 @@ const UI = {
     const badge = $('nav-gear-count'); badge.textContent = g.bag.length; badge.style.display = g.bag.length ? '' : 'none';
     if (!this.visible('p-equip')) return;
     $('autoequip').checked = !!g.autoEquip;
-    $('autosell').value = String(g.autoSell);
     let slots = '';
     for (const [k, s] of Object.entries(GEAR_SLOTS)) {
       const it = g.equip[k], rr = it && RARITIES[it.r];

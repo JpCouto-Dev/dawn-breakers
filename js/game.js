@@ -27,7 +27,7 @@ function defaultSave() {
     attr: {}, attrAuto: false, econ: 2,
     cls: CLS, ammo: ARROW_START, autoAmmo: true, spellAcc: 0,
     gold: 0, daily: { key: '', tasks: [], bonus: false, huntT: 0 }, challenges: {}, autoClaim: false,
-    gear: { equip: { arma: null, armadura: null, escudo: null, capa: null }, bag: [], autoEquip: true, autoSell: 0, seq: 1 },
+    gear: { equip: { arma: null, armadura: null, escudo: null, capa: null }, bag: [], autoEquip: true, seq: 1 },
     weekly: { key: '', done: {} }, bossKills: {},
     rates: {}, lastSeen: Date.now(),
     flags: {}, visited: {}, bestiary: {}, echo: null,

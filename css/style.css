@@ -1330,3 +1330,60 @@ body.cp-dragging, body.cp-dragging * { cursor: grabbing !important; user-select:
   .inv-search { flex: 1 1 140px; }
   .inv-bar { grid-template-columns: 1fr 1fr; }
 }
+
+/* ---------- Auto Venda (js/autovenda.js): painel dentro da Mochila; 15px = 12px na tela ---------- */
+.inv-bar .inv-btn.av { justify-content: flex-start; padding: 0 6px; overflow: hidden; }
+.inv-btn.av.on { border-color: #d9b463; }
+.inv-btn.av span { min-width: 0; text-align: left; line-height: 1.15; }
+.inv-btn.av small { display: block; overflow: hidden; text-overflow: ellipsis; font: 600 15px/1.15 "Segoe UI", sans-serif; letter-spacing: -.3px; color: #c4b594; text-shadow: none; }
+.inv-av { position: relative; height: 526px; display: flex; flex-direction: column; gap: 7px; padding: 8px 12px; border: 2px solid #4a381c; border-radius: 4px; background: #120e0a; box-shadow: inset 0 0 24px #000a; font-size: 15px; color: #e0d4b8; }
+.inv-av.hidden, .av-conf.hidden { display: none; }
+.av-h { font: 700 20px/1.1 Georgia, serif; color: #f2e0b0; }
+.av-sub { color: #c4b594; }
+.av-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.av-tipo { padding: 5px 8px; border: 1px solid #4e3c20; border-radius: 4px; background: #1b150e; }
+.av-tipo label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.av-tipo b { font-family: Georgia, serif; color: #f2d08a; }
+.av-tipo select { width: 205px; padding: 2px 4px; font: 600 15px "Segoe UI", sans-serif; color: #f2e6c8; background: #2a2014; border: 1px solid #7a5a2a; border-radius: 3px; cursor: pointer; }
+.av-tipo select:disabled { color: #a89878; border-color: #3e2f18; opacity: 1; cursor: default; }
+.av-tipo small { display: block; margin-top: 2px; font-size: 15px; line-height: 1.25; color: #b5a583; }
+.av-ap { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.av-ap label { display: flex; align-items: center; gap: 7px; font-weight: 600; cursor: pointer; }
+.inv-av input[type=checkbox] { width: 18px; height: 18px; flex: none; accent-color: #7c9448; cursor: pointer; }
+.av-mk { display: flex; gap: 6px; }
+.av-mk button { padding: 3px 9px; font: 600 15px "Segoe UI", sans-serif; color: #f2d08a; border: 1px solid #7a5a2a; border-radius: 4px; background: #241c12; white-space: nowrap; }
+.av-mk button:disabled { opacity: .45; cursor: default; }
+.av-lista { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #6a4e22 #0c0906; border: 1px solid #3a2c16; border-radius: 4px; background: #0c0906; }
+.av-lista.desl { opacity: .75; }
+.av-vazio { height: 100%; display: grid; place-items: center; padding: 12px; text-align: center; color: #b5a583; }
+.av-vazio.erro { color: #ffb4a0; }
+.av-item { display: grid; grid-template-columns: 18px 28px minmax(0, 1fr) 84px 96px 104px; align-items: center; gap: 9px; height: 34px; padding: 0 10px 0 8px; border-left: 3px solid transparent; border-bottom: 1px solid #241a0e; cursor: pointer; }
+.av-item .pxi { width: auto; height: 24px; justify-self: center; }
+.av-item b { font-family: Georgia, serif; color: #f2e6c8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.av-item em { font-style: normal; font-weight: 700; text-align: right; color: #f2e6c8; }
+.av-item.on { background: #262d17; border-left-color: #8fa858; }
+.av-item.off > :not(input), .av-item.prot > :not(em) { opacity: .6; }
+.av-item.prot { cursor: default; }
+.av-item.prot em { color: #d9b463; }
+.av-item:not(.prot):hover { background: #2e2818; }
+.av-pe { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.av-tot { display: flex; flex-direction: column; line-height: 1.35; }
+.av-tot b { color: #ffe08a; }
+.av-btns { display: flex; gap: 8px; }
+.av-btns .inv-btn { height: 38px; padding: 0 14px; font-size: 16px; }
+.inv-av .inv-btn.green { border-color: #8fa858; background: linear-gradient(#66803a, #3c4e20); }
+.av-conf { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: #000b; }
+.av-conf > div { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 28px; border: 2px solid #d9b463; border-radius: 6px; background: #1b150e; }
+.av-conf b { font: 700 20px Georgia, serif; color: #f2e0b0; }
+#av-undo { position: absolute; z-index: 60; left: calc(var(--gx, 0px) + var(--gw, 100vw) / 2); top: calc(var(--gy, 0px) + 96px); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 16px; max-width: calc(100vw - 12px); border: 1px solid #d9b463; border-radius: 4px; background: #17120cf5; box-shadow: 0 0 0 2px #0c0906, 0 6px 20px #000c; font-size: 13px; font-weight: 600; color: #f2d08a; }
+#av-undo button { padding: 4px 12px; font-size: 13px; font-weight: 700; color: #2a1a04; border: 1px solid #f2d08a; border-radius: 4px; background: linear-gradient(#e0b452, #a87f33); }
+@media (max-width: 760px) {
+  .inv-av { height: auto; }
+  .av-tipos { grid-template-columns: minmax(0, 1fr); }
+  .av-tipo select { width: auto; min-width: 0; flex: 0 1 175px; }
+  .av-btns { flex-wrap: wrap; }
+  .av-ap, .av-pe { flex-wrap: wrap; }
+  .av-lista { flex: none; height: 240px; }
+  .av-item { grid-template-columns: 18px 26px minmax(0, 1fr) 90px; }
+  .av-item > span { display: none; }
+}

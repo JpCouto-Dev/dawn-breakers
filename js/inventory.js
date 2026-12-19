@@ -22,9 +22,15 @@ const INV_SLOT_ICON = { arma: 'sword', armadura: 'armor', escudo: 'shield', capa
 
 const Inv = {
   tab: 'all', q: '', sort: 'nota', page: 0, sel: null, _html: null, _radar: null,
-  multi: false, pick: new Set(), lootView: false, _log: null, // modo Selecionar: vários itens para vender/descartar de uma vez
+  multi: false, pick: new Set(), avView: false, // modo Selecionar: vários itens para vender/descartar de uma vez
 
-  favs() { if (!S.invFav || typeof S.invFav !== 'object') S.invFav = {}; return S.invFav; },
+  favs() {
+    if (!S.invFav || typeof S.invFav !== 'object') S.invFav = {};
+    // a estrela é da peça, não do espaço: converte as antigas ('eq:arma') para a peça equipada
+    const f = S.invFav, q = S.gear && S.gear.equip;
+    if (q) for (const k of Object.keys(q)) if (f['eq:' + k]) { if (q[k]) f['g:' + q[k].id] = 1; delete f['eq:' + k]; }
+    return f;
+  },
   // over: troca de cores (ex.: a pedra do anel na cor do elemento, Icons.GEM)
   ic(name, cls = '', over) {
     if (!Icons.ART[name]) return '';
@@ -94,7 +100,7 @@ const Inv = {
     }
     if (this.sel && this.sel.startsWith('eq:')) {
       const it = Gear.ensure().equip[this.sel.slice(3)];
-      if (it) return { key: this.sel, kind: 'gear', cat: 'equip', icon: INV_SLOT_ICON[it.slot], name: Gear.title(it), qty: 1, r: it.r, rc: RARITIES[it.r].color, worn: true, ref: it, fav: !!this.favs()[this.sel] };
+      if (it) return { key: this.sel, kind: 'gear', cat: 'equip', icon: INV_SLOT_ICON[it.slot], name: Gear.title(it), qty: 1, r: it.r, rc: RARITIES[it.r].color, worn: true, ref: it, fav: !!this.favs()['g:' + it.id] };
       this.sel = null;
     }
     return L.find(e => e.key === this.sel) || null;
@@ -135,9 +141,8 @@ const Inv = {
       else if (t.dataset.iact) this.act(t.dataset.iact);
       Sfx.play('ui'); this.render(true);
     });
-    Loot.bind($('inv-loot'));
+    AutoVenda.bind($('inv-av'));
     $('inv-autoequip').addEventListener('change', e => { Gear.ensure().autoEquip = e.target.checked; if (e.target.checked) Gear.equipBest(); writeSave(); this.render(true); });
-    $('inv-autosell').addEventListener('change', e => { Gear.ensure().autoSell = +e.target.value; writeSave(); this.render(true); e.target.blur(); });
   },
   // abre o inventário (na aba pedida); se já estiver aberto na mesma aba, fecha
   open(tab) {
@@ -149,10 +154,12 @@ const Inv = {
   },
   pages() { return Math.max(1, Math.ceil(this.list().length / INV_PER)); },
   sellable(e) { return (e.kind === 'gear' && !e.worn) || (e.kind === 'ring' && !e.eq); },
+  // preço da venda de um item da mochila: equipamento paga ◆, anel paga ✦
+  valor(e) { return e.kind === 'gear' ? { frags: Gear.sellValue(e.ref), gold: 0 } : { frags: 0, gold: RING_RARITIES[e.ref.r].refund }; },
   // valor da seleção: ◆ dos equipamentos e ✦ dos anéis
   pickInfo() {
     const L = this.all().filter(e => this.pick.has(e.key) && this.sellable(e));
-    let frags = 0, gold = 0; for (const e of L) { if (e.kind === 'gear') frags += Gear.sellValue(e.ref); else gold += RING_RARITIES[e.ref.r].refund; }
+    let frags = 0, gold = 0; for (const e of L) { const v = this.valor(e); frags += v.frags; gold += v.gold; }
     return { L, frags, gold };
   },
   actMulti(a) {
@@ -168,7 +175,7 @@ const Inv = {
     this.pick.clear(); this.sel = null; writeSave(); UI.full = true; UI.dirty = true;
   },
   act(a) {
-    if (a === 'loot') { this.lootView = !this.lootView; this._log = null; if (this.lootView) { this.multi = false; this.pick.clear(); $('inv-loot').innerHTML = Loot.html(); } return; }
+    if (a === 'autovenda') { if (this.avView) AutoVenda.fecha(); else { this.multi = false; this.pick.clear(); AutoVenda.abre(); } return; }
     if (this.multi && ['sell', 'drop', 'pickpage', 'pickclear'].includes(a)) {
       if (a === 'pickpage') { const pg = this.list().slice(this.page * INV_PER, this.page * INV_PER + INV_PER); for (const e of pg) if (this.sellable(e)) this.pick.add(e.key); return; }
       return this.actMulti(a);
@@ -176,7 +183,7 @@ const Inv = {
     const L = this.all(), e = this.selected(L); if (!e) return;
     const g = Gear.ensure();
     if (a === 'summon1' || a === 'summon10') { Rings.summon(a === 'summon10' ? 10 : 1); return; }
-    if (a === 'fav') { if (e.kind === 'ringslot') return; const k = e.kind === 'ring' ? 'ring:' + e.ref.id : e.key, f = this.favs(); if (f[k]) delete f[k]; else f[k] = 1; writeSave(); return; }
+    if (a === 'fav') { if (e.kind === 'ringslot') return; const k = e.kind === 'ring' ? 'ring:' + e.ref.id : e.kind === 'gear' ? 'g:' + e.ref.id : e.key, f = this.favs(); if (f[k]) delete f[k]; else f[k] = 1; writeSave(); return; }
     if (e.kind === 'gear') {
       const it = e.ref;
       if (a === 'equip') { if (e.worn) Gear.unequip(it.slot); else { Gear.equip(it, false); this.sel = 'eq:' + it.slot; } }
@@ -203,7 +210,7 @@ const Inv = {
   render(force) {
     const all = this.all();
     const nb = $('nav-bag-count'); if (nb) nb.textContent = all.length;
-    if (!UI.visible('p-inv')) return;
+    if (!UI.visible('p-inv')) { if (this.avView) AutoVenda.fecha(); return; } // fechar a Mochila cancela o painel da Auto Venda
     const L = this.list(), pages = Math.max(1, Math.ceil(L.length / INV_PER));
     this.page = Math.min(this.page, pages - 1);
     if (!this.inFilter(this.selected(all), L)) this.sel = L.length ? L[0].key : null;
@@ -242,9 +249,9 @@ const Inv = {
     // páginas: setas e "1 de 3"
     const pager = `<button class="inv-pg arrow" data-ipage="<" title="Página anterior" ${this.page ? '' : 'disabled'}>&lt;</button><span class="inv-pn">${this.page + 1} de ${pages}</span><button class="inv-pg arrow" data-ipage=">" title="Próxima página" ${this.page < pages - 1 ? '' : 'disabled'}>&gt;</button>`;
     const det = this.multi ? this.multiDetail() : this.detail(sel);
-    const bar = this.multi ? this.multiBar() : this.bar(sel);
-    const html = [head, this.tab, eq, grid, pager, this.page, pages, det, bar, g.autoEquip, g.autoSell, this.multi, this.lootView].join('|');
-    if (this.lootView) { const lg = Loot.logHtml(); if (lg !== this._log) { this._log = lg; const el = $('lt-log'); if (el) el.innerHTML = lg; } }
+    const bar = this.multi ? this.multiBar() : this.bar(this.avView ? null : sel); // com o painel da Auto Venda aberto, Equipar e Vender ficam desligados
+    const html = [head, this.tab, eq, grid, pager, this.page, pages, det, bar, g.autoEquip, this.multi, this.avView].join('|');
+    if (this.avView) AutoVenda.atualiza();
     if (!force && html === this._html) return;
     this._html = html;
     $('inv-sub').textContent = head;
@@ -252,9 +259,9 @@ const Inv = {
     $('inv-sort').value = this.sort;
     $('inv-eq').innerHTML = eq;
     $('inv-opts').classList.toggle('hidden', this.tab !== 'equip');
-    $('inv-autoequip').checked = !!g.autoEquip; $('inv-autosell').value = String(g.autoSell);
+    $('inv-autoequip').checked = !!g.autoEquip;
     $('inv-grid').innerHTML = grid;
-    document.querySelector('#p-inv .inv-main').classList.toggle('hidden', this.lootView); $('inv-loot').classList.toggle('hidden', !this.lootView);
+    document.querySelector('#p-inv .inv-main').classList.toggle('hidden', this.avView); $('inv-av').classList.toggle('hidden', !this.avView);
     const mb = $('inv-multi'); mb.textContent = this.multi ? 'Cancelar' : 'Selecionar'; mb.classList.toggle('on', this.multi);
     $('inv-count').textContent = `${fmt(L.length)} ${L.length === 1 ? 'item' : 'itens'}`;
     $('inv-pager').innerHTML = pager;
@@ -372,7 +379,7 @@ const Inv = {
     return `<div class="inv-money">${this.ic('frag')}<div><small>Fragmentos</small><b>${fmt(S.frags)}</b></div></div>
       <button class="inv-btn green" data-iact="equip" ${eqOk ? '' : 'disabled'}>${this.ic(eqTxt === 'Usar' ? 'potion' : 'sword')}<span>${eqTxt}</span></button>
       <button class="inv-btn gold" data-iact="sell" ${sellOk ? '' : 'disabled'}>${this.ic('pack')}<span>${sellTxt}</span></button>
-      <button class="inv-btn loot ${Loot.on() ? 'on' : ''}" data-iact="loot" title="Filtro do que cai: o que vai para o Inventário e o que é vendido">${this.ic('chest')}<span>Loot automático</span><i>${Loot.on() ? 'ON' : 'OFF'}</i></button>
+      <button class="inv-btn av ${this.avView ? 'on' : ''}" data-iact="autovenda" title="Auto Venda • ${AutoVenda.resumo()}">${this.ic('chest')}<span>Auto Venda<small>${AutoVenda.resumo()}</small></span></button>
       <div class="inv-money gold">${this.ic('gold')}<div><small>Frag. Dourados</small><b>${fmt(S.gold || 0)}</b></div></div>`;
   },
 };
