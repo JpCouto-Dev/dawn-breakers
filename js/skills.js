@@ -808,7 +808,8 @@ const MagoFX = {
   QBOX: [-62, -86], QT: [0, 3, 6, 9, 13, 17, 22, 28, 32, 36],
   // E: o Mago fica em x = 40 e a esfera em x = 124 da célula (chão em y = 100). Entre a e b (unidades da célula)
   // fica o raio que estica; antes de a o pedaço preso ao Mago, depois de b o pedaço preso à esfera
-  ECUT: [[999, 999], [75, 85], [76, 104], [74, 94], [76, 86], [64, 76], [60, 68], [62, 82], [62, 80], [54, 64], [0, 0], [0, 0]],
+  // (b sempre antes dos arcos da esfera: o que fica entre a e b estica, e a esfera não pode sair cortada)
+  ECUT: [[999, 999], [75, 85], [76, 84], [74, 92], [76, 86], [64, 76], [60, 68], [62, 78], [62, 78], [54, 64], [0, 0], [0, 0]],
   ok() { return !!this.F; },
   load() {
     Loader.usa('img/skills/mago-efeitos-v1.png', im => {
@@ -828,6 +829,16 @@ const MagoFX = {
     const dx = x + (sx - q.ox) / U - a, ww = w == null ? (ex - sx) / U : w * (ex - sx) / ((b - a) * U);
     ctx.drawImage(im, sx, 0, ex - sx, im.height, x + (w == null ? (sx - q.ox) / U : (sx - q.ox - a * U) / U * (w / (b - a))), y - q.oy / U, ww, im.height / U);
   },
+  // o pedaço [a, b) do quadro i da E ocupando a largura L a partir de x = 0. Os raios (7 e 8) se repetem espelhados, em
+  // número ímpar de vezes: as emendas casam e o zigue-zague não vira uma linha esticada. Os outros só esticam
+  raio(ctx, i, el, a, b, L) {
+    const q = this.F.E[i], im = this.cv('E', i, el), U = this.U, sx = a * U + q.ox, sw = (b - a) * U;
+    const n = i === 7 || i === 8 ? Math.max(1, Math.round((L / (b - a) - 1) / 2) * 2 + 1) : 1, w = L / n;
+    for (let k = 0; k < n; k++) {
+      ctx.save(); ctx.translate(k % 2 ? (k + 1) * w : k * w, 0); if (k % 2) ctx.scale(-1, 1);
+      ctx.drawImage(im, sx, 0, sw, im.height, -.2, -100 - q.oy / U, w + .4, im.height / U); ctx.restore();
+    }
+  },
   drawQ(ctx, o, cx, cy) {
     const t = o.t; let i = 0; while (i < this.QT.length - 1 && t >= this.QT[i + 1]) i++;
     ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = t > 37 ? Math.max(0, (40 - t) / 3) : 1;
@@ -841,14 +852,19 @@ const MagoFX = {
   },
   // parte = 'mago' (círculo e faísca, pode ir atrás do boneco), 'resto' (raio e esfera) ou tudo
   drawE(ctx, o, cx, cy, parte) {
-    const p = Game.player, t = o.t, i = this.quadroE(t), [a, b] = this.ECUT[i], d = o.dir;
+    const p = Game.player, t = o.t, d = o.dir;
     const mx = Math.round(p.cx - cx), my = Math.round(p.y + p.h - cy), ex = Math.round(o.x - cx), ey = Math.round(o.gy - cy);
+    // quadros 7 e 8 têm o raio ligado ao Mago: perto demais (ou do outro lado) não cabe raio, usa os mesmos sem ele (5 e 6)
+    const falta = k => (ex - mx) * d - (this.ECUT[k][0] - 40) - (124 - this.ECUT[k][1]);
+    let i = this.quadroE(t); if ((i === 7 || i === 8) && falta(i) < 4) i -= 2;
+    else if ((i === 3 && falta(3) < 0) || (i === 2 && falta(2) < -30)) i = 4; // a esfera nascendo, idem (4 = esfera sem raio)
+    const [a, b] = this.ECUT[i];
     ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = t > 108 ? Math.max(0, (112 - t) / 4) : 1;
     if (parte !== 'resto') { ctx.save(); ctx.translate(mx, my); ctx.scale(d, 1); this.parte(ctx, 'E', i, o.el, -1e3, a, -40, -100); ctx.restore(); }
     if (parte !== 'mago') {
       // raio: do fim do pedaço do Mago até o começo do pedaço da esfera
-      const L = (ex - mx) * d - (a - 40) - (124 - b);
-      if (b > a && L > 0) { ctx.save(); ctx.translate(mx, my); ctx.scale(d, 1); ctx.transform(1, (ey - my) / ((ex - mx) * d || 1), 0, 1, 0, 0); this.parte(ctx, 'E', i, o.el, a, b, -40 + a, -100, L); ctx.restore(); }
+      const L = falta(i);
+      if (b > a && L > 0) { ctx.save(); ctx.translate(mx, my); ctx.scale(d, 1); ctx.translate(a - 40, 0); ctx.transform(1, (ey - my) / L, 0, 1, 0, 0); this.raio(ctx, i, o.el, a, b, L); ctx.restore(); }
       ctx.save(); ctx.translate(ex, ey); ctx.scale(d, 1); this.parte(ctx, 'E', i, o.el, b, 1e3, -124, -100); ctx.restore();
     }
     ctx.restore();
