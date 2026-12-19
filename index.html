@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Dawn Breakers · v0.2 idle</title>
   <link rel="preload" as="image" href="img/loading.webp?v=1" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.css?v=77">
+  <link rel="stylesheet" href="css/style.css?v=78">
   <link rel="stylesheet" href="css/skin.css?v=3">
 </head>
 <body>
@@ -233,15 +233,16 @@
       </section>
 
       <!-- FORJA -->
-      <section class="panel" id="p-status" data-pos="left:50%;top:92px;transform:translateX(-50%)">
-        <div class="ph"><span class="pico">📈</span><div class="ptitle"><small>ATRIBUTOS</small>STATUS</div>
-          <div class="pbtns"><button data-act="lock">🔓</button><button data-act="close">✕</button></div></div>
+      <section class="panel" id="p-status" tabindex="-1" data-pos="left:50%;top:108px;transform:translateX(-50%)">
+        <div class="ph"><span class="pico">📈</span><div class="ptitle">Status<small>Atributos e build</small></div>
+          <p class="st-dica">Use fragmentos para subir os atributos · Shift+clique = até +5</p>
+          <div class="st-sd"><i id="st-los"></i><span>Fragmentos</span><b id="st-points">0</b></div>
+          <div class="pbtns"><button data-act="lock" aria-label="Travar posição e tamanho">🔓</button><button data-act="close" aria-label="Fechar Status">✕</button></div></div>
         <div class="pb">
-          <div class="st-head">
-            <div>Fragmentos <b>◆ <span id="st-points">0</span></b><small>Use fragmentos para subir os atributos · Shift+clique = até +5</small></div>
-          </div>
-          <label class="check"><input type="checkbox" id="attrauto"> Comprar Status automaticamente</label>
-          <div id="status-list"></div>
+          <div class="st-col st-esq"><h3>Sua build</h3><dl id="st-build"></dl>
+            <label class="check"><input type="checkbox" id="attrauto"> Comprar Status automaticamente</label></div>
+          <div class="st-col st-meio"><h3>Atributos <span id="st-can"></span></h3><div id="status-list"></div></div>
+          <div class="st-col st-dir"><h3>Comparativo</h3><div id="st-comp"></div></div>
         </div>
       </section>
       <section class="panel" id="p-aneis" data-pos="left:50%;top:92px;transform:translateX(-50%)">
@@ -369,7 +370,7 @@
 
   <script src="js/input.js?v=21"></script>
   <script src="js/classes.js?v=29"></script>
-  <script src="js/rooms.js?v=16"></script>
+  <script src="js/rooms.js?v=17"></script>
   <script src="js/gear.js?v=17"></script>
   <script src="js/art.js?v=41"></script>
   <script src="js/scenery.js?v=3"></script>
@@ -379,7 +380,7 @@
   <script src="js/refart.js?v=43"></script>
   <script src="js/hero.js?v=45"></script>
   <script src="js/outfits.js?v=15"></script>
-  <script src="js/ui.js?v=73"></script>
+  <script src="js/ui.js?v=74"></script>
   <script src="js/game.js?v=119"></script>
   <script src="js/skins.js?v=25"></script>
   <script src="js/bosses.js?v=10"></script>
@@ -399,10 +400,11 @@
   <script src="js/admin.js?v=11"></script>
   <script src="js/inventory.js?v=13"></script>
   <script src="js/corpo.js?v=4"></script>
+  <script src="js/status.js?v=1"></script>
   <script src="js/autovenda.js?v=1"></script>
   <script src="js/update.js?v=3"></script>
   <script src="js/automacao.js?v=1"></script>
-  <script src="js/chat.js?v=6"></script>
+  <script src="js/chat.js?v=7"></script>
   <script src="js/vendor/supabase-2.120.0.js"></script>
   <script src="js/nuvem.js?v=5"></script>
   <script src="js/pvp.js?v=7"></script>

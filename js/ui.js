@@ -230,8 +230,7 @@ const UI = {
     });
     $('forja-list').addEventListener('click', e => { const b = e.target.closest('[data-forge]'); if (!b) return; const it = S.gear.equip[b.dataset.forge]; let n = e.shiftKey ? 5 : 1; while (n-- > 0 && Gear.upgrade(it)); this.full = true; });
     $('autobuy').addEventListener('change', e => { S.autoBuy = e.target.checked; if (S.autoBuy) autoSpend(); writeSave(); this.full = true; });
-    $('status-list').addEventListener('click', e => { const b = e.target.closest('[data-attr]'); if (b) { addAttr(b.dataset.attr, e.shiftKey ? 5 : 1); writeSave(); } });
-    $('attrauto').addEventListener('change', e => { S.attrAuto = e.target.checked; if (S.attrAuto) autoSpend(); writeSave(); this.full = true; });
+    $('attrauto').addEventListener('change', e => { S.attrAuto = e.target.checked; if (S.attrAuto) autoSpend(); writeSave(); this.full = true; Status.render(); });
     $('autoclaim').addEventListener('change', e => { S.autoClaim = e.target.checked; if (S.autoClaim) { S.daily.tasks.forEach((t, i) => Quests.claim(i)); Quests.claimBonus(); } writeSave(); this.full = true; });
     $('quest-list').addEventListener('click', e => { const b = e.target.closest('[data-claim]'); if (!b) return; if (b.dataset.claim === 'bonus') Quests.claimBonus(); else Quests.claim(+b.dataset.claim); });
     // equipamento
@@ -255,8 +254,9 @@ const UI = {
     $('p-equip').classList.add('hidden'); $('p-aneis').classList.add('hidden'); // a invocação de anéis também foi para o Inventário
     Inv.init();
     if (typeof Corpo !== 'undefined') Corpo.init(); // janela Equipamentos
+    Status.init();
     // botões nunca ficam com foco (senão Espaço/Enter os acionaria)
-    document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(e.detail === 0 && b.closest('#p-loja, #p-corpo'))) b.blur(); }, true); // Loja e Equipamentos: clique pelo teclado mantém o foco
+    document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(e.detail === 0 && b.closest('#p-loja, #p-corpo, #p-status'))) b.blur(); }, true); // Loja, Equipamentos e Status: clique pelo teclado mantém o foco
     document.addEventListener('mouseup', () => { if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); });
     this.updateNav();
   },
@@ -370,7 +370,8 @@ const UI = {
     if ((p.id === 'p-auto' || p.id === 'p-registro') && !(this.layout[p.id] || {}).col2) this.layout[p.id] = { col2: 1 };
     // Loja nova (2026-12-19): posição e tamanho da janela antiga não servem mais
     // Equipamentos também (era a janela estreita "Inventário")
-    if ((p.id === 'p-loja' || p.id === 'p-corpo') && !(this.layout[p.id] || {}).v2) this.layout[p.id] = { v2: 1 };
+    // Status também (era uma coluna só)
+    if ((p.id === 'p-loja' || p.id === 'p-corpo' || p.id === 'p-status') && !(this.layout[p.id] || {}).v2) this.layout[p.id] = { v2: 1 };
     const L = this.layout[p.id] || {};
     p.style.cssText = L.pos || p.dataset.pos;
     // ao iniciar o jogo todos os painéis começam fechados; só a barra de atalhos de cima fica visível
@@ -454,7 +455,7 @@ const UI = {
     const p = $(id);
     const hide = !p.classList.contains('hidden');
     p.classList.toggle('hidden', hide);
-    if (!hide) { if (id === 'p-inv') this.placeInv(p); if (id === 'p-inv' || id === 'p-corpo') this.placeCorpo(); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); if (id === 'p-loja') Loja.abriu(); if ((id === 'p-loja' || id === 'p-corpo') && !p.contains(document.activeElement)) p.focus({ preventScroll: true }); } // com o foco na janela, o Tab entra nela
+    if (!hide) { if (id === 'p-inv') this.placeInv(p); if (id === 'p-inv' || id === 'p-corpo') this.placeCorpo(); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); if (id === 'p-loja') Loja.abriu(); if (id === 'p-status') Status.abriu(); if ((id === 'p-loja' || id === 'p-corpo' || id === 'p-status') && !p.contains(document.activeElement)) p.focus({ preventScroll: true }); } // com o foco na janela, o Tab entra nela
     this.saveLayout(p, { hidden: hide });
     this.updateNav();
     this.dirty = true; this.full = true;
@@ -792,20 +793,7 @@ const UI = {
   renderStatus() {
     const can = ATTRS.filter(a => !Stats.attrMaxed(a) && S.frags >= Stats.attrCost(a)).length;
     const badge = $('nav-attr-count'); badge.textContent = can; badge.style.display = can ? '' : 'none';
-    if (!this.visible('p-status')) return;
-    $('attrauto').checked = !!S.attrAuto;
-    $('st-points').textContent = fmt(S.frags);
-    let html = '';
-    for (const a of ATTRS) {
-      const v = Stats.attr(a.id), max = Stats.attrMaxed(a), cost = Stats.attrCost(a), ok = !max && S.frags >= cost;
-      html += `<div class="up attr-row">
-        <div class="u-icon">${a.icon}</div>
-        <div class="u-info"><b>${a.name}</b> <span class="attr-v">${v}${a.max ? '/' + a.max : ''}</span><small>${a.desc}</small><small class="attr-eff">${a.eff(v)}</small></div>
-        <button class="sbtn ${ok ? 'gold' : ''}" data-attr="${a.id}" ${ok ? '' : 'disabled'} title="Shift+clique: até +5">${max ? 'Máx.' : '◆ ' + fmt(cost)}</button>
-      </div>`;
-    }
-    html += `<div class="u-stats">Dano <b>${Stats.dmg()}</b> · Crítico <b>${(Stats.crit() * 100).toFixed(1)}%</b> · Bloqueio <b>${(Stats.block() * 100).toFixed(0)}%</b> · Recarga <b>${Stats.atkCD()}</b> · Vida <b>${Stats.maxHp()}</b> · Fragmentos <b>x${Stats.fragMult().toFixed(2)}</b> · XP <b>x${Stats.xpMult().toFixed(2)}</b></div>`;
-    if (this._status !== html) { this._status = html; $('status-list').innerHTML = html; }
+    Status.render(); // js/status.js
   },
   renderQuests() {
     Quests.ensure();

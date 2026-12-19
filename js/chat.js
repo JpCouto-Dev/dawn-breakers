@@ -119,7 +119,7 @@ const Chat = (() => {
     if (e.key !== 'Enter' || e.repeat) return;
     if (typeof Game === 'undefined' || Game.mode !== 'play') return;
     const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-    if (t && t.closest && t.closest('#p-loja, #p-corpo') && !t.matches('.panel')) return; // na Loja e em Equipamentos o Enter aciona o botão em foco
+    if (t && t.closest && t.closest('#p-loja, #p-corpo, #p-status') && !t.matches('.panel')) return; // na Loja, em Equipamentos e em Status o Enter aciona o botão em foco
     e.preventDefault(); e.stopPropagation();
     if (!open) show();
     else if (inp.value.trim()) { send(); inp.focus(); }
