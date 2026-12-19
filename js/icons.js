@@ -77,6 +77,11 @@ const Icons = {
     crystal: ['.....CW.....', '....CWCc....', '...CWCCCc...', '..CWCCCCcc..', '..CCCCCCcc..', '..cCCCCCcc..', '...cCCCcc...', '....cCcc....', '.....cc.....'],
     chest: ['..bbbbbbbb..', '.bBBBBBBBBb.', '.bBOOOOOOBb.', '.bbbbYYbbbb.', '.bBBBYoBBBb.', '.bBBBBBBBBb.', '.bBOOOOOOBb.', '.bbbbbbbbbb.'],
     quiver: ['.......s.W..', '......s.W.s.', '.....sWs.s..', '....bBbs....', '...bBBb.....', '..bBBb......', '.bBOBb......', '.bBBb.......', 'bBOb........', 'bBb.........', 'bb..........'],
+    // Loja (2026-12-19)
+    ruby: ['.....rr.....', '...rRRRRr...', '..rRWWRRRr..', '.rRWRRRRrRr.', '.rRRRRRRrRr.', '.rRWRRRRrrr.', '.rRWRRRRrrr.', '.rRRRRRRrrr.', '.rrRRRRrrrr.', '..rrRRrrrr..', '...rrrrrr...', '.....rr.....'],
+    crown: ['.......Y.......', 'Y.....YyY.....Y', 'YY....YRY....YY', 'YyY..YYyYY..YYO', 'YyYYYYyYYYYYYYO', '.YyYYYyYYYYYYO.', '.YyYYRRYYRRYYO.', '.YYYYRRYYRRYOO.', '..oooooooooooo.', '..YyYYYYYYYOOO.'],
+    shirt: ['...ee....ee...', '.eEEeeeeeeEEe.', 'eEEEEeeeeEEEEe', 'eEWEEEEEEEEEEe', 'eEEeEEEEEEeEEe', '.ee.EWEEEE.ee.', '....EWEEEe....', '....EWEEEe....', '....EEEEEe....', '....EEEEEe....', '....EEEEee....', '....eeeeee....'],
+    people: ['...EEE...eee...', '..EEEEE.eeeee..', '..EEEEE.eeeee..', '...EEE...eee...', '...............', '.YYYYYYY.OOOO..', 'YYYYYYYYY.OOOO.', 'YYYYYYYYY.OOOO.', 'YYYYYYYYY.OOOO.'],
     star: ['.....YY.....', '.....YY.....', '....YYYY....', 'YYYYYWYYYYYY', '.YYYYYYYYYY.', '..YYYYYYYY..', '..YYYYOYYY..', '.YYYO..OYYY.', '.YYO....OYY.', '.YO......OY.'],
   },
   // emoji → ícone (variações com e sem o seletor ️)

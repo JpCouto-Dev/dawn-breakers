@@ -39,7 +39,7 @@ const DEFAULT_HIDDEN = ['p-bestiario', 'p-hunts', 'p-bosses', 'p-forja', 'p-stat
 
 // ---------- poções da Loja (ainda sem efeito; só aparecem na lista) ----------
 const POTIONS = [
-  { id: 'essencia', name: 'Poção de Essência', color: ['#8fd8ff', '#2f7fe0', '#163a8a'], desc: 'Recupera 30% da Essência máxima.', cost: 1 },
+  { id: 'essencia', name: 'Poção de Mana', color: ['#8fd8ff', '#2f7fe0', '#163a8a'], desc: 'Recupera 30% da Essência máxima.', cost: 1 },
   { id: 'vida', name: 'Poção de Vida', color: ['#ff9a9a', '#e0303a', '#7a0f1a'], desc: 'Cura 10% da vida máxima.', cost: 1 },
 ];
 // compra uma poção com Fragmentos comuns (◆)
@@ -212,17 +212,6 @@ const UI = {
       else if (b.dataset.rscrap) { const r = Rings.ensure().list.find(x => x.id === +b.dataset.rscrap); if (r && (r.r < 2 || this.sure('rscrap' + r.id, `Desfazer ${Rings.name(r)} (${RING_RARITIES[r.r].name})?`))) Rings.scrap(r.id); }
       else if (b.dataset.rscrapall !== undefined) Rings.scrapNormals();
     });
-    $('shop-list').addEventListener('click', e => { const b = e.target.closest('[data-buyammo]'); if (b) Cls.buyAmmo(+b.dataset.buyammo); const pb = e.target.closest('[data-buypot]'); if (pb) buyPotion(pb.dataset.buypot); const ub = e.target.closest('[data-usepot]'); if (ub) usePotion(ub.dataset.usepot); });
-    // quantidade das poções: atualiza o total do botão enquanto digita
-    $('shop-list').addEventListener('input', e => {
-      const id = e.target.dataset && e.target.dataset.potqty; if (!id) return;
-      const v = Math.max(1, Math.min(POT_QTY_MAX, Math.floor(+e.target.value || 1))); potQty[id] = v;
-      const pt = POTIONS.find(x => x.id === id), b = $('shop-list').querySelector(`[data-buypot="${id}"]`);
-      if (b && pt) { const ok = S.frags >= pt.cost * v; b.textContent = `Comprar · ◆ ${fmt(pt.cost * v)}`; b.disabled = !ok; b.classList.toggle('gold', ok); }
-    });
-    $('shop-list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.potqty) { buyPotion(e.target.dataset.potqty); e.target.blur(); } e.stopPropagation(); });
-    $('shop-list').addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.potqty) { e.target.value = potQty[e.target.dataset.potqty]; this._shop = null; } });
-    $('shop-list').addEventListener('change', e => { if (e.target.id === 'autoammo') { S.autoAmmo = e.target.checked; if (S.autoAmmo && S.ammo < 40) Cls.autoAmmo(); writeSave(); this.full = true; this.dirty = true; } });
     $('t-new').addEventListener('click', () => this.openCreate(false));
 
     // cliques dentro dos painéis (delegação)
@@ -267,7 +256,7 @@ const UI = {
     Inv.init();
     if (typeof Corpo !== 'undefined') Corpo.init(); // Inventário do corpo (TESTE 2026-12-14)
     // botões nunca ficam com foco (senão Espaço/Enter os acionaria)
-    document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); }, true);
+    document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(e.detail === 0 && b.closest('#p-loja'))) b.blur(); }, true); // Loja: clique pelo teclado mantém o foco
     document.addEventListener('mouseup', () => { if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); });
     this.updateNav();
   },
@@ -378,6 +367,8 @@ const UI = {
     // 2026-12-10: Automação fixa à direita (aberta) e Analyzer embaixo do Perfil, à esquerda;
     // posição antiga guardada desses dois é descartada uma vez
     if ((p.id === 'p-auto' || p.id === 'p-registro') && !(this.layout[p.id] || {}).col2) this.layout[p.id] = { col2: 1 };
+    // Loja nova (2026-12-19): posição e tamanho da janela antiga não servem mais
+    if (p.id === 'p-loja' && !(this.layout[p.id] || {}).v2) this.layout[p.id] = { v2: 1 };
     const L = this.layout[p.id] || {};
     p.style.cssText = L.pos || p.dataset.pos;
     // ao iniciar o jogo todos os painéis começam fechados; só a barra de atalhos de cima fica visível
@@ -452,7 +443,7 @@ const UI = {
     const p = $(id);
     const hide = !p.classList.contains('hidden');
     p.classList.toggle('hidden', hide);
-    if (!hide) { if (id === 'p-inv') this.placeInv(p); if (id === 'p-inv' || id === 'p-corpo') this.placeCorpo(); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); }
+    if (!hide) { if (id === 'p-inv') this.placeInv(p); if (id === 'p-inv' || id === 'p-corpo') this.placeCorpo(); this.front(p); if (id === 'p-corpo' && typeof Corpo !== 'undefined') Corpo.render(true); if (id === 'p-loja') Loja.abriu(); }
     this.saveLayout(p, { hidden: hide });
     this.updateNav();
     this.dirty = true; this.full = true;
@@ -786,35 +777,7 @@ const UI = {
     html += rest.length ? rest.map(r => this.ringCard(r, false, RG.last.includes(r.id))).join('') : '<div class="hint">Vazia.</div>';
     if (this._rings !== html) { this._rings = html; $('ring-list').innerHTML = html; }
   },
-  renderShop() {
-    const sp = Cls.supply();
-    if (!this.visible('p-loja')) return;
-    let html = '';
-    if (!sp) html = '<div class="hint">O Guerreiro luta com a agulha e não precisa de suprimentos. Arqueiro e Mago compram flechas e cargas de magia aqui.</div>';
-    else {
-      const c = Cls.packCost();
-      html = `<div class="shop-item">
-        <div class="u-icon">${sp.icon}</div>
-        <div class="u-info"><b>${sp.name}</b> <span class="muted">você tem <b>${fmt(S.ammo)}</b></span><small>${sp.desc} Sem ${sp.name.toLowerCase()}, o golpe de perto é 5x mais fraco.</small></div>
-      </div>
-      <div class="shop-btns">${[1, 5, 20].map(n => `<button class="sbtn ${S.frags >= c * n ? 'gold' : ''}" data-buyammo="${n}" ${S.frags >= c * n ? '' : 'disabled'}>+${fmt(n * ARROW_PACK)} · ◆ ${fmt(c * n)}</button>`).join('')}</div>
-      <label class="check"><input type="checkbox" id="autoammo" ${S.autoAmmo ? 'checked' : ''}> Comprar automaticamente quando estiver acabando</label>
-      <div class="u-stats">O preço acompanha a melhor área liberada (◆ ${fmt(c)} a cada ${ARROW_PACK} ${sp.one}s). Com a compra automática, a compra de Status deixa uma reserva para a Loja.</div>`;
-    }
-    // poções (pedido do usuário): custam 1 Fragmento comum cada
-    html += `<div class="shop-sec">Poções</div>` + POTIONS.map(pt => { const q = potQty[pt.id] || 1, tot = pt.cost * q, ok = S.frags >= tot, n = (S.potions && S.potions[pt.id]) || 0;
-      const cd = potionCD(pt.id);
-      return `<div class="potion-box"><div class="shop-item potion">
-        <div class="u-icon">${potionIcon(pt.color)}</div>
-        <div class="u-info"><b>${pt.name}</b> <span class="muted">você tem <b>${fmt(n)}</b></span><small>${pt.desc} ◆ ${fmt(pt.cost)} cada.</small></div>
-        <button class="sbtn" data-usepot="${pt.id}" ${n > 0 && !cd ? '' : 'disabled'}>${cd ? (cd / 60).toFixed(1).replace('.', ',') + 's' : 'Usar'}</button>
-      </div>
-      <div class="pot-buy"><label>Quantidade <input type="number" min="1" max="${POT_QTY_MAX}" step="1" inputmode="numeric" data-potqty="${pt.id}" value="${q}"></label>
-        <button class="sbtn ${ok ? 'gold' : ''}" data-buypot="${pt.id}" ${ok ? '' : 'disabled'}>Comprar · ◆ ${fmt(tot)}</button></div></div>`; }).join('');
-    // não redesenha enquanto o jogador digita a quantidade (perderia o foco do campo)
-    const typing = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.potqty;
-    if (this._shop !== html && !typing) { this._shop = html; $('shop-list').innerHTML = html; }
-  },
+  renderShop() { if (typeof Loja !== 'undefined') Loja.vivo(); },
   renderStatus() {
     const can = ATTRS.filter(a => !Stats.attrMaxed(a) && S.frags >= Stats.attrCost(a)).length;
     const badge = $('nav-attr-count'); badge.textContent = can; badge.style.display = can ? '' : 'none';
@@ -1193,6 +1156,7 @@ const PanelStack = {
     while (this.list.length) {
       const p = document.getElementById(this.list[this.list.length - 1]);
       if (!p || p.classList.contains('hidden')) { this.list.pop(); continue; }
+      if (p.id === 'p-loja' && Loja.volta()) return true; // fecha primeiro o detalhe/confirmação da Loja
       p.classList.add('hidden');            // o observador tira da lista
       UI.saveLayout(p, { hidden: true }); UI.updateNav(); UI.dirty = true;
       Sfx.play('ui');

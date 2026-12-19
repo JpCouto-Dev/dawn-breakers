@@ -75,6 +75,15 @@ const Admin = {
         <fieldset><legend>Outfits (teste)</legend>
           <div class="ad-row"><button class="ad-btn gold" data-ad="ofsim">Liberar todos</button><button class="ad-btn" data-ad="ofnao">Bloquear todos</button></div>
         </fieldset>
+        <fieldset><legend>Loja (teste: Rubis e VIP de mentira)</legend>
+          <div class="ad-row"><button class="ad-btn gold" data-ad="ljon">Ligar teste</button><button class="ad-btn" data-ad="ljoff">Desligar</button><button class="ad-btn" data-ad="ljzera">Zerar</button></div>
+          <div class="ad-row"><button class="ad-btn" data-ad="ljrubis">+1.000 Rubis de teste</button></div>
+          <div class="ad-grid">
+            <label>VIP <select id="ad-ljvip"><option value="sem">Sem VIP</option><option value="teste">Em teste</option><option value="ativo">Ativo</option><option value="cancelado">Cancelado</option><option value="vencido">Vencido</option></select></label>
+            <label>Erro <select id="ad-ljfalha"><option value="">Nenhum</option><option value="compra">Na compra</option><option value="saldo">No saldo</option></select></label>
+          </div>
+          <div class="ad-row"><button class="ad-btn" data-ad="ljaplica">Aplicar VIP e erro</button></div>
+        </fieldset>
         </div>
       </div>`;
     document.getElementById('p-bestiario').parentNode.appendChild(p);
@@ -202,6 +211,10 @@ const Admin = {
       Skins.render();
       return this.done(a === 'ofsim' ? 'outfits liberados (clique na foto do Perfil)' : 'outfits bloqueados');
     }
+    if (a === 'ljon' || a === 'ljoff') { LojaServico.testeLiga(a === 'ljon'); return this.done(a === 'ljon' ? 'teste da Loja ligado' : 'teste da Loja desligado'); }
+    if (a === 'ljrubis') { LojaServico.testeRubis(1000); return this.done('+1.000 Rubis de teste'); }
+    if (a === 'ljaplica') { LojaServico.testeVip(this.el('ad-ljvip').value); LojaServico.testeFalha(this.el('ad-ljfalha').value); return this.done('teste da Loja: VIP e erro aplicados'); }
+    if (a === 'ljzera') { if (LojaServico.testeZera().includes(S.outfit)) Skins.clica(''); Skins.render(); return this.done('teste da Loja zerado'); }
     if (a === 'wear' || a === 'bag') return this.gear(a === 'wear');
     if (a === 'ring' || a === 'ringeq') return this.ring(a === 'ringeq');
   },

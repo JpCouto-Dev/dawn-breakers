@@ -63,8 +63,16 @@ const SKIN_TEXTO = {
 // só as funções daqui mudam. A compra (etapa 2) entra aqui como UMA operação: confere, debita e libera junto.
 const Conta = {
   KEY: 'dawn_conta',
-  ler() { try { const d = JSON.parse(Store.get(this.KEY) || '{}'); return { outfits: Array.isArray(d.outfits) ? d.outfits : [] }; } catch (e) { return { outfits: [] }; } },
-  gravar(d) { Store.set(this.KEY, JSON.stringify(d)); },
+  erro: false, // a última leitura falhou (registro estragado)
+  // modo de teste da Loja (js/loja-servico.js): Rubis e VIP de mentira, ligados só pelo painel ADMIN
+  testeNovo: () => ({ on: false, rubis: 0, vip: null, testeUsado: false, promoUsada: false, falha: '', tx: {}, pend: {} }),
+  ler() {
+    let d = {};
+    try { d = JSON.parse(Store.get(this.KEY) || '{}') || {}; this.erro = false; } catch (e) { this.erro = true; console.error('Conta: registro estragado', e); }
+    return { outfits: Array.isArray(d.outfits) ? d.outfits : [], teste: Object.assign(this.testeNovo(), d.teste) };
+  },
+  // true = gravou mesmo
+  gravar(d) { const j = JSON.stringify(d); Store.set(this.KEY, j); return Store.get(this.KEY) === j; },
   tem(id) { return this.ler().outfits.includes(id); },
   // só para teste (painel ADMIN)
   testeLiberar(on) { const d = this.ler(); d.outfits = on ? SKINS.map(s => s.id) : []; this.gravar(d); },
@@ -150,7 +158,7 @@ const Skins = {
     this.sel = id; this.render();
     if (!id || Conta.tem(id)) return this.equipa(id);
     Sfx.play('ui'); this.carrega(id).then(() => this.render());
-    UI.toast('Outfit bloqueado. A loja cash chega em breve.', 'info');
+    UI.toast('Outfit bloqueado. Veja na Loja, em Outfits.', 'info');
   },
 
   // ---------- janela ----------
@@ -196,7 +204,7 @@ const Skins = {
       return `<button class="of-card ${tem || on ? '' : 'trava'} ${on ? 'eq' : ''} ${s.id === this.sel ? 'sel' : ''}" data-skin="${s.id}" style="--rc:${R.color}">
         <span class="of-foto"><img src="${s.mini}" alt="" draggable="false">${tem || on ? '' : '<i>🔒</i>'}</span>
         <b>${s.nome}</b><em>${R.name}</em>
-        <span class="of-st">${er ? 'Erro ao carregar' : on ? 'Equipada' : tem ? 'Possuída' : fmt(s.preco) + ' cash'}</span></button>`;
+        <span class="of-st">${er ? 'Erro ao carregar' : on ? 'Equipada' : tem ? 'Possuída' : fmt(s.preco) + ' Rubis'}</span></button>`;
     }).join('') || `<div class="of-vazio">${this.filtro === 'possuidas' ? 'Nenhum outfit desta classe ainda.' : 'Nenhum outfit bloqueado.'}</div>`;
     $('of-lista').querySelectorAll('img').forEach(im => im.addEventListener('error', () => { im.parentNode.classList.add('falhou'); }));
     $('of-padrao').classList.toggle('gold', !eq);

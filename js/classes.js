@@ -79,7 +79,7 @@ const Cls = {
   supply() { return SUPPLIES[CLS]; },
   // preços acompanham o tier da melhor área liberada
   tierNow() { const r = ROOMS[bestHunt()]; return (r && r.tier) || 1; },
-  packCost() { const sp = this.supply(); return sp ? Math.max(10, Math.round(sp.base * Math.pow(1.7, this.tierNow() - 1))) : 0; },
+  packCost(c = CLS) { const sp = SUPPLIES[c]; return sp ? Math.max(10, Math.round(sp.base * Math.pow(1.7, this.tierNow() - 1))) : 0; },
   range() { return this.caster() ? 190 : 230; },
   cdExtra() { return (this.caster() ? 9 : CLS === 'arqueiro' ? 3 : 0) * 2; }, // x2: ver Stats.atkCD
 

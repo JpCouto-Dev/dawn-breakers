@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Dawn Breakers · v0.2 idle</title>
   <link rel="preload" as="image" href="img/loading.webp?v=1" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.css?v=72">
+  <link rel="stylesheet" href="css/style.css?v=73">
   <link rel="stylesheet" href="css/skin.css?v=3">
 </head>
 <body>
@@ -50,7 +50,7 @@
         </div>
         <button class="nav-btn" data-panel="p-hunts" title="Áreas de caça"><i><img class="hud-ico" src="img/hud/hunts.png?v=1" alt="" draggable="false"></i><span>Hunts</span></button>
         <button class="nav-btn" data-panel="p-bosses" title="Chefes semanais"><i><img class="hud-ico" src="img/hud/bosses.png?v=1" alt="" draggable="false"></i><span>Bosses</span></button>
-        <button class="nav-btn" data-panel="p-loja" title="Loja: flechas e cargas de magia"><i><img class="hud-ico" src="img/hud/loja.png?v=1" alt="" draggable="false"></i><span>Loja</span></button>
+        <button class="nav-btn" data-panel="p-loja" title="Loja: VIP, Rubis, outfits e suprimentos"><i><img class="hud-ico" src="img/hud/loja.png?v=1" alt="" draggable="false"></i><span>Loja</span></button>
         <button class="nav-btn" data-panel="p-forja" title="Forja: melhorar equipamentos"><i><img class="hud-ico" src="img/hud/forja.png?v=1" alt="" draggable="false"></i><span>Forja</span></button>
         <button class="nav-btn" data-panel="p-tarefas" title="Tarefas diárias e desafios (L)"><i><img class="hud-ico" src="img/hud/tarefas.png?v=1" alt="" draggable="false"></i><span>Tarefas</span><em id="nav-quest-count" class="badge attr">0</em></button>
         <button class="nav-btn" data-panel="p-status" title="Status (U)"><i><img class="hud-ico" src="img/hud/status.png?v=1" alt="" draggable="false"></i><span>Status</span><em id="nav-attr-count" class="badge attr">0</em></button>
@@ -116,7 +116,7 @@
           <div class="au-buy pot-auto">
             <span class="pa-title">Compra automática</span>
             <label class="pa-buy" title="Quando a Poção de Vida acabar, compra esta quantidade com Fragmentos comuns"><input type="checkbox" id="pa-buy-vida"> <i class="pa-dot vida"></i>Comprar Vida quando acabar: <input type="number" id="pa-buy-q-vida" min="1" max="9999" step="1" inputmode="numeric" value="10"></label>
-            <label class="pa-buy" title="Quando a Poção de Essência acabar, compra esta quantidade com Fragmentos comuns"><input type="checkbox" id="pa-buy-essencia"> <i class="pa-dot ess"></i>Comprar Essência quando acabar: <input type="number" id="pa-buy-q-essencia" min="1" max="9999" step="1" inputmode="numeric" value="10"></label>
+            <label class="pa-buy" title="Quando a Poção de Mana acabar, compra esta quantidade com Fragmentos comuns"><input type="checkbox" id="pa-buy-essencia"> <i class="pa-dot ess"></i>Comprar Essência quando acabar: <input type="number" id="pa-buy-q-essencia" min="1" max="9999" step="1" inputmode="numeric" value="10"></label>
           </div>
         </div>
       </section>
@@ -249,9 +249,14 @@
         <div class="pb"><div id="ring-list"></div></div>
       </section>
       <section class="panel" id="p-loja" data-pos="left:50%;top:92px;transform:translateX(-50%)">
-        <div class="ph"><span class="pico">🛒</span><div class="ptitle"><small>SUPRIMENTOS</small>LOJA</div>
-          <div class="pbtns"><button data-act="lock">🔓</button><button data-act="close">✕</button></div></div>
-        <div class="pb"><div id="shop-list"></div></div>
+        <div class="ph"><span class="pico"><img src="img/hud/loja.png?v=1" alt="" draggable="false"></span><div class="ptitle">Loja</div><span class="lj-teste hidden" id="lj-teste">Modo de teste</span>
+          <div class="lj-saldos" id="lj-saldos"></div>
+          <div class="pbtns"><button data-act="close" aria-label="Fechar a Loja">✕</button></div></div>
+        <div class="pb lj">
+          <nav class="lj-cats" id="lj-cats" aria-label="Categorias da Loja"></nav>
+          <div class="lj-area" id="lj-area"></div>
+          <div class="lj-dlg hidden" id="lj-dlg"></div>
+        </div>
       </section>
       <section class="panel" id="p-forja" data-pos="left:50%;top:92px;transform:translateX(-50%)">
         <div class="ph"><span class="pico">⚒</span><div class="ptitle"><small>MELHORAR EQUIPAMENTOS</small>FORJA</div>
@@ -362,7 +367,7 @@
   </div>
 
   <script src="js/input.js?v=20"></script>
-  <script src="js/classes.js?v=28"></script>
+  <script src="js/classes.js?v=29"></script>
   <script src="js/rooms.js?v=16"></script>
   <script src="js/gear.js?v=17"></script>
   <script src="js/art.js?v=41"></script>
@@ -373,9 +378,9 @@
   <script src="js/refart.js?v=43"></script>
   <script src="js/hero.js?v=45"></script>
   <script src="js/outfits.js?v=15"></script>
-  <script src="js/ui.js?v=69"></script>
+  <script src="js/ui.js?v=70"></script>
   <script src="js/game.js?v=119"></script>
-  <script src="js/skins.js?v=24"></script>
+  <script src="js/skins.js?v=25"></script>
   <script src="js/bosses.js?v=10"></script>
   <script src="js/quests.js?v=11"></script>
   <script src="js/rings.js?v=15"></script>
@@ -385,15 +390,18 @@
   <script src="js/auras.js?v=23"></script>
   <script src="js/bot.js?v=26"></script>
   <script src="js/impact.js?v=8"></script>
-  <script src="js/icons.js?v=9"></script>
+  <script src="js/icons.js?v=10"></script>
+  <script src="js/loja-catalogo.js?v=1"></script>
+  <script src="js/loja-servico.js?v=1"></script>
+  <script src="js/loja.js?v=1"></script>
   <script src="js/mobile.js?v=5"></script>
-  <script src="js/admin.js?v=10"></script>
+  <script src="js/admin.js?v=11"></script>
   <script src="js/inventory.js?v=12"></script>
   <script src="js/corpo.js?v=2"></script>
   <script src="js/autovenda.js?v=1"></script>
   <script src="js/update.js?v=3"></script>
   <script src="js/automacao.js?v=1"></script>
-  <script src="js/chat.js?v=4"></script>
+  <script src="js/chat.js?v=5"></script>
   <script src="js/vendor/supabase-2.120.0.js"></script>
   <script src="js/nuvem.js?v=5"></script>
   <script src="js/pvp.js?v=7"></script>
