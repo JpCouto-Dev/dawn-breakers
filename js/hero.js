@@ -299,6 +299,7 @@ const Hero = {
 
   // ---------- golpe solto e projétil ----------
   // com anel, o desenho da prancha ganha o degradê do elemento; sem anel, sai como veio
+  // (outfit com corArte em js/skins.js: o corte sai sempre na cor da arte, igual ao efeito pintado no boneco)
   deAnel(q) {
     const r = typeof Rings !== 'undefined' && Rings.equipped(); if (!r || !StaffOrb.PAL[r.el]) return q.cv;
     const C = q._el || (q._el = {}); if (C[r.el]) return C[r.el];
@@ -332,7 +333,7 @@ const Hero = {
     c.translate(X + p.w / 2, Y + p.h / 2); if (p.facing < 0) c.scale(-1, 1);
     c.translate((d === 'up' || d === 'down' ? 3 : 20 + m) * z, (d === 'up' ? -30 - m : d === 'down' ? 13 + m : -3) * z);
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    c.drawImage(this.deAnel(q), -q.w * s / 2, -q.h * s / 2, q.w * s, q.h * s);
+    c.drawImage(F.corArte ? q.cv : this.deAnel(q), -q.w * s / 2, -q.h * s / 2, q.w * s, q.h * s);
     c.restore();
   },
   // a flecha de cima e a de baixo são diagonais na prancha: giram só a diferença até a direção do tiro
