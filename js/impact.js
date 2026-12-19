@@ -14,10 +14,10 @@ const Impact = {
   add(o) { if (this.list.length < this.MAX) this.list.push(Object.assign({ t: 0 }, o)); },
   HERO: { andarilho: '#9ad8ff', mago: '#b89aff', arqueiro: '#c8f0a0', sacerdote: '#ffe08a' },
 
-  // Acerto do Guerreiro (arte do satochato, 2026-12-19): img/skills/hit-v2.webp, 6 quadros de 256 px por linha.
+  // Acerto de todas as classes (arte do satochato, 2026-12-19): img/skills/hit-v2.webp, 6 quadros de 256 px por linha.
   // Uma linha sem anel e uma por elemento; a raridade do anel só muda o tamanho (em px do jogo)
   HIT: { src: 'img/skills/hit-v2.webp', C: 256, N: 6, T: 3, LIN: { none: 0, fogo: 1, gelo: 2, eletrico: 3, sombrio: 4 }, TAM: [36, 42, 50, 60], im: null },
-  temHit() { return CLS === 'andarilho' && !!this.HIT.im; },
+  temHit() { return !!this.HIT.im; },
   acerto(e) {
     const r = Rings.equipped(), H = this.HIT;
     this.add({ k: 'hit', x: e.cx, y: e.cy, max: H.N * H.T, lin: H.LIN[r ? r.el : 'none'] || 0, tam: H.TAM[r ? r.r : 0] });
@@ -129,7 +129,7 @@ Loader.usa(Impact.HIT.src, im => { Impact.HIT.im = im; });
     const p = this.player, dx = Math.sign(p.cx - e.cx) || 0;
     const x = e.cx + dx * Math.min(4, e.w * .3), y = e.cy - 1;
     const col = crit ? '#ffb347' : (Impact.HERO[CLS] || '#ffffff');
-    const novo = Impact.temHit(); if (novo) Impact.acerto(e); // Guerreiro: o desenho do acerto no lugar da estrela (no crítico ficam os dois)
+    const novo = Impact.temHit(); if (novo) Impact.acerto(e); // o desenho do acerto no lugar da estrela (no crítico ficam os dois)
     if (!novo || crit) Impact.add({ k: 'star', x, y, max: crit ? 12 : 8, len: crit ? 9 : 6, col });
     if (crit) Impact.add({ k: 'ring', x, y, max: 14, r0: 2, r1: 14, col: '#ffb347' });
     return r;

@@ -123,7 +123,7 @@ const Rings = {
     const r = this.equipped();
     if (!r || o.fx) return;
     const s = this.stats(r), E = RING_ELEMENTS[r.el], k = r.r, C = E.colors;
-    const arte = typeof Impact !== 'undefined' && Impact.temHit(); // Guerreiro: o acerto é desenhado (js/impact.js), sem as faíscas soltas
+    const arte = typeof Impact !== 'undefined' && Impact.temHit(); // o acerto é desenhado (js/impact.js), sem as faíscas soltas
     // brilho do elemento no acerto: mais partículas e brilho conforme a raridade
     if (!arte) FX.burst(e.cx, e.cy, 4 + k * 5, C, { speed: 1.6 + k * .6, life: 16 + k * 6, grav: r.el === 'fogo' ? -.05 : .02, glow: k >= 1, size: k >= 2 ? 2 : undefined });
     if (r.el === 'fogo') {
