@@ -164,10 +164,46 @@ const Hero = {
     }
     return { m, d, w, h };
   },
+  // outfit com 'fica' (pedido do satochato, 2026-12-18): o corte pintado continua no boneco e, com anel, ganha a cor do
+  // anel, no mesmo degradê do corte solto (deAnel). Só nos quadros marcados com q.ef (corte em js/skins.js).
+  // O cabelo/roupa têm cor parecida com a do corte: vale só a mancha grande à frente do corpo e o que está colado nela
+  golpeAnel(q, F) {
+    const r = typeof Rings !== 'undefined' && Rings.equipped(); if (!q.ef || !r || !StaffOrb.PAL[r.el]) return q;
+    const C = q._golpe || (q._golpe = {}); if (C[r.el]) return C[r.el];
+    try {
+      const { d, w, h } = this.mascara(q, F, ''), m = q._corte || (q._corte = this.corte(q, F)), P = StaffOrb.PAL[r.el].map(StaffOrb.rgb);
+      const id = new ImageData(new Uint8ClampedArray(d), w, h), o = id.data;
+      for (let p = 0; p < w * h; p++) {
+        if (!m[p]) continue; const i = p * 4, l = (o[i] * .3 + o[i + 1] * .59 + o[i + 2] * .11) / 255 * 3, k = Math.min(2, Math.floor(l)), f = l - k;
+        for (let c = 0; c < 3; c++) o[i + c] = P[k][c] + (P[k + 1][c] - P[k][c]) * f;
+      }
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(id, 0, 0);
+      return (C[r.el] = Object.assign({}, q, { cv, _golpe: null }));
+    } catch (e) { return (C[r.el] = q); }
+  },
+  corte(q, F) {
+    const { m, d, w, h } = this.mascara(q, F, ''), N = w * h, [h0, h1] = q.ef;
+    const viz = p => { const x = p % w, L = []; for (const k of [p - 1, p + 1, p - w, p + w, p - w - 1, p - w + 1, p + w - 1, p + w + 1]) if (k >= 0 && k < N && Math.abs((k % w) - x) <= 1) L.push(k); return L; };
+    // cor do corte: o matiz dele, ou quase branco
+    const cor = (p, f = 0) => { const i = p * 4; if (!d[i + 3]) return false; const v = Math.max(d[i], d[i + 1], d[i + 2]), s = v ? (v - Math.min(d[i], d[i + 1], d[i + 2])) / v : 0, t = StaffOrb.hue(d[i], d[i + 1], d[i + 2]); return v > 110 && ((s > .2 && t >= h0 - f && t <= h1) || (s <= .2 && v > 215)); };
+    const lab = new Uint8Array(N), G = [];
+    for (let p0 = 0; p0 < N; p0++) { if (!m[p0] || lab[p0] || !cor(p0)) continue; const g = [p0]; lab[p0] = 1; let sx = 0;
+      for (let j = 0; j < g.length; j++) { sx += g[j] % w; for (const k of viz(g[j])) if (m[k] && !lab[k] && cor(k)) { lab[k] = 1; g.push(k); } }
+      G.push({ g, x: sx / g.length }); }
+    const out = new Uint8Array(N), frente = G.filter(a => a.x > q.ax + 8).sort((a, b) => b.g.length - a.g.length); if (!frente.length) return out;
+    // distância até a mancha grande: entram as gotas e faíscas perto dela
+    const D = new Uint8Array(N).fill(99); let fila = frente[0].g.slice(); for (const p of fila) { D[p] = 0; out[p] = 1; }
+    for (let n = 1; n <= 8; n++) { const nv = []; for (const p of fila) for (const k of viz(p)) if (D[k] === 99) { D[k] = n; nv.push(k); } fila = nv; }
+    for (const a of frente) if (a.g.some(p => D[p] <= 8)) for (const p of a.g) out[p] = 1;
+    // miolo e pontas do corte com cor igual à do corpo: longe do corpo cresce à vontade; em cima dele, só 5 px
+    let b = []; for (let p = 0; p < N; p++) if (out[p]) b.push(p);
+    for (let n = 1; b.length && n < 60; n++) { const nv = []; for (const p of b) for (const k of viz(p)) if (!out[k] && (k % w > q.ax + (k < w * h * .3 ? 10 : 22) ? cor(k, 12) : n <= 5 && cor(k))) { out[k] = 1; nv.push(k); } b = nv; }
+    return out;
+  },
   golpe(q, cls) {
     if (!q || !q.cv) return q;
     const sk = cls === 'andarilho-skill'; if (sk) cls = 'andarilho';
-    const A = this.anim(cls); if (A && A.fica) return q; // outfit que guarda o efeito pintado (fica em js/skins.js)
+    const A = this.anim(cls); if (A && A.fica) return this.golpeAnel(q, A); // outfit que guarda o efeito pintado (fica em js/skins.js)
     const tira = cls === 'andarilho' && !sk, r = !tira && typeof Rings !== 'undefined' && Rings.equipped(), el = r && StaffOrb.PAL[r.el] ? r.el : null;
     if (!tira && !el) return q;
     const C = q._golpe || (q._golpe = {}), k = (sk ? 's' : '') + (el || 'x'); if (C[k]) return C[k];
@@ -299,7 +335,6 @@ const Hero = {
 
   // ---------- golpe solto e projétil ----------
   // com anel, o desenho da prancha ganha o degradê do elemento; sem anel, sai como veio
-  // (outfit com corArte em js/skins.js: o corte sai sempre na cor da arte, igual ao efeito pintado no boneco)
   deAnel(q) {
     const r = typeof Rings !== 'undefined' && Rings.equipped(); if (!r || !StaffOrb.PAL[r.el]) return q.cv;
     const C = q._el || (q._el = {}); if (C[r.el]) return C[r.el];
@@ -333,7 +368,7 @@ const Hero = {
     c.translate(X + p.w / 2, Y + p.h / 2); if (p.facing < 0) c.scale(-1, 1);
     c.translate((d === 'up' || d === 'down' ? 3 : 20 + m) * z, (d === 'up' ? -30 - m : d === 'down' ? 13 + m : -3) * z);
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    c.drawImage(F.corArte ? q.cv : this.deAnel(q), -q.w * s / 2, -q.h * s / 2, q.w * s, q.h * s);
+    c.drawImage(this.deAnel(q), -q.w * s / 2, -q.h * s / 2, q.w * s, q.h * s);
     c.restore();
   },
   // a flecha de cima e a de baixo são diagonais na prancha: giram só a diferença até a direção do tiro

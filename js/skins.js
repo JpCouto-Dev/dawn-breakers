@@ -11,8 +11,8 @@ const SKINS = [
   { id: 'escarlate', nome: 'Lâmina Escarlate', cls: 'andarilho', rar: 4, preco: 1200, fim: null, src: 'img/outfits/andarilho-escarlate-v1.png', mini: 'img/outfits/mini-escarlate-v1.png' },
   { id: 'amanha', nome: 'Lâmina do Amanhã', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-amanha-v1.png', mini: 'img/outfits/mini-amanha-v1.png',
     formas: ['amanha-dourado', 'amanha-azul', 'amanha-prata', 'amanha-prata'] },
-  { id: 'trovao', nome: 'Trovão Dourado', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-trovao-v1.png', mini: 'img/outfits/mini-trovao-v1.png', fica: true, corArte: true },
-  { id: 'geraldinha', nome: 'Geraldinha', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-geraldinha-v1.png', mini: 'img/outfits/mini-geraldinha-v1.png', fica: true, corArte: true },
+  { id: 'trovao', nome: 'Trovão Dourado', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-trovao-v1.png', mini: 'img/outfits/mini-trovao-v1.png', fica: true, corte: [36, 70] },
+  { id: 'geraldinha', nome: 'Geraldinha', cls: 'andarilho', rar: 3, preco: 900, fim: null, src: 'img/outfits/andarilho-geraldinha-v1.png', mini: 'img/outfits/mini-geraldinha-v1.png', fica: true, corte: [180, 228] },
   { id: 'crepusculo', nome: 'Caçador do Crepúsculo', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-crepusculo-v1.png', mini: 'img/outfits/mini-crepusculo-v1.png' },
   { id: 'prototipo', nome: 'Protótipo de Ferro', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-prototipo-v1.png', mini: 'img/outfits/mini-prototipo-v1.png',
     formas: ['prototipo-patriota', 'prototipo-rubro', 'prototipo-colosso', 'prototipo-platina'] },
@@ -88,7 +88,8 @@ const Skins = {
       for (const [a, i, j] of s.repete || []) n.F[a][i] = n.F[a][j];
       if (s.pe) for (const a in n.F) if (Array.isArray(n.F[a])) for (const q of n.F[a]) q.ay += s.pe;
       n.F.tam = s.tam || 1; n.F.fica = !!s.fica; // fica: o efeito pintado nos golpes não é apagado (o cabelo tem a mesma cor dele)
-      n.F.corArte = !!s.corArte; // corArte: o corte solto não muda para a cor do anel (pedido do satochato, 2026-12-18)
+      // corte: matiz [de, até] do corte pintado, que ganha a cor do anel (Hero.golpeAnel); marca os quadros que têm corte
+      if (s.corte) for (const [a, i0] of [['atk0', 2], ['up', 1], ['down', 2]]) n.F[a].forEach((q, i) => { if (i >= i0) q.ef = s.corte; });
       n.F.brilho = s.brilho;
       n.st = 'ok';
       this.pintaRetratos(); return true;
