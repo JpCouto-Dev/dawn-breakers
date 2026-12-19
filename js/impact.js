@@ -14,6 +14,15 @@ const Impact = {
   add(o) { if (this.list.length < this.MAX) this.list.push(Object.assign({ t: 0 }, o)); },
   HERO: { andarilho: '#9ad8ff', mago: '#b89aff', arqueiro: '#c8f0a0', sacerdote: '#ffe08a' },
 
+  // Acerto do Guerreiro (arte do satochato, 2026-12-19): img/skills/hit-v1.webp, 6 quadros de 256 px por linha.
+  // Uma linha sem anel e uma por elemento; a raridade do anel só muda o tamanho (em px do jogo)
+  HIT: { src: 'img/skills/hit-v1.webp', C: 256, N: 6, T: 3, LIN: { none: 0, fogo: 1, gelo: 2, eletrico: 3, sombrio: 4 }, TAM: [36, 42, 50, 60], im: null },
+  temHit() { return CLS === 'andarilho' && !!this.HIT.im; },
+  acerto(e) {
+    const r = Rings.equipped(), H = this.HIT;
+    this.add({ k: 'hit', x: e.cx, y: e.cy, max: H.N * H.T, lin: H.LIN[r ? r.el : 'none'] || 0, tam: H.TAM[r ? r.r : 0] });
+  },
+
   update() {
     for (const o of this.list) o.t++;
     this.list = this.list.filter(o => o.t < o.max);
@@ -35,7 +44,12 @@ const Impact = {
     for (const o of this.list) {
       const k = o.t / o.max, X = Math.round(o.x - cx), Y = Math.round(o.y - cy);
       if (X < -80 || Y < -120 || X > VIEW_W + 80 || Y > VIEW_H + 80) continue;
-      if (o.k === 'star') {
+      if (o.k === 'hit') {
+        // desenho em cor cheia (somando luz, o preto do Sombrio sumiria)
+        const H = this.HIT, i = Math.min(H.N - 1, Math.floor(o.t / H.T));
+        c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+        c.drawImage(H.im, i * H.C, o.lin * H.C, H.C, H.C, X - o.tam / 2, Y - o.tam / 2, o.tam, o.tam); c.restore();
+      } else if (o.k === 'star') {
         // estrela de impacto: 4 raios que encolhem, mais 4 diagonais curtas
         const L = Math.round(o.len * (1 - k * .7)), a = 1 - k;
         c.globalAlpha = a; c.fillStyle = o.col;
@@ -98,6 +112,8 @@ const Impact = {
   },
 };
 
+Loader.usa(Impact.HIT.src, im => { Impact.HIT.im = im; });
+
 // ---------- ganchos (sempre chamam o original antes) ----------
 (() => {
   const upd = FX.update, clr = FX.clear;
@@ -113,7 +129,8 @@ const Impact = {
     const p = this.player, dx = Math.sign(p.cx - e.cx) || 0;
     const x = e.cx + dx * Math.min(4, e.w * .3), y = e.cy - 1;
     const col = crit ? '#ffb347' : (Impact.HERO[CLS] || '#ffffff');
-    Impact.add({ k: 'star', x, y, max: crit ? 12 : 8, len: crit ? 9 : 6, col });
+    const novo = Impact.temHit(); if (novo) Impact.acerto(e); // Guerreiro: o desenho do acerto no lugar da estrela (no crítico ficam os dois)
+    if (!novo || crit) Impact.add({ k: 'star', x, y, max: crit ? 12 : 8, len: crit ? 9 : 6, col });
     if (crit) Impact.add({ k: 'ring', x, y, max: 14, r0: 2, r1: 14, col: '#ffb347' });
     return r;
   };

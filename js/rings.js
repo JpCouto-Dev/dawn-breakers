@@ -123,15 +123,16 @@ const Rings = {
     const r = this.equipped();
     if (!r || o.fx) return;
     const s = this.stats(r), E = RING_ELEMENTS[r.el], k = r.r, C = E.colors;
+    const arte = typeof Impact !== 'undefined' && Impact.temHit(); // Guerreiro: o acerto é desenhado (js/impact.js), sem as faíscas soltas
     // brilho do elemento no acerto: mais partículas e brilho conforme a raridade
-    FX.burst(e.cx, e.cy, 4 + k * 5, C, { speed: 1.6 + k * .6, life: 16 + k * 6, grav: r.el === 'fogo' ? -.05 : .02, glow: k >= 1, size: k >= 2 ? 2 : undefined });
+    if (!arte) FX.burst(e.cx, e.cy, 4 + k * 5, C, { speed: 1.6 + k * .6, life: 16 + k * 6, grav: r.el === 'fogo' ? -.05 : .02, glow: k >= 1, size: k >= 2 ? 2 : undefined });
     if (r.el === 'fogo') {
       e.burnT = s.secs * 60; e.burnDmg = Math.max(1, Math.round(dmg * s.burn)); e.burnK = k;
-      if (k >= 2) FX.burst(e.cx, e.y + e.h, 8 + k * 4, C, { speed: 2.2, life: 30, angle: -Math.PI / 2, spread: .7, grav: -.06, glow: true, size: 2 }); // labareda
+      if (k >= 2 && !arte) FX.burst(e.cx, e.y + e.h, 8 + k * 4, C, { speed: 2.2, life: 30, angle: -Math.PI / 2, spread: .7, grav: -.06, glow: true, size: 2 }); // labareda
     } else if (r.el === 'gelo') {
       if (e.slowT > 0 && !e.dead) this.dmgEnemy(e, dmg * s.vuln, '#9ae6ff');
       e.slowT = Math.round(s.secs * 60); e.slowF = e.isBoss ? s.slow / 2 : s.slow; e.slowK = k;
-      if (k >= 2) for (let i = 0; i < 6 + k * 2; i++) { const a = i / (6 + k * 2) * Math.PI * 2; FX.parts.push({ x: e.cx + Math.cos(a) * 8, y: e.cy + Math.sin(a) * 8, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4, life: 20, max: 20, size: 2, color: i % 2 ? '#ffffff' : '#7ad8ff', grav: 0, drag: .9, glow: true }); } // estilhaços
+      if (k >= 2 && !arte) for (let i = 0; i < 6 + k * 2; i++) { const a = i / (6 + k * 2) * Math.PI * 2; FX.parts.push({ x: e.cx + Math.cos(a) * 8, y: e.cy + Math.sin(a) * 8, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4, life: 20, max: 20, size: 2, color: i % 2 ? '#ffffff' : '#7ad8ff', grav: 0, drag: .9, glow: true }); } // estilhaços
     } else if (r.el === 'eletrico') {
       let from = e; const hit = new Set([e]);
       for (let j = 0; j < s.jumps; j++) {
@@ -141,13 +142,13 @@ const Rings = {
         this.bolt(from.cx, from.cy, best.cx, best.cy, k);
         hit.add(best); this.dmgEnemy(best, dmg * s.chain, '#fff36a'); from = best;
       }
-      if (k >= 2) this.bolt(e.cx, e.y - 30, e.cx, e.cy, k); // raio do céu
+      if (k >= 2 && !arte) this.bolt(e.cx, e.y - 30, e.cx, e.cy, k); // raio do céu
     } else if (r.el === 'sombrio') {
       if (Math.random() < s.chance) {
         this.dmgEnemy(e, dmg * s.extra, '#c890ff');
         S.essence = Math.min(99, S.essence + s.ess);
         // implosão sombria: partículas puxadas para o alvo
-        for (let i = 0; i < 8 + k * 6; i++) { const a = Math.random() * Math.PI * 2, rr = 14 + k * 4; FX.parts.push({ x: e.cx + Math.cos(a) * rr, y: e.cy + Math.sin(a) * rr, vx: -Math.cos(a) * (1 + k * .3), vy: -Math.sin(a) * (1 + k * .3), life: 14 + k * 3, max: 14 + k * 3, size: k >= 2 ? 2 : 1, color: C[i % 3], grav: 0, drag: 1, glow: true }); }
+        if (!arte) for (let i = 0; i < 8 + k * 6; i++) { const a = Math.random() * Math.PI * 2, rr = 14 + k * 4; FX.parts.push({ x: e.cx + Math.cos(a) * rr, y: e.cy + Math.sin(a) * rr, vx: -Math.cos(a) * (1 + k * .3), vy: -Math.sin(a) * (1 + k * .3), life: 14 + k * 3, max: 14 + k * 3, size: k >= 2 ? 2 : 1, color: C[i % 3], grav: 0, drag: 1, glow: true }); }
         if (k >= 3) { Game.shake = Math.max(Game.shake, 3); FX.num(e.cx, e.y - 16, 'SOMBRA!', '#c890ff'); }
       }
     }
