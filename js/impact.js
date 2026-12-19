@@ -14,9 +14,9 @@ const Impact = {
   add(o) { if (this.list.length < this.MAX) this.list.push(Object.assign({ t: 0 }, o)); },
   HERO: { andarilho: '#9ad8ff', mago: '#b89aff', arqueiro: '#c8f0a0', sacerdote: '#ffe08a' },
 
-  // Acerto do Guerreiro (arte do satochato, 2026-12-19): img/skills/hit-v1.webp, 6 quadros de 256 px por linha.
+  // Acerto do Guerreiro (arte do satochato, 2026-12-19): img/skills/hit-v2.webp, 6 quadros de 256 px por linha.
   // Uma linha sem anel e uma por elemento; a raridade do anel só muda o tamanho (em px do jogo)
-  HIT: { src: 'img/skills/hit-v1.webp', C: 256, N: 6, T: 3, LIN: { none: 0, fogo: 1, gelo: 2, eletrico: 3, sombrio: 4 }, TAM: [36, 42, 50, 60], im: null },
+  HIT: { src: 'img/skills/hit-v2.webp', C: 256, N: 6, T: 3, LIN: { none: 0, fogo: 1, gelo: 2, eletrico: 3, sombrio: 4 }, TAM: [36, 42, 50, 60], im: null },
   temHit() { return CLS === 'andarilho' && !!this.HIT.im; },
   acerto(e) {
     const r = Rings.equipped(), H = this.HIT;

@@ -17,7 +17,7 @@ const Loader = {
     // efeitos, poderes e partículas
     ['img/vfx/prancha-a.webp?v=1', 420], ['img/vfx/prancha-b.webp?v=1', 412], ['img/poderes/poderes.webp?v=1', 392], ['img/particulas.png?v=1', 370],
     // ícones das skills
-    ['img/skills/corte-giratorio.png', 22], ['img/skills/explosao-arcana.png', 25], ['img/skills/chuva-de-flechas.png', 20], ['img/skills/bencao-da-luz.png', 28], ['img/skills/cruz-sagrada.png?v=1', 15], ['img/skills/mago-efeitos-v1.png', 1661], ['img/skills/sacerdote-efeitos-v1.webp', 996], ['img/skills/guerreiro-efeitos-v3.webp', 477], ['img/skills/hit-v1.webp', 316],
+    ['img/skills/corte-giratorio.png', 22], ['img/skills/explosao-arcana.png', 25], ['img/skills/chuva-de-flechas.png', 20], ['img/skills/bencao-da-luz.png', 28], ['img/skills/cruz-sagrada.png?v=1', 15], ['img/skills/mago-efeitos-v1.png', 1661], ['img/skills/sacerdote-efeitos-v1.webp', 996], ['img/skills/guerreiro-efeitos-v3.webp', 477], ['img/skills/hit-v2.webp', 316],
     // ícones do HUD
     ...['hunts', 'bosses', 'loja', 'forja', 'tarefas', 'status', 'inventario', 'automacao', 'mapa', 'analyzer', 'bestiario', 'menu'].map(n => [`img/hud/${n}.png?v=1`, 9]),
   ],
