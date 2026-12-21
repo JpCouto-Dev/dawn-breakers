@@ -19,10 +19,14 @@ const PHANTOM_CONFIG = {
   dano: { contato: 2.8, vapor: 1.6, normal: 4, pesado: 8 },   // +300% (antes .7 / .4 / 1 / 2)
   etapas: { lightfall: .70, fase2: .35 },
   stagger: { pct: .15, dur: 96, recarga: 240 },
+  // pedido do Sato em 2026-12-21: o AUTO vencia sem esforço
+  auto: { erro: .30 },           // chance de o AUTO não desviar de um ataque inteiro (só o AUTO; o manual não muda)
+  variacao: .25,                 // o golpe sai até 25% antes ou depois do tempo de aviso normal (não vale para o Último Ato)
+  combo: { chance: .5, pausa: 8 }, // chance de emendar outro ataque logo depois de um, e a pausa curta entre os dois
   smoke: { recarga: 300, chance: .45 },
   t: {
     flurry: 15, pin: 21, aereo: 21, cortes: 33, lightfall: 39, final: 60,  // preparação de cada ataque
-    pensa: [8, 18], recupera: 24, pousoLF: 40, pousoSerie: 22, reacao: [11, 18],
+    pensa: [8, 18], recupera: 24, pousoLF: 40, pousoSerie: 22, reacao: [15, 27],  // reação do AUTO: 0,25 a 0,45 s (antes 0,18 a 0,30 s)
   },
   vel: { corrida: 2.6, retreat: 5, pin: 6.5, dashPin: 7, pinAereo: 7, dashAereo: 8, investida: 6.5 },
   final: { cura: .10, exausto: 120 },
@@ -148,6 +152,9 @@ PH_IMG.onerror = () => { PH_IMG.falhou = true; console.error('Phantom: img/bosse
 
 // estados em que nada interrompe (transição, série de quedas, sequência final)
 const PH_TRAVADO = new Set(['trans23', 'lfCai', 'finalPrep', 'finalAviso', 'finalCorre', 'finalExausto', 'morte']);
+// preparação de cada ataque (tempo que varia) e os estados que começam um ataque (onde o AUTO sorteia se vai errar)
+const PH_PREP = { flurryPrep: 'flurry', pinPrep: 'pin', apPausa: 'aereo', cortesPrep: 'cortes', lfMarca: 'lightfall' };
+const PH_INICIO = new Set(['flurryPrep', 'pinPrep', 'apPulo', 'cortesPrep', 'lfSobe', 'smokeOut', 'finalPrep']);
 const PH_FINAL = new Set(['finalPrep', 'finalAviso', 'finalCorre', 'finalExausto', 'morte']);
 
 // ---------- efeitos da luta (Game.projectiles, mas o dano é do chefe: o jogo não os usa para acertar) ----------
@@ -225,7 +232,12 @@ class Phantom extends Enemy {
     return L[Math.min(L.length - 1, this.fixo != null ? this.fixo : Math.floor(this.t / (this.ritmo || 8)) % L.length)];
   }
   pose(anim, ritmo = 8, fixo = null) { this.anim = anim; this.ritmo = ritmo; this.fixo = fixo; }
-  set(st) { this.st = st; this.t = 0; this.fixo = null; }
+  set(st) {
+    this.st = st; this.t = 0; this.fixo = null;
+    const C = this.C, base = PH_PREP[st];
+    if (base) this.prepT = Math.max(6, Math.round(C.t[base] * (1 + (Math.random() * 2 - 1) * C.variacao)));
+    if (PH_INICIO.has(st)) this.erraAuto = Math.random() < C.auto.erro;
+  }
   face() { const d = Game.player.cx - this.cx; if (Math.abs(d) > 4) this.facing = d < 0 ? -1 : 1; }
   avisa(k) { this.tele = { k, f0: Game.frame, r: PH.reacao() }; }
   frente(alc, cima = 6, baixo = 0) { return { x: this.facing > 0 ? this.x + this.w - 2 : this.x - alc + 2, y: this.y - cima, w: alc, h: this.h + cima - baixo }; }
@@ -291,6 +303,7 @@ class Phantom extends Enemy {
   }
   comeca(plano) {
     this.face(); this.vx = 0;
+    if (['flurry', 'cortes', 'pin', 'aereo', 'lightfall', 'recuaPin'].includes(plano)) this.ultimo = plano;
     if (plano === 'aproxima' || ((plano === 'flurry' || plano === 'cortes') && Math.abs(Game.player.cx - this.cx) > 52)) { this.plano = plano === 'aproxima' ? (Math.random() < .5 ? 'flurry' : 'cortes') : plano; return this.set('corre'); }
     if (plano === 'flurry') { this.avisa('flurry'); return this.set('flurryPrep'); }
     if (plano === 'cortes') { this.avisa('cortes'); Sfx.play('slash'); return this.set('cortesPrep'); }
@@ -299,6 +312,14 @@ class Phantom extends Enemy {
     if (plano === 'lightfall') return this.set('lfSobe');
     if (plano === 'recuaPin') { this.depois = 'pin'; return this.set('recua'); }
     this.set('pensa');
+  }
+  // ataque emendado: Flurry → recua e Pin Rush; Cortes → Lightfall (ou Flurry); Pin Rush → Cortes
+  proximo() {
+    const ant = this.ultimo;
+    if (ant === 'flurry') return 'recuaPin';
+    if (ant === 'cortes') return this.lf ? 'lightfall' : 'flurry';
+    if (ant === 'pin' || ant === 'recuaPin' || ant === 'aereo') return 'cortes';
+    return null;
   }
   pula() { const p = Game.player; this.vy = -6; this.vx = Math.sign(p.cx - this.cx || 1) * 3; this.set('pulo'); }
 
@@ -321,6 +342,7 @@ class Phantom extends Enemy {
       }
       case 'aterrissa': this.pose('pousa'); if (this.t > 22) this.set('pensa'); break;
       case 'pensa':
+        this.combo = false;
         if (this.oculto || this.fantasma || this.voa) { this.oculto = this.fantasma = this.voa = false; this.alpha = 1; }
         this.face(); this.vx *= .7; this.pose('idle', this.vs ? 8 : 26);
         if (vivo && this.t > D.pensa[0] + (this.vs ? 0 : (this.uso * 7) % (D.pensa[1] - D.pensa[0]))) this.pensa();
@@ -336,7 +358,7 @@ class Phantom extends Enemy {
       case 'pulo': this.pose(this.vy < 0 ? 'sobe' : 'cai'); if (this.onGround && this.t > 4) { this.vx = 0; this.set('aterrissa'); } break;
 
       // Flurry: três estocadas
-      case 'flurryPrep': this.pose('flurryPrep'); if (this.t >= D.flurry) { this.golpeN = 0; this.uso++; this.set('flurry'); } break;
+      case 'flurryPrep': this.pose('flurryPrep'); if (this.t >= this.prepT) { this.golpeN = 0; this.uso++; this.set('flurry'); } break;
       case 'flurry': {
         const n = Math.floor(this.t / 12), k = this.t % 12;
         if (n >= 3) { this.set('recuperaF'); break; }
@@ -349,11 +371,13 @@ class Phantom extends Enemy {
       }
       case 'recuperaF': case 'recuperaP': case 'recuperaC':
         this.vx *= .8; this.pose('recupera');
-        if (this.t >= D.recupera) { this.colado = Math.abs(p.cx - this.cx) < 26; this.set('pensa'); }
+        if (this.t === 1) this.emenda = !this.combo && Math.random() < C.combo.chance ? this.proximo() : null;
+        if (this.emenda && this.t >= C.combo.pausa && !this.pendF2 && !this.pendStg && !this.pendVis && vivo) { const e = this.emenda; this.emenda = null; this.combo = true; this.comeca(e); break; }
+        if (this.t >= D.recupera) { this.combo = false; this.colado = Math.abs(p.cx - this.cx) < 26; this.set('pensa'); }
         break;
 
       // Pin Rush: arremessa no chão e corre atrás do longpin
-      case 'pinPrep': this.pose('pinPrep'); if (this.t >= D.pin) { this.uso++; this.pin = new PhPin(this.cx + this.facing * 10, this.y + this.h - 10, this.facing * C.vel.pin, 0, (PH.dir() - PH.esq()) * .8); Game.projectiles.push(this.pin); Sfx.play('dash'); this.set('pinLanca'); } break;
+      case 'pinPrep': this.pose('pinPrep'); if (this.t >= this.prepT) { this.uso++; this.pin = new PhPin(this.cx + this.facing * 10, this.y + this.h - 10, this.facing * C.vel.pin, 0, (PH.dir() - PH.esq()) * .8); Game.projectiles.push(this.pin); Sfx.play('dash'); this.set('pinLanca'); } break;
       case 'pinLanca': this.pose('semArma'); this.pinAcerta(); if (this.t > 8) this.set('pinDash'); break;
       case 'pinDash': {
         this.pose('semArma'); this.vx = this.facing * C.vel.dashPin; if (this.t % 3 === 0) this.marcaRastro();
@@ -372,7 +396,7 @@ class Phantom extends Enemy {
       case 'apPulo': this.pose('sobe'); if (this.vy >= 0 || this.t > 30) { this.vy = 0; this.vx = 0; this.voa = true; this.avisa('aereo'); this.set('apPausa'); } break;
       case 'apPausa': {
         this.voa = true; this.vy = 0; this.face(); this.pose('pinPrep');
-        if (this.t >= D.aereo) {
+        if (this.t >= this.prepT) {
           this.uso++; const sx = this.cx + this.facing * 8, sy = this.y + 8, dx = p.cx - sx, dy = p.cy - sy, d = Math.hypot(dx, dy) || 1;
           this.pin = new PhPin(sx, sy, dx / d * C.vel.pinAereo, dy / d * C.vel.pinAereo, 420); Game.projectiles.push(this.pin); Sfx.play('dash'); this.set('apLanca');
         }
@@ -393,7 +417,7 @@ class Phantom extends Enemy {
       case 'apCai': this.pose('pega'); if (this.onGround) { this.vx = 0; this.set('recuperaP'); } else if (this.t > 120) { this.y = PH.chao() - this.h; } break;
 
       // Cortes Cruzados: aviso, depois três cortes; a sequência acerta no máximo uma vez
-      case 'cortesPrep': this.pose('cortesPrep', 12); if (this.t >= D.cortes) { this.uso++; this.set('cortes'); } break;
+      case 'cortesPrep': this.pose('cortesPrep', 12); if (this.t >= this.prepT) { this.uso++; this.set('cortes'); } break;
       case 'cortes': {
         const n = Math.floor(this.t / 9), k = this.t % 9;
         if (n >= 3) { this.set('recuperaC'); break; }
@@ -411,7 +435,7 @@ class Phantom extends Enemy {
         break;
       case 'lfMarca':
         this.oculto = true; this.fantasma = this.voa = true; this.vy = 0;
-        if (this.t >= D.lightfall) { this.x = this.marca.cx - this.w / 2; this.y = -this.h - 4; this.oculto = false; this.vy = 11; this.set('lfCai'); }
+        if (this.t >= this.prepT) { this.x = this.marca.cx - this.w / 2; this.y = -this.h - 4; this.oculto = false; this.vy = 11; this.set('lfCai'); }
         break;
       case 'lfCai':
         this.pose('lfCai'); this.fantasma = this.voa = true; this.vy = 11;
@@ -563,6 +587,7 @@ class Phantom extends Enemy {
 
   // ---------- AUTO: lê os avisos depois de um atraso de reação e se mexe de verdade ----------
   botDodge(bot, p, H, jump) {
+    if (this.erraAuto && this.st !== 'entrada') return false; // desta vez o AUTO não percebeu o ataque
     const f = Game.frame, tl = this.tele, ok = tl && f - tl.f0 >= tl.r, ad = Math.abs(this.cx - p.cx);
     const naFrente = Math.sign(p.cx - this.cx) === this.facing;
     const foge = (de, mem) => {
@@ -599,7 +624,7 @@ class Phantom extends Enemy {
       H(away > 0 ? 'left' : 'right'); jump(22); if (!p.onGround) dashPara(-away); return true;
     }
     // longpin no chão e o dash atrás dele: pula na hora certa
-    if (this.st === 'pinPrep' && naFrente && ad < 70) { if (this.t >= PHANTOM_CONFIG.t.pin - 7) jump(22); return true; } // de perto: pula antes de o longpin sair
+    if (this.st === 'pinPrep' && naFrente && ad < 70) { if (this.t >= PHANTOM_CONFIG.t.pin - 7) jump(22); /* o AUTO conta pelo tempo normal: com a variação, às vezes erra */ return true; } // de perto: pula antes de o longpin sair
     const pin = this.pin;
     const vem = (x, vx) => Math.sign(vx) === Math.sign(p.cx - x) && Math.abs(vx) > .5;
     if (pin && !pin.dead && !pin.parado && Math.abs(pin.vy) < .5 && vem(pin.x, pin.vx) && Math.abs(pin.y - p.cy) < 16) {
