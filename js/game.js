@@ -1318,6 +1318,7 @@ const Game = {
     UI.dirty = true;
   },
   bossDefeated(b) {
+    if (b.teste) return PhantomTeste.venceu(b); // chefe de teste: sem recompensa e sem save
     const def = BOSSES[b.kind];
     const a = this.arena;
     if (a) { a.over = true; a.won = true; a.endT = 260; }
@@ -1401,6 +1402,7 @@ const Game = {
 
   // nível da área atual: hunt (com Normal/Médio/Difícil), chefe da arena ou sala comum
   areaLevel() {
+    if (this.arena && this.arena.teste) return PHANTOM_CONFIG.nivel; // chefe de teste (js/phantom.js)
     if (this.arena && BOSSES[this.arena.id]) return BOSSES[this.arena.id].level || 1;
     const id = World.id;
     if (HUNTS.includes(id)) return huntLevel(id, this.huntD());
@@ -1457,7 +1459,8 @@ const Game = {
     this.terceira = !this.arena && Automacao.morreu(World.id, this.huntD()); // "Se morrer 3 vezes"
     if (this.arena) {
       this.arena.over = true;
-      UI.toast(`Derrotado por ${BOSSES[this.arena.id].name} (${arenaDiff().name}). Tente de novo na próxima semana!`, 'warn');
+      if (this.arena.teste) UI.toast(`Derrotado por ${PHANTOM_CONFIG.nome}. Pode tentar de novo quando quiser.`, 'warn');
+      else UI.toast(`Derrotado por ${BOSSES[this.arena.id].name} (${arenaDiff().name}). Tente de novo na próxima semana!`, 'warn');
     } else if (S.frags > 0) {
       // o eco guarda os fragmentos (acumula se já existir um eco)
       const prev = S.echo && S.echo.room === World.id ? S.echo.frags : 0;

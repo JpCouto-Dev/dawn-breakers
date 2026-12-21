@@ -217,6 +217,7 @@ const UI = {
         if (!di && S.level < d.level && !this.sure('boss_' + b.dataset.boss, `Nível recomendado: ${d.level} (você está no ${S.level}). A entrada da semana será usada mesmo se perder.`)) return;
         Game.enterBoss(b.dataset.boss, di);
       }
+      if (e.target.closest('[data-teste]')) PhantomTeste.entrar();
       if (e.target.closest('[data-giveup]') && Game.arena && this.sure('giveup', 'Desistir da luta?')) Game.leaveArena('Você deixou a arena.');
     });
     $('forja-list').addEventListener('click', e => { const b = e.target.closest('[data-forge]'); if (!b) return; const it = S.gear.equip[b.dataset.forge]; let n = e.shiftKey ? 5 : 1; while (n-- > 0 && Gear.upgrade(it)); this.full = true; });
@@ -689,6 +690,7 @@ const UI = {
         ${done && !inArena ? '<span class="b-done">✓ Feito<br><small>esta semana</small></span>' : ''}
       </div>`;
     }
+    if (typeof PHANTOM_CONFIG !== 'undefined' && PHANTOM_CONFIG.mostrar) html += PhantomTeste.card(!!(Game.arena && Game.arena.teste));
     html += `<div class="b-reset">Entradas resetam toda segunda-feira às 00:00 · faltam <b>${d}d ${h}h ${m}min</b></div>`;
     if (this._bosses !== html) { this._bosses = html; $('boss-list').innerHTML = html; }
   },

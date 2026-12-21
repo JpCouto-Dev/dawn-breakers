@@ -724,6 +724,7 @@ const Bot = {
   // esquivas de ataques de chefes; retorna true se assumiu o movimento
   dodge(p, H, jump) {
     const b = Game.boss;
+    if (b && !b.dead && b.botDodge) return b.botDodge(this, p, H, jump); // chefe de teste (js/phantom.js)
     // Rainha: no aviso (tele) escolhe UMA direção, a com mais espaço, e mantém até o fim do mergulho.
     // Ela trava o alvo onde o personagem está no fim do aviso, então quem continua correndo escapa.
     if (b && !b.dead && b.flier && (b.state === 'tele' || b.state === 'swoop')) {

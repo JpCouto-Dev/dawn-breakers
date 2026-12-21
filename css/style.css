@@ -1937,3 +1937,10 @@ img[src*="img/itens/"] { image-rendering: auto !important; object-fit: contain; 
   #ht-bichos li { font-size: 12px; }
 }
 body.small #p-hunts:not(.hidden) { top: 4px !important; max-height: calc(100% - 8px); }
+
+/* barra do chefe de teste (js/phantom.js): vida em números e marcas de 70% e 35% */
+#bossbar .bb-num { display: none; margin-top: 2px; font: 700 12px system-ui, sans-serif; color: #f3e6c4; text-shadow: 0 1px 2px #000; }
+#bossbar .bb-mk { display: none; position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #f3e6c4cc; }
+#bossbar.phx .bb-num, #bossbar.phx .bb-mk { display: block; }
+#bossbar .bb-bar { position: relative; }
+.bcard.teste { border-style: dashed; }
