@@ -544,15 +544,7 @@ class Phantom extends Enemy {
   // barra de vida com números e as marcas de 70% e 35%
   barra() {
     if (this.st === 'entrada' || this.dead) return;
-    UI.bossHp(this.hp / this.maxHp);
-    const bb = $('bossbar'); if (!bb) return;
-    if (!bb.querySelector('.bb-num')) {
-      bb.insertAdjacentHTML('beforeend', '<div class="bb-num"></div>');
-      bb.querySelector('.bb-bar').insertAdjacentHTML('beforeend', `<i class="bb-mk" style="left:${this.C.etapas.lightfall * 100}%"></i><i class="bb-mk" style="left:${this.C.etapas.fase2 * 100}%"></i>`);
-    }
-    bb.classList.add('phx');
-    const t = `${fmt(Math.max(0, this.hp))} / ${fmt(this.maxHp)}`, n = bb.querySelector('.bb-num');
-    if (n.textContent !== t) n.textContent = t;
+    PH.barra(this, [this.C.etapas.lightfall, this.C.etapas.fase2]);
   }
 
   // ---------- desenho ----------
@@ -650,6 +642,20 @@ const PH = {
   chao() { return (World.h - 3) * T; },
   prende(x, m) { return Math.max(this.esq() + m, Math.min(this.dir() - m, x)); },
   reacao() { const r = PHANTOM_CONFIG.t.reacao; return r[0] + Math.floor(Math.random() * (r[1] - r[0] + 1)); },
+  // barra do chefe de teste: vida em números e marcas (refeitas quando muda o chefe)
+  barra(e, marcas) {
+    UI.bossHp(e.hp / e.maxHp);
+    const bb = $('bossbar'); if (!bb) return;
+    if (bb.dataset.teste !== e.kind) {
+      bb.querySelectorAll('.bb-num, .bb-mk').forEach(x => x.remove());
+      bb.insertAdjacentHTML('beforeend', '<div class="bb-num"></div>');
+      bb.querySelector('.bb-bar').insertAdjacentHTML('beforeend', marcas.map(m => `<i class="bb-mk" style="left:${m * 100}%"></i>`).join(''));
+      bb.dataset.teste = e.kind;
+    }
+    bb.classList.add('phx');
+    const t = `${fmt(Math.max(0, e.hp))} / ${fmt(e.maxHp)}`, n = bb.querySelector('.bb-num');
+    if (n.textContent !== t) n.textContent = t;
+  },
   _br: {},
   // quadro com os pés na base da caixa, virado para onde o chefe olha; "branco" = piscar ao levar dano
   desenha(c, nome, X, Y, e, face, branco) {
@@ -682,18 +688,22 @@ const PH = {
 };
 
 // ---------- entrada no painel Bosses (sem entrada da semana, sem save) ----------
+// lista dos chefes de teste (cada módulo põe o seu aqui)
+const CHEFES_TESTE = { phantom: { cfg: PHANTOM_CONFIG, desc: 'Chefe de teste: correria, longpin, Cortes Cruzados, Lightfall, Smoke Step e o Último Ato.' } };
 const PhantomTeste = {
-  entrar() {
+  entrar(id = 'phantom') {
+    const T_ = CHEFES_TESTE[id]; if (!T_) return UI.toast('Chefe de teste não encontrado: ' + id, 'warn');
+    const C = T_.cfg;
     const G = Game, p = G.player;
     if (G.arena) return UI.toast('Você já está numa arena', 'warn');
     if (G.pvp) return UI.toast('Termine o duelo PVP primeiro', 'warn');
     if (p.state !== 'normal' && p.state !== 'rest') return;
-    G.arena = { id: 'phantom', teste: true, diff: 0, over: false, endT: 0, won: false }; G.walk = null;
+    G.arena = { id, teste: true, nivel: C.nivel, nome: C.nome, diff: 0, over: false, endT: 0, won: false }; G.walk = null;
     Sfx.play('door');
     G.transition(() => {
       p.state = 'normal'; p.hp = Stats.maxHp();
-      G.enterRoom(PHANTOM_CONFIG.arena, { spawn: true });
-      UI.toast(`${PHANTOM_CONFIG.nome} · luta de teste, sem recompensa`, 'gold');
+      G.enterRoom(C.arena, { spawn: true });
+      UI.toast(`${C.nome} · luta de teste, sem recompensa`, 'gold');
     });
     UI.dirty = true;
   },
@@ -705,14 +715,19 @@ const PhantomTeste = {
     Game.hitstop = 10; Game.shake = 6; Game.shakeDecay = .94;
     FX.burst(b.cx, b.cy, 60, ['#f0e8ff', '#d8c090', '#b07aff'], { speed: 3, life: 60 });
     Sfx.play('relic');
-    UI.popup({ sub: 'Luta de teste concluída', icon: '⚔️', title: PHANTOM_CONFIG.nome, desc: `Tempo: ${(((a && a.fightT) || 0) / 60).toFixed(1)}s · Dano sofrido: ${fmt((a && a.hurt) || 0)}\nSem recompensa: é só um teste.` });
+    UI.popup({ sub: 'Luta de teste concluída', icon: '⚔️', title: b.C.nome, desc: `Tempo: ${(((a && a.fightT) || 0) / 60).toFixed(1)}s · Dano sofrido: ${fmt((a && a.hurt) || 0)}\nSem recompensa: é só um teste.` });
     Game.mode = 'popup'; UI.dirty = true;
   },
-  card(inArena) {
-    return `<div class="bcard teste"><div class="b-icon">⚔️</div><div class="b-info"><b>${PHANTOM_CONFIG.nome}</b> <span class="lvtag ${S.level >= PHANTOM_CONFIG.nivel ? 'ok' : ''}">Nv. ${PHANTOM_CONFIG.nivel}</span>
-      <p>Chefe de teste: correria, longpin, Cortes Cruzados, Lightfall, Smoke Step e o Último Ato.</p>
+  cards() {
+    const a = Game.arena;
+    return Object.entries(CHEFES_TESTE).filter(([, t]) => t.cfg.mostrar).map(([id, t]) => this.card(id, t, !!(a && a.teste && a.id === id))).join('');
+  },
+  card(id, t, inArena) {
+    const C = t.cfg;
+    return `<div class="bcard teste"><div class="b-icon">⚔️</div><div class="b-info"><b>${C.nome}</b> <span class="lvtag ${S.level >= C.nivel ? 'ok' : ''}">Nv. ${C.nivel}</span>
+      <p>${t.desc}</p>
       <small>Sem recompensa e sem limite semanal. Nada é salvo.</small>
-      <div class="b-diffs">${inArena ? '<button class="sbtn warn" data-giveup="1">Desistir</button>' : '<button class="sbtn bd d0" data-teste="1">Lutar</button>'}</div></div></div>`;
+      <div class="b-diffs">${inArena ? '<button class="sbtn warn" data-giveup="1">Desistir</button>' : `<button class="sbtn bd d0" data-teste="${id}">Lutar</button>`}</div></div></div>`;
   },
 };
 

@@ -79,7 +79,7 @@ const Bot = {
     const b = Game.boss && !Game.boss.dead ? Game.boss : null;
 
     // esquivas (chefes)
-    if (this.dodge(p, H, jump)) { this.attackIfPossible(p, foes, H); return; }
+    { const dg = this.dodge(p, H, jump); if (dg) { if (dg !== 'fuga') this.attackIfPossible(p, foes, H); return; } } // 'fuga': correndo do golpe, sem parar para atacar
 
     // escolher alvo
     let tgt = null, kind = 'idle';

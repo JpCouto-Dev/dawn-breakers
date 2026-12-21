@@ -679,6 +679,6 @@ class Tarasca extends BossBase {
 }
 
 function makeBoss(id, tx, ty) {
-  const C = { phantom: typeof Phantom !== 'undefined' ? Phantom : Guardiao, rainha: Rainha, raiz: Raiz, grilo: Grilo, imperatriz: Imperatriz, colosso: Colosso, tarasca: Tarasca }[id] || Guardiao;
+  const C = { phantom: typeof Phantom !== 'undefined' ? Phantom : Guardiao, vigia: typeof Vigia !== 'undefined' ? Vigia : Guardiao, rainha: Rainha, raiz: Raiz, grilo: Grilo, imperatriz: Imperatriz, colosso: Colosso, tarasca: Tarasca }[id] || Guardiao;
   return new C(tx, ty);
 }

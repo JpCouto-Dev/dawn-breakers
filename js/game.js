@@ -1402,7 +1402,7 @@ const Game = {
 
   // nível da área atual: hunt (com Normal/Médio/Difícil), chefe da arena ou sala comum
   areaLevel() {
-    if (this.arena && this.arena.teste) return PHANTOM_CONFIG.nivel; // chefe de teste (js/phantom.js)
+    if (this.arena && this.arena.teste) return this.arena.nivel; // chefe de teste (js/phantom.js)
     if (this.arena && BOSSES[this.arena.id]) return BOSSES[this.arena.id].level || 1;
     const id = World.id;
     if (HUNTS.includes(id)) return huntLevel(id, this.huntD());
@@ -1459,7 +1459,7 @@ const Game = {
     this.terceira = !this.arena && Automacao.morreu(World.id, this.huntD()); // "Se morrer 3 vezes"
     if (this.arena) {
       this.arena.over = true;
-      if (this.arena.teste) UI.toast(`Derrotado por ${PHANTOM_CONFIG.nome}. Pode tentar de novo quando quiser.`, 'warn');
+      if (this.arena.teste) UI.toast(`Derrotado por ${this.arena.nome}. Pode tentar de novo quando quiser.`, 'warn');
       else UI.toast(`Derrotado por ${BOSSES[this.arena.id].name} (${arenaDiff().name}). Tente de novo na próxima semana!`, 'warn');
     } else if (S.frags > 0) {
       // o eco guarda os fragmentos (acumula se já existir um eco)
