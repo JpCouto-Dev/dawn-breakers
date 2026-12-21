@@ -15,8 +15,8 @@ const VIGIA_CONFIG = {
   arena: 'arena_vigia',
   nivel: 30,
   hp: 60000,                     // o mesmo do Phantom (Teste) atual
-  w: 22, h: 44,                  // caixa do corpo (colisão), independente do desenho
-  escala: .55,                   // tamanho do desenho (px do jogo por px da imagem guardada)
+  w: 48, h: 96,                  // caixa do corpo (colisão), independente do desenho
+  escala: .6,                    // tamanho do desenho (px do jogo por px da imagem guardada): ~2,5x a altura do herói (pedido do Sato)
   dano: { contato: 2.8, normal: 4, pesado: 8, lanca: 4, poeira: 4 },
   fase2: .50,                    // rugido e fase 2
   stagger: { pct: .15, dur: 96, recarga: 240 },
@@ -31,7 +31,7 @@ const VIGIA_CONFIG = {
   vel: { corrida: 2.2, investida: 7, lanca: 7.5, mergulho: 7.5, poeira: 3.2 },
 };
 
-const VG_QUADROS = {"parado_0":[0,0,79,106,42,104],"parado_1":[79,0,79,105,42,104],"parado_2":[158,0,80,106,42,104],"parado_3":[238,0,79,105,42,104],"parado_4":[317,0,79,106,42,104],"parado_5":[396,0,79,106,42,104],"correr_0":[475,0,105,78,49,77],"correr_1":[580,0,105,79,49,77],"correr_2":[685,0,103,78,46,77],"correr_3":[788,0,105,78,47,77],"correr_4":[893,0,107,78,49,77],"correr_5":[1000,0,105,78,48,77],"correr_6":[1105,0,105,78,47,77],"correr_7":[1210,0,105,78,49,77],"virar_0":[1315,0,79,104,36,103],"virar_1":[1394,0,98,87,54,85],"virar_2":[1492,0,79,104,36,103],"pulo_prep_0":[1571,0,80,105,44,101],"pulo_prep_1":[1651,0,98,72,49,71],"pulo_prep_2":[1749,0,101,59,47,58],"subindo_0":[1850,0,84,105,43,103],"subindo_1":[1934,0,83,105,40,105],"caindo_0":[0,106,95,87,42,92],"caindo_1":[95,106,101,80,49,79],"pouso_0":[196,106,100,58,49,56],"pouso_1":[296,106,82,97,45,96],"pouso_2":[378,106,79,104,42,102],"esquiva_0":[457,106,80,104,43,100],"esquiva_1":[537,106,87,77,47,77],"esquiva_2":[624,106,103,77,51,77],"esquiva_3":[727,106,82,101,46,99],"leve_prep_0":[809,106,97,88,46,87],"leve_prep_1":[906,106,92,97,47,95],"leve_prep_2":[998,106,98,95,47,94],"leve_prep_3":[1096,106,99,94,45,94],"leve_0":[1195,106,104,80,49,79],"leve_1":[1299,106,110,78,52,78],"leve_2":[1409,106,105,80,50,78],"leve_3":[1514,106,96,98,45,94],"leve_4":[1610,106,83,106,45,103],"pesado_prep_0":[1693,106,98,88,46,86],"pesado_prep_1":[1791,106,102,99,54,98],"pesado_prep_2":[1893,106,88,100,52,99],"pesado_prep_3":[0,212,88,101,51,100],"pesado_prep_4":[88,212,95,102,59,101],"pesado_prep_5":[183,212,87,103,52,102],"pesado_0":[270,212,101,98,47,99],"pesado_1":[371,212,107,99,53,98],"pesado_2":[478,212,105,72,51,73],"pesado_3":[583,212,100,83,46,81],"pesado_4":[683,212,93,99,44,98],"pesado_5":[776,212,84,106,44,104],"arremesso_0":[860,212,102,88,46,87],"arremesso_1":[962,212,104,90,52,88],"arremesso_2":[1066,212,101,91,51,89],"arremesso_3":[1167,212,92,107,53,108],"arremesso_4":[1259,212,105,82,48,83],"arremesso_5":[1364,212,90,83,45,83],"pegar_0":[1454,212,70,89,46,88],"pegar_1":[1524,212,102,102,45,100],"pegar_2":[1626,212,97,96,46,94],"pegar_3":[1723,212,83,106,44,105],"aereo_0":[1806,212,99,90,46,84],"aereo_1":[1905,212,95,84,43,83],"aereo_2":[0,319,90,87,40,86],"aereo_3":[90,319,103,72,51,71],"aereo_4":[193,319,105,91,52,86],"impacto_0":[298,319,102,62,52,61],"impacto_1":[400,319,100,64,49,65],"impacto_2":[500,319,82,107,45,105],"impacto_3":[582,319,82,107,44,105],"cai_0":[664,319,86,102,42,100],"cai_1":[750,319,93,102,46,100],"cai_2":[843,319,103,60,51,60],"chao_0":[946,319,103,59,51,58],"chao_1":[1049,319,101,60,50,59],"chao_2":[1150,319,86,101,50,100],"chao_3":[1236,319,86,102,47,100],"chao_4":[1322,319,85,105,46,103],"chao_5":[1407,319,85,106,47,103],"rugido_0":[1492,319,100,82,49,81],"rugido_1":[1592,319,101,78,49,78],"rugido_2":[1693,319,82,92,44,91],"rugido_3":[1775,319,97,101,50,98],"rugido_4":[1872,319,93,105,46,103],"rugido_5":[1965,319,83,107,45,103],"tele_0":[0,426,82,102,43,104],"tele_1":[82,426,77,99,39,104],"tele_2":[159,426,73,103,36,103],"tele_3":[232,426,50,77,21,82],"tele_4":[282,426,81,90,41,89],"tele_5":[363,426,86,106,44,104],"tele_6":[449,426,83,107,44,104],"tele_7":[532,426,85,107,46,104],"derrota_0":[617,426,98,88,49,86],"derrota_1":[715,426,88,66,46,64],"derrota_2":[803,426,86,52,47,51],"derrota_3":[889,426,97,44,51,43],"derrota_4":[986,426,97,61,48,60],"derrota_5":[1083,426,97,64,49,64],"fx_dash_0":[1180,426,96,58,48,62],"fx_dash_1":[1276,426,102,69,51,67],"fx_dash_2":[1378,426,98,67,49,66],"fx_dash_3":[1476,426,85,62,47,63],"fx_impacto_0":[1561,426,75,62,39,59],"fx_impacto_1":[1636,426,102,67,52,65],"fx_impacto_2":[1738,426,105,72,53,70],"fx_impacto_3":[1843,426,98,57,50,55],"fx_impacto_4":[1941,426,92,53,47,53],"fx_lanca_0":[0,533,103,27,52,58],"fx_lanca_1":[103,533,100,23,49,55],"fx_lanca_2":[203,533,70,82,32,80],"fx_lanca_3":[273,533,55,83,29,81],"fx_lanca_4":[328,533,55,83,30,81]};
+const VG_QUADROS = {"parado_0":[0,0,156,209,82,207],"parado_1":[156,0,155,207,82,206],"parado_2":[311,0,157,209,83,207],"parado_3":[468,0,156,207,82,206],"parado_4":[624,0,155,209,82,207],"parado_5":[779,0,156,209,83,207],"correr_0":[935,0,208,154,97,152],"correr_1":[1143,0,208,155,96,153],"correr_2":[1351,0,203,154,91,153],"correr_3":[1554,0,207,154,93,153],"correr_4":[1761,0,211,154,97,152],"correr_5":[0,209,208,154,95,153],"correr_6":[208,209,207,154,93,152],"correr_7":[415,209,208,153,96,152],"virar_0":[623,209,155,206,71,204],"virar_1":[778,209,193,171,107,169],"virar_2":[971,209,155,206,70,204],"pulo_prep_0":[1126,209,157,208,86,201],"pulo_prep_1":[1283,209,194,142,96,140],"pulo_prep_2":[1477,209,199,116,92,115],"subindo_0":[1676,209,166,207,84,205],"subindo_1":[1842,209,164,207,79,209],"caindo_0":[0,417,188,171,83,182],"caindo_1":[188,417,200,158,97,156],"pouso_0":[388,417,198,114,96,110],"pouso_1":[586,417,162,191,88,191],"pouso_2":[748,417,155,205,83,203],"esquiva_0":[903,417,157,205,84,198],"esquiva_1":[1060,417,172,151,92,152],"esquiva_2":[1232,417,204,152,100,153],"esquiva_3":[1436,417,161,199,90,197],"leve_prep_0":[1597,417,192,174,91,172],"leve_prep_1":[1789,417,182,191,92,189],"leve_prep_2":[0,622,194,188,93,186],"leve_prep_3":[194,622,196,185,89,187],"leve_0":[390,622,205,157,96,156],"leve_1":[595,622,217,154,103,154],"leve_2":[812,622,207,157,98,155],"leve_3":[1019,622,190,194,88,187],"leve_4":[1209,622,163,210,88,204],"pesado_prep_0":[1372,622,193,173,91,171],"pesado_prep_1":[1565,622,201,196,106,194],"pesado_prep_2":[1766,622,174,198,103,196],"pesado_prep_3":[0,832,173,200,101,198],"pesado_prep_4":[173,832,187,202,116,200],"pesado_prep_5":[360,832,172,204,102,202],"pesado_0":[532,832,200,194,92,197],"pesado_1":[732,832,212,196,105,195],"pesado_2":[944,832,207,142,100,145],"pesado_3":[1151,832,197,163,91,161],"pesado_4":[1348,832,184,196,87,194],"pesado_5":[1532,832,165,209,87,207],"arremesso_0":[1697,832,201,174,91,172],"arremesso_1":[0,1041,206,177,102,175],"arremesso_2":[206,1041,199,179,101,177],"arremesso_3":[405,1041,181,212,104,214],"arremesso_4":[586,1041,207,162,94,165],"arremesso_5":[793,1041,178,163,89,165],"pegar_0":[971,1041,138,176,90,174],"pegar_1":[1109,1041,202,201,88,199],"pegar_2":[1311,1041,191,189,90,187],"pegar_3":[1502,1041,164,210,87,208],"aereo_0":[1666,1041,195,177,90,167],"aereo_1":[0,1253,188,165,84,165],"aereo_2":[188,1253,177,171,79,171],"aereo_3":[365,1253,203,142,101,140],"aereo_4":[568,1253,208,180,102,170],"impacto_0":[776,1253,202,121,102,120],"impacto_1":[978,1253,198,125,96,129],"impacto_2":[1176,1253,161,211,88,209],"impacto_3":[1337,1253,161,211,86,209],"cai_0":[1498,1253,169,202,82,199],"cai_1":[1667,1253,184,201,91,199],"cai_2":[0,1464,203,118,100,119],"chao_0":[203,1464,203,116,101,115],"chao_1":[406,1464,200,117,99,116],"chao_2":[606,1464,170,200,99,199],"chao_3":[776,1464,170,201,93,199],"chao_4":[946,1464,168,208,90,204],"chao_5":[1114,1464,167,209,92,204],"rugido_0":[1281,1464,197,161,97,161],"rugido_1":[1478,1464,199,153,97,155],"rugido_2":[1677,1464,162,182,86,180],"rugido_3":[1839,1464,192,199,98,194],"rugido_4":[0,1673,184,207,90,205],"rugido_5":[184,1673,164,212,88,205],"tele_0":[348,1673,161,201,84,206],"tele_1":[509,1673,151,195,76,206],"tele_2":[660,1673,144,204,70,205],"tele_3":[804,1673,97,151,41,163],"tele_4":[901,1673,160,178,81,176],"tele_5":[1061,1673,169,210,86,207],"tele_6":[1230,1673,164,211,86,207],"tele_7":[1394,1673,167,211,90,206],"derrota_0":[1561,1673,193,173,97,170],"derrota_1":[1754,1673,174,129,91,126],"derrota_2":[0,1885,169,102,93,100],"derrota_3":[169,1885,192,85,100,85],"derrota_4":[361,1885,191,119,95,118],"derrota_5":[552,1885,191,126,96,126],"fx_dash_0":[743,1885,189,113,94,122],"fx_dash_1":[932,1885,201,136,100,133],"fx_dash_2":[1133,1885,193,132,96,130],"fx_dash_3":[1326,1885,167,122,92,125],"fx_impacto_0":[1493,1885,148,121,76,117],"fx_impacto_1":[1641,1885,201,131,102,129],"fx_impacto_2":[0,2021,207,141,104,138],"fx_impacto_3":[207,2021,194,111,99,109],"fx_impacto_4":[401,2021,182,104,92,105],"fx_lanca_0":[583,2021,204,51,102,114],"fx_lanca_1":[787,2021,197,44,96,109],"fx_lanca_2":[984,2021,137,161,62,159],"fx_lanca_3":[1121,2021,107,164,57,160],"fx_lanca_4":[1228,2021,108,163,58,160]};
 
 // animações: [quadros, ms por quadro]
 const VG_ANIM = {
@@ -64,7 +64,7 @@ const VG_ANIM = {
 };
 
 const VG_IMG = new Image();
-VG_IMG.src = 'img/bosses/vigia.webp?v=1';
+VG_IMG.src = 'img/bosses/vigia.webp?v=2';
 VG_IMG.onerror = () => { VG_IMG.falhou = true; console.error('Vigia: img/bosses/vigia.webp não carregou'); };
 
 const VG_PREP = { levePrep: 'estocada', pesadoPrep: 'pesado', arremessoPrep: 'arremesso', mergulhoPrep: 'mergulho' };
@@ -103,8 +103,8 @@ class VgEfeito { // animação solta: rastro do dash, impacto no chão
 }
 class VgLanca { // a lança arremessada: voa reto e crava na parede ou no chão
   constructor(x, y, vx, vy) { Object.assign(this, { kind: 'vgLanca', ph: true, harmless: true, x, y, vx, vy, w: 6, h: 6, t: 0, parada: false, onde: '', dead: false, ang: Math.atan2(vy, vx), tremeT: 0 }); }
-  ponta() { return { x: this.x + Math.cos(this.ang) * 16, y: this.y + Math.sin(this.ang) * 16 }; }
-  box() { const p = this.ponta(); return { x: Math.min(this.x, p.x) - 4, y: Math.min(this.y, p.y) - 4, w: Math.abs(p.x - this.x) + 8, h: Math.abs(p.y - this.y) + 8 }; }
+  ponta() { return { x: this.x + Math.cos(this.ang) * 36, y: this.y + Math.sin(this.ang) * 36 }; }
+  box() { const p = this.ponta(); return { x: Math.min(this.x, p.x) - 5, y: Math.min(this.y, p.y) - 5, w: Math.abs(p.x - this.x) + 10, h: Math.abs(p.y - this.y) + 10 }; }
   update() {
     this.t++; if (this.tremeT > 0) this.tremeT--;
     if (this.parada) return;
@@ -115,35 +115,37 @@ class VgLanca { // a lança arremessada: voa reto e crava na parede ou no chão
         this.parada = true; this.tremeT = 30;
         const ay = Math.floor((p.y - this.vy / 3) / T);
         this.onde = p.y < PH.chao() && World.isSolid(tx, ay) ? 'parede' : 'chao';
-        if (this.onde === 'chao') { this.y = PH.chao() - Math.sin(this.ang) * 16 + 2; }
+        if (this.onde === 'chao') { this.y = PH.chao() - Math.sin(this.ang) * 36 + 2; }
         FX.burst(p.x, p.y, 12, ['#ffb347', '#e8d0a0', '#8a6a3a'], { speed: 1.8, life: 20 }); Sfx.play('land'); Game.shake = 3;
         break;
       }
       if (this.x < PH.esq() - 40 || this.x > PH.dir() + 40) { this.parada = true; this.onde = 'parede'; break; }
     }
   }
+  // lança reta (já girada): a ponta do desenho na ponta da caixa e a haste na linha do voo
+  reta(c, nome, k) { const q = VG_QUADROS[nome]; VG.desenha(c, nome, 36 - (q[2] - q[4]) * k, (q[5] - q[3] / 2) * k, { w: 0, h: 0 }, 1, false, k); }
   draw(c, X, Y, f) {
     const x = this.x - Game.cam.x, y = this.y - Game.cam.y, k = VIGIA_CONFIG.escala * .9;
     if (!this.parada) { // voando: quadro com o rastro, girado na direção do voo
-      c.save(); c.translate(x, y); c.rotate(this.ang); VG.desenha(c, 'fx_lanca_' + (Math.floor(this.t / 4) % 2), -12, 0, { w: 0, h: 0 }, 1, false, k); c.restore();
+      c.save(); c.translate(x, y); c.rotate(this.ang); this.reta(c, 'fx_lanca_' + (Math.floor(this.t / 4) % 2), k); c.restore();
       return;
     }
     const tr = this.tremeT > 0 ? Math.sin(this.tremeT * 1.7) * this.tremeT / 15 : 0;
     if (this.onde === 'chao') { // cravada no chão: quadros da lança cravada
       const i = this.t < 8 ? 2 : this.t < 16 ? 3 : 4;
-      VG.desenha(c, 'fx_lanca_' + i, x - 4 + tr, PH.chao() - Game.cam.y + 2, { w: 0, h: 0 }, Math.cos(this.ang) < 0 ? -1 : 1, false, k);
+      VG.desenha(c, 'fx_lanca_' + i, x - 9 + tr, PH.chao() - Game.cam.y + 2, { w: 0, h: 0 }, Math.cos(this.ang) < 0 ? -1 : 1, false, k);
     } else { // cravada na parede: a lança reta, metida na pedra
-      c.save(); c.translate(x, y + tr); c.rotate(this.ang); VG.desenha(c, 'fx_lanca_1', -12, 0, { w: 0, h: 0 }, 1, false, k); c.restore();
+      c.save(); c.translate(x, y + tr); c.rotate(this.ang); this.reta(c, 'fx_lanca_1', k); c.restore();
     }
   }
 }
 class VgPoeira { // onda de poeira do mergulho: corre rente ao chão para os dois lados
-  constructor(x, dir) { Object.assign(this, { kind: 'vgPoeira', ph: true, harmless: true, x, y: PH.chao() - 10, w: 18, h: 10, vx: dir * VIGIA_CONFIG.vel.poeira, t: 0, dead: false, dur: 34 }); }
-  box() { return { x: this.x - 9, y: PH.chao() - 10, w: 18, h: 10 }; }
+  constructor(x, dir) { Object.assign(this, { kind: 'vgPoeira', ph: true, harmless: true, x, y: PH.chao() - 10, w: 26, h: 10, vx: dir * VIGIA_CONFIG.vel.poeira, t: 0, dead: false, dur: 34 }); }
+  box() { return { x: this.x - 13, y: PH.chao() - 10, w: 26, h: 10 }; }
   update() { this.x += this.vx; if (++this.t > this.dur || this.x < PH.esq() || this.x > PH.dir()) this.dead = true; if (this.t % 3 === 0) FX.parts.push({ x: this.x, y: PH.chao() - 2, vx: -this.vx * .2, vy: -.6 - Math.random() * .6, life: 22, max: 22, size: 2, color: Math.random() < .5 ? '#d8c8a8' : '#a89878', grav: .02, drag: .96 }); }
   draw(c) {
     const a = Math.min(1, (this.dur - this.t) / 10);
-    c.save(); c.globalAlpha = a; VG.desenha(c, 'fx_impacto_3', this.x - Game.cam.x, PH.chao() - Game.cam.y + 1, { w: 0, h: 0 }, this.vx < 0 ? -1 : 1, false, VIGIA_CONFIG.escala * .5); c.restore();
+    c.save(); c.globalAlpha = a; VG.desenha(c, 'fx_impacto_3', this.x - Game.cam.x, PH.chao() - Game.cam.y + 1, { w: 0, h: 0 }, this.vx < 0 ? -1 : 1, false, VIGIA_CONFIG.escala * .3); c.restore();
   }
 }
 
@@ -151,11 +153,11 @@ class VgPoeira { // onda de poeira do mergulho: corre rente ao chão para os doi
 class Vigia extends Enemy {
   constructor(tx, ty) {
     const C = VIGIA_CONFIG;
-    super(PH.dir() - 80, (ty + 1) * T - C.h, C.w, C.h, C.hp, 'vigia');
+    super(PH.dir() - 120, (ty + 1) * T - C.h, C.w, C.h, C.hp, 'vigia');
     Object.assign(this, {
       isBoss: true, teste: true, def: { name: C.nome, level: C.nivel }, colors: ['#5a4630', '#3d4a5c', '#ffb347', '#ffffff'], contactDmg: C.dano.contato,
       st: 'entrada', t: 0, facing: -1, alpha: 0, voa: false, oculto: false, armado: true, f2: false, pendF2: false, pendStg: false,
-      acc: 0, stgCD: 0, uso: 0, usados: new Set(), ultimo: '', plano: null, lanca: null, alvo: null, combo: false, emenda: null,
+      dropping: true /* grande demais para as plataformas: passa por elas */, acc: 0, stgCD: 0, uso: 0, usados: new Set(), ultimo: '', plano: null, lanca: null, alvo: null, combo: false, emenda: null,
     });
   }
   get C() { return VIGIA_CONFIG; }
@@ -174,8 +176,10 @@ class Vigia extends Enemy {
   }
   face() { const d = Game.player.cx - this.cx; if (Math.abs(d) > 4) { const f = d < 0 ? -1 : 1; if (f !== this.facing) { this.facing = f; this.virT = 6; } } }
   avisa(k) { this.tele = { k, f0: Game.frame, r: VG.reacao() }; }
-  frente(alc, cima = 0, atras = 0) { return { x: this.facing > 0 ? this.x + this.w - 4 - atras : this.x - alc + 4, y: this.y - cima, w: alc + atras, h: this.h + cima }; }
-  corpo() { return { x: this.x + 3, y: this.y + 10, w: this.w - 6, h: this.h - 10 }; }
+  frente(alc, cima = 0, atras = 0) { return { x: this.facing > 0 ? this.x + this.w - 8 - atras : this.x - alc + 8, y: this.y - cima, w: alc + atras, h: this.h + cima }; }
+  corpo() { return { x: this.x + 6, y: this.y + 22, w: this.w - 12, h: this.h - 22 }; }
+  // a investida vem baixa, com a lança na frente: dá para passar por cima (pulo no tempo certo ou pulo duplo)
+  baixo() { const c = this.corpo(), alto = 46; return { x: c.x, y: PH.chao() - alto, w: c.w, h: alto }; }
   intangivel() { return this.st === 'entrada' || this.oculto || this.st === 'derrota'; }
   golpe(box, mult, tag) {
     const p = Game.player;
@@ -207,9 +211,9 @@ class Vigia extends Enemy {
     if (!this.armado) return this.set('semArma');
     const dx = p.cx - this.cx, ad = Math.abs(dx);
     let op;
-    if (ad < 30) op = ['estocada', 'pulo', this.f2 && 'tele'];
-    else if (ad < 70) op = ['estocada', 'pesado', 'mergulho'];
-    else if (ad < 150) op = ['investida', 'mergulho', 'arremesso', 'aproxima'];
+    if (ad < 50) op = ['estocada', 'pulo', this.f2 && 'tele'];
+    else if (ad < 110) op = ['estocada', 'pesado', 'mergulho'];
+    else if (ad < 200) op = ['investida', 'mergulho', 'arremesso', 'aproxima'];
     else op = ['arremesso', 'investida', 'mergulho', this.f2 && 'tele'];
     op = op.filter(Boolean);
     if (op.length > 1) op = op.filter(o => o !== this.ultimo);
@@ -218,7 +222,7 @@ class Vigia extends Enemy {
   comeca(plano) {
     this.face(); this.vx = 0; this.uso++;
     if (['estocada', 'pesado', 'arremesso', 'mergulho', 'investida', 'tele', 'pulo'].includes(plano)) this.ultimo = plano;
-    if ((plano === 'estocada' || plano === 'pesado') && Math.abs(Game.player.cx - this.cx) > (plano === 'pesado' ? 58 : 50)) { this.plano = plano; return this.set('corre'); }
+    if ((plano === 'estocada' || plano === 'pesado') && Math.abs(Game.player.cx - this.cx) > (plano === 'pesado' ? 75 : 68)) { this.plano = plano; return this.set('corre'); }
     switch (plano) {
       case 'aproxima': this.plano = Math.random() < .5 ? 'estocada' : 'pesado'; return this.set('corre');
       case 'estocada': this.avisa('estocada'); return this.set('levePrep');
@@ -271,7 +275,7 @@ class Vigia extends Enemy {
       case 'corre': {
         this.face(); const ad = Math.abs(p.cx - this.cx);
         this.vx = this.facing * C.vel.corrida * (this.f2 ? 1.2 : 1); this.pose(this.virT > 0 ? 'virar' : 'correr');
-        if (ad < (this.plano === 'pesado' ? 54 : 44) || this.t > 90 || this.hitWall) { this.vx = 0; this.comeca(this.plano); }
+        if (ad < (this.plano === 'pesado' ? 66 : 58) || this.t > 90 || this.hitWall) { this.vx = 0; this.comeca(this.plano); }
         break;
       }
 
@@ -281,7 +285,7 @@ class Vigia extends Enemy {
         const k = this.t;
         this.pose('leve', Math.min(4, Math.floor(k / 4)));
         this.vx = k < 5 ? this.facing * 2.6 : this.vx * .7;
-        if (k >= 1 && k <= 8) this.golpe(this.frente(50, -10), C.dano.normal, 'le' + this.uso);
+        if (k >= 1 && k <= 8) this.golpe(this.frente(50, -(this.h - 40)), C.dano.normal, 'le' + this.uso);
         if (k >= 20) this.set('recuperaLeve');
         break;
       }
@@ -293,7 +297,7 @@ class Vigia extends Enemy {
         const k = this.t;
         this.pose('pesado', Math.min(5, Math.floor(k / 5)));
         this.vx = k < 4 ? this.facing * 1.5 : 0;
-        if (k >= 1 && k <= 9) this.golpe(this.frente(60, 44, 8), C.dano.pesado, 'pe' + this.uso);
+        if (k >= 1 && k <= 9) this.golpe(this.frente(55, 12, 22), C.dano.pesado, 'pe' + this.uso);
         if (k >= 30) this.set('recuperaPesado');
         break;
       }
@@ -303,10 +307,10 @@ class Vigia extends Enemy {
       case 'arremessoPrep':
         this.vx = 0; this.face(); this.frac('arremesso', this.prepT * 1.5);
         if (this.t >= this.prepT) {
-          this.uso++; const sx = this.cx + this.facing * 14;
+          this.uso++; const sx = this.cx + this.facing * 30;
           // fase 1: reta, na altura das pernas (pular por cima); fase 2: do ombro, mirando nos pés do jogador
           let sy = PH.chao() - 9, vx = this.facing * C.vel.lanca, vy = 0;
-          if (this.f2) { sy = this.y + 12; const dx = p.cx - sx, dy = p.y + p.h - 3 - sy, d = Math.hypot(dx, dy) || 1; vx = dx / d * C.vel.lanca; vy = Math.max(-3, dy / d * C.vel.lanca); if (Math.abs(vx) < 2) vx = Math.sign(vx || this.facing) * 2; }
+          if (this.f2) { sy = this.y + 26; const dx = p.cx - sx, dy = p.y + p.h - 3 - sy, d = Math.hypot(dx, dy) || 1; vx = dx / d * C.vel.lanca; vy = Math.max(-3, dy / d * C.vel.lanca); if (Math.abs(vx) < 2) vx = Math.sign(vx || this.facing) * 2; }
           this.lanca = new VgLanca(sx, sy, vx, vy); Game.projectiles.push(this.lanca); this.armado = false; Sfx.play('dash');
           this.set('arremesso');
         }
@@ -325,7 +329,7 @@ class Vigia extends Enemy {
       case 'puloPrep': this.vx = 0; this.frac('puloPrep', 10); if (this.t >= 10) { if (this.plano === 'recuo') { this.vy = -5; this.vx = -this.facing * 3; this.plano = null; this.set('pulo'); } else { this.vy = -7.5; this.vx = 0; this.set('mergulhoSobe'); } Sfx.play('jump'); } break;
       case 'pulo': this.pose(this.vy < 0 ? 'sobe' : 'cai'); if (this.onGround && this.t > 3) { this.vx = 0; this.set('pouso'); } break;
       case 'pouso': this.frac('pouso', 14); if (this.t >= 14) this.set('pensa'); break;
-      case 'mergulhoSobe': this.pose('sobe'); if (this.vy >= -.5 || this.t > 40) { this.vy = 0; this.voa = true; this.avisa('mergulho'); this.alvo = { x: PH.prende(p.cx, 24), f0: Game.frame }; this.set('mergulhoPrep'); } break;
+      case 'mergulhoSobe': this.pose('sobe'); if (this.vy >= -.5 || this.t > 40) { this.vy = 0; this.voa = true; this.avisa('mergulho'); this.alvo = { x: PH.prende(p.cx, 28), f0: Game.frame }; this.set('mergulhoPrep'); } break;
       case 'mergulhoPrep': this.voa = true; this.vy = 0; this.vx = 0; this.face(); this.frac('aereoPrep', this.prepT); if (this.t >= this.prepT) { this.uso++; this.set('mergulho'); Sfx.play('dash'); } break;
       case 'mergulho': {
         this.voa = true; this.pose('mergulho', this.t < 4 ? 0 : 1);
@@ -336,7 +340,7 @@ class Vigia extends Enemy {
           this.y = PH.chao() - this.h; this.vx = this.vy = 0; this.voa = false; this.alvo = null;
           Game.shake = 9; Sfx.play('slam');
           Game.projectiles.push(new VgEfeito(this.cx, PH.chao() + 2, 'fx_impacto', 1, { n: 5, ms: 60 }));
-          Game.projectiles.push(new VgPoeira(this.cx - 10, -1), new VgPoeira(this.cx + 10, 1));
+          Game.projectiles.push(new VgPoeira(this.cx - 24, -1), new VgPoeira(this.cx + 24, 1));
           this.set('impacto');
         }
         break;
@@ -345,13 +349,13 @@ class Vigia extends Enemy {
       case 'recuperaImpacto': this.recupera('parado', 10); break;
 
       // investida com rastro
-      case 'investidaPrep': this.vx = 0; this.face(); this.pose('levePrep', 0); if (this.t >= 14) { this.uso++; this.set('investida'); Sfx.play('dash'); } break;
+      case 'investidaPrep': this.vx = 0; this.face(); this.pose('levePrep', 0); if (this.t >= 20) { this.uso++; this.set('investida'); Sfx.play('dash'); } break;
       case 'investida': {
         this.pose('investida', this.t < 6 ? 0 : 1); this.vx = this.facing * C.vel.investida * (this.f2 ? 1.15 : 1);
-        if (this.t % 4 === 1) Game.projectiles.push(new VgEfeito(this.cx - this.facing * 18, this.y + this.h, 'fx_dash', this.facing, { n: 4, ms: 50, fundo: true }));
-        this.golpe(this.corpo(), C.dano.normal, 'in' + this.uso);
+        if (this.t % 4 === 1) Game.projectiles.push(new VgEfeito(this.cx - this.facing * 40, this.y + this.h, 'fx_dash', this.facing, { n: 4, ms: 50, fundo: true }));
+        this.golpe(this.baixo(), C.dano.normal, 'in' + this.uso);
         const ad = Math.abs(p.cx - this.cx), passou = Math.sign(p.cx - this.cx) !== this.facing;
-        if (this.hitWall || this.t > 40 || (passou && ad > 30)) { this.set('investidaFim'); }
+        if (this.hitWall || this.t > 40 || (passou && ad > 60)) { this.set('investidaFim'); }
         break;
       }
       case 'investidaFim': this.pose('investidaFim'); this.vx *= .8; if (this.t >= 12) this.set('recuperaInvestida'); break;
@@ -403,12 +407,12 @@ class Vigia extends Enemy {
   teleporta() {
     const p = Game.player;
     if (this.plano === 'lanca' && this.lanca) {
-      const l = this.lanca, lx = PH.prende(l.onde === 'parede' ? l.x - Math.sign(l.vx || 1) * 20 : l.x, 20);
+      const l = this.lanca, lx = PH.prende(l.onde === 'parede' ? l.x - Math.sign(l.vx || 1) * 40 : l.x, 28);
       this.x = lx - this.w / 2; this.y = PH.chao() - this.h; this.facing = l.vx < 0 ? -1 : 1; // olhando para a lança
       return;
     }
     // atrás do jogador, sempre dentro da arena e a uma distância justa
-    const lado = -(p.facing || 1), x1 = p.cx + lado * 46, x2 = p.cx - lado * 46;
+    const lado = -(p.facing || 1), x1 = p.cx + lado * 70, x2 = p.cx - lado * 70;
     const ok = x => x - this.w / 2 >= PH.esq() + 4 && x + this.w / 2 <= PH.dir() - 4;
     const x = ok(x1) ? x1 : ok(x2) ? x2 : (PH.esq() + PH.dir()) / 2;
     this.x = x - this.w / 2; this.y = PH.chao() - this.h; this.vx = this.vy = 0;
@@ -425,7 +429,7 @@ class Vigia extends Enemy {
     // aviso do mergulho: marca no chão onde ele vai cair
     if (this.alvo) {
       const ax = this.alvo.x - Game.cam.x, ay = PH.chao() - Game.cam.y, a = .35 + Math.sin(f * .4) * .15;
-      c.fillStyle = `rgba(255,179,71,${a})`; c.fillRect(ax - 20, ay - 2, 40, 2); c.fillRect(ax - 1, ay - 8, 2, 6);
+      c.fillStyle = `rgba(255,179,71,${a})`; c.fillRect(ax - 34, ay - 2, 68, 2); c.fillRect(ax - 1, ay - 10, 2, 8);
     }
     if (this.oculto) return;
     const q = this.quadro();
@@ -433,7 +437,7 @@ class Vigia extends Enemy {
     if (q) VG.desenha(c, q, X, Y, this, this.facing, this.flash > 0);
     c.restore();
     if (this.st === 'pesadoPrep' || this.st === 'arremessoPrep' || this.st === 'mergulhoPrep') { // brilho na ponta da lança
-      const gx = X + this.w / 2 + this.facing * 20, gy = Y - 6, r = 3 + (f % 10 < 5 ? 2 : 0);
+      const gx = X + this.w / 2 + this.facing * 44, gy = Y - 14, r = 3 + (f % 10 < 5 ? 2 : 0);
       c.fillStyle = '#fff0c0'; c.fillRect(gx - r, gy, r * 2 + 1, 1); c.fillRect(gx, gy - r, 1, r * 2 + 1);
     }
   }
@@ -446,7 +450,7 @@ class Vigia extends Enemy {
     const dashPara = d => { if (S.abilities.dash && p.dashCD === 0 && !p.dashT && p.airDash && p.kbT === 0) { H(d > 0 ? 'right' : 'left'); bot.c.hit.add('dash'); } };
     const foge = (de, alc) => { let d = p.cx < de ? -1 : 1; const room = d < 0 ? p.cx - PH.esq() : PH.dir() - p.cx; if (room < 30) d = -d; H(d > 0 ? 'right' : 'left'); if (alc && room > 70) dashPara(d); return 'fuga'; };
     // poeira vindo pelo chão: pula
-    for (const z of Game.projectiles) if (z.kind === 'vgPoeira' && !z.dead && Math.sign(z.vx) === Math.sign(p.cx - z.x)) { const g = Math.abs(p.cx - z.x); if (p.onGround && g < 26) jump(18); if (g < 60) return true; }
+    for (const z of Game.projectiles) if (z.kind === 'vgPoeira' && !z.dead && Math.sign(z.vx) === Math.sign(p.cx - z.x)) { const g = Math.abs(p.cx - z.x); if (p.onGround && g < 32) jump(18); if (g < 60) return true; }
     // lança voando na direção do jogador: pula (reta) ou sai da linha (mirada)
     const l = this.lanca;
     if (l && !l.dead && !l.parada && Math.sign(l.vx) === Math.sign(p.cx - l.x)) {
@@ -457,11 +461,11 @@ class Vigia extends Enemy {
     if (this.st === 'entrada' || this.oculto) return false;
     if (!ok) return false;
     // mergulho: sai de baixo da marca
-    if ((this.st === 'mergulhoPrep' || this.st === 'mergulho') && this.alvo && Math.abs(p.cx - this.alvo.x) < 44) return foge(this.alvo.x, true);
+    if ((this.st === 'mergulhoPrep' || this.st === 'mergulho') && this.alvo && Math.abs(p.cx - this.alvo.x) < 60) return foge(this.alvo.x, true);
     // golpe pesado: se afasta (pular não adianta)
-    if ((this.st === 'pesadoPrep' || this.st === 'pesado') && naFrente && ad < 92) return foge(this.cx, true);
+    if ((this.st === 'pesadoPrep' || this.st === 'pesado') && naFrente && ad < 110) return foge(this.cx, true);
     // estocada: se afasta ou pula por cima
-    if ((this.st === 'levePrep' || this.st === 'leve') && naFrente && ad < 72) {
+    if ((this.st === 'levePrep' || this.st === 'leve') && naFrente && ad < 95) {
       const room = Math.sign(p.cx - this.cx) > 0 ? PH.dir() - p.cx : p.cx - PH.esq();
       if (room > 40) return foge(this.cx, true);
       jump(22); return true;
@@ -469,10 +473,11 @@ class Vigia extends Enemy {
     // investida vindo: pula na hora
     if ((this.st === 'investidaPrep' || this.st === 'investida') && naFrente) {
       const g = ad - (this.w + p.w) / 2;
-      if (this.st === 'investida' && p.onGround && g < Math.abs(this.vx) * 7 + 6) jump(22);
+      if (this.st === 'investida' && p.onGround && g < Math.abs(this.vx) * 13) jump(22); // no alto do pulo quando ele passa; o pulo duplo dá folga
+      if (this.st === 'investida' && !p.onGround && p.canDouble && p.vy > -1) bot.c.hit.add('jump'); // pulo duplo por cima
       return ad < 160;
     }
-    if (this.st === 'arremessoPrep' && naFrente && ad < 60) { if (this.t >= this.C.t.arremesso - 7) jump(22); return true; }
+    if (this.st === 'arremessoPrep' && naFrente && ad < 80) { if (this.t >= this.C.t.arremesso - 7) jump(22); return true; }
     return false;
   }
 }
