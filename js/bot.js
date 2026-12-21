@@ -19,7 +19,7 @@ const Bot = {
 
   controlling() { return S.auto && this.manualT <= 0 && Game.mode === 'play'; },
 
-  onRoom() { this.naoEspera = 0; this.climb = null; this.homeT = 0; this.highT = 0; this.hroute = null; this.kiteT = 0; this.hopDir = 0; this.kiteDir = 0; this.hopCD = 0; this.route = null; this.openDoor = null; this.walkT = 0; this.ignore.clear(); this.stuck = 0; this.chaseT = 0; this.jumpT = 0; this.flushRate(true); },
+  onRoom() { this.fuga = null; this.cantoT = this.fugaCD = 0; this.naoEspera = 0; this.climb = null; this.homeT = 0; this.highT = 0; this.hroute = null; this.kiteT = 0; this.hopDir = 0; this.kiteDir = 0; this.hopCD = 0; this.route = null; this.openDoor = null; this.walkT = 0; this.ignore.clear(); this.stuck = 0; this.chaseT = 0; this.jumpT = 0; this.flushRate(true); },
 
   // mede ganhos reais por hora em cada área (usado nos ganhos offline)
   track(frags, xp) {
@@ -79,7 +79,12 @@ const Bot = {
     const b = Game.boss && !Game.boss.dead ? Game.boss : null;
 
     // esquivas (chefes)
+    if (this.fuga && this.fogeCanto(p, b, H, jump)) return; // fuga do canto em andamento: vai até o fim
+    const pre = this.preso(p, b), virou = pre ? ++this.cantoT : (this.cantoT = 0);
+    if (virou > 24 && this.fogeCanto(p, b, H, jump)) return; // as esquivas não estão tirando ele do canto
     { const dg = this.dodge(p, H, jump); if (dg) { if (dg !== 'fuga') this.attackIfPossible(p, foes, H); return; } } // 'fuga': correndo do golpe, sem parar para atacar
+
+    if (virou > 3 && this.fogeCanto(p, b, H, jump)) return;
 
     // escolher alvo
     let tgt = null, kind = 'idle';
@@ -169,7 +174,7 @@ const Bot = {
         if (gap < perto) {
           const away = -Math.sign(dx) || 1;
           const wallBehind = World.isSolid(Math.floor((p.cx + away * 14) / T), Math.floor((p.y + p.h - 1) / T));
-          if (wallBehind) { dir = -away; jump(20); } else dir = away;
+          if (wallBehind || this.cantoT) { dir = 0; this.attackIfPossible(p, [e], H); } else dir = away;
         } else if (gap > longe) dir = Math.sign(dx);
         else { dir = 0; this.attackIfPossible(p, [e], H); }
       } else if (this.attackIfPossible(p, [e], H)) dir = 0;
@@ -186,8 +191,11 @@ const Bot = {
         if (kids.length) {
           // com filhas vivas não dá para curar: vai atrás da mais próxima e derruba
           const k = kids.reduce((a, m) => Math.abs(m.cx - p.cx) < Math.abs(a.cx - p.cx) ? m : a);
+          // abre uma folga da Rainha antes de ir atrás da filha (um limite só fazia ele ir e voltar)
+          this.longeR = adx >= (this.longeR ? 40 : 64);
           if (this.attackIfPossible(p, kids, H)) dir = adx < 40 ? away : 0;
-          else if (adx >= 40 && Math.abs(k.cx - p.cx) > 12) dir = Math.sign(k.cx - p.cx);
+          else if (!this.longeR) dir = away;
+          else if (Math.abs(k.cx - p.cx) > 12) dir = Math.sign(k.cx - p.cx);
           if (k.cy < p.y - 10 && Math.abs(k.cx - p.cx) < 20 && p.onGround) jump(12);
         }
       } else {
@@ -342,6 +350,50 @@ const Bot = {
     }
     const m = this.route && this.route.mv;
     return m ? { x: m.x * T + 8, y: m.y * T + 8, mv: m } : null;
+  },
+  // ---------- encurralado pelo chefe (pedido do JP, 2026-12-21) ----------
+  // Antes ele pulava para sair, e assim que desgrudava da parede voltava a recuar: ficava tremendo no canto.
+  // Agora escolhe o lado aberto uma vez e só larga quando passa do chefe (ou o tempo acaba).
+  fuga: null, cantoT: 0, fugaCD: 0,
+  preso(p, b) {
+    if (this.fugaCD > 0) this.fugaCD--;
+    if (!Game.arena || !b || b.oculto || b.state === 'sleep' || b.state === 'roar' || b.st === 'entrada') return false;
+    const esq = p.cx - 2 * T, dir = (World.w - 2) * T - p.cx, lado = esq < dir ? -1 : 1;
+    const dx = b.cx - p.cx, gap = Math.abs(dx) - (b.w + p.w) / 2;
+    return Math.min(esq, dir) < 34 && (Math.sign(dx) !== lado || Math.abs(dx) < 8) && gap < (b.flier ? 40 : 46);
+  },
+  fogeCanto(p, b, H, jump) {
+    let F = this.fuga;
+    if (!F) {
+      if (this.fugaCD > 0 || !p.onGround || p.kbT > 0 || p.dashT) return false;
+      // investida, salto ou muralha já saindo: a esquiva própria do golpe vem antes
+      if (b.state === 'charge' || b.state === 'leap' || (b.state === 'slamWind' && this.cantoT < 60)) return false;
+      F = this.fuga = { d: p.cx - 2 * T < World.w * T / 2 ? 1 : -1, t: 0 };
+      this.jumpT = 0; this.hopDir = 0; this.zoneAway = null; this.zoneRef = null;
+    }
+    const fim = cd => { this.fuga = null; this.cantoT = 0; this.fugaCD = cd; return false; };
+    if (!Game.arena || !b) return fim(0);
+    F.t++;
+    const alem = (p.cx - b.cx) * F.d - (b.w + p.w) / 2; // quanto já passou do chefe
+    if (F.t > 110 || (alem > 34 && p.onGround)) return fim(40);
+    const ir = () => H(F.d > 0 ? 'right' : 'left');
+    const voa = b.flier && b.state !== 'rest';
+    const topo = b.y - (p.y + p.h); // > 0: o pé está acima do chefe
+    this.jumpT = 0;
+    // passando por baixo de quem voa: ataca para cima ou para o lado da corrida, sem parar de correr
+    if (voa && p.atkCD === 0) {
+      const t = Cls.ranged() && Cls.canShoot() ? Cls.target(p, [b]) : overlap(p.boxFor('up'), b) ? { up: true } : null;
+      if (t && (t.up || t.dir === F.d)) { if (t.up) H('up'); this.c.hit.add('attack'); }
+    }
+    if (voa || alem > 0) { ir(); return true; } // voando: passa por baixo; já passou: abre distância
+    if (p.onGround) { if (F.pulo && F.t > 60) return fim(40); jump(0); H('jump'); F.pulo = true; if (-alem - b.w - p.w > 10) ir(); return true; }
+    if (p.vy < 0) H('jump'); // segura para subir tudo
+    if (S.abilities.double && p.canDouble && p.vy > -1.2 && topo < 26) { this.c.hit.add('jump'); H('jump'); }
+    const colado = -alem - b.w - p.w < 4, sobe = p.vy < 0 || (S.abilities.double && p.canDouble);
+    if (topo < 3 && colado && sobe) return true; // sobe rente ao chefe antes de passar por cima
+    ir();
+    if (topo >= 3 && colado && S.abilities.dash && p.airDash && p.dashCD === 0 && !p.dashT && p.kbT === 0) this.c.hit.add('dash');
+    return true;
   },
   // ---------- subir até um alvo alto ----------
   climb: null,
@@ -506,8 +558,8 @@ const Bot = {
       } else {
         const away = -Math.sign(dx) || 1;
         const wallBehind = World.isSolid(Math.floor((p.cx + away * 14) / T), Math.floor((p.y + p.h - 1) / T));
-        if (gap < 46) { if (wallBehind) { dir = -away; if (gap < 20) jump(20); } else dir = away; }
-        else if (gap > 140 || !lined) dir = Math.sign(dx);
+        if (gap < 46) { dir = wallBehind || this.cantoT ? 0 : away; }
+        else if (gap > 140 || (!lined && gap > 70)) dir = Math.sign(dx); // sem mira de perto (chefe no alto): espera, sem ir e voltar
         else dir = 0;
       }
       if (this.attackIfPossible(p, Game.enemies.filter(m => !m.dead), H)) return 0;
@@ -745,15 +797,18 @@ const Bot = {
     // salto do Guardião: prevê onde ele cai e sai da área (ou passa por baixo se estiver encurralado)
     if (b && !b.dead && b.state === 'leap') {
       const landX = b.cx + b.vx * 18;
-      let away = p.cx < landX ? -1 : 1;
-      const room = away < 0 ? p.cx - 2 * T : (World.w - 2) * T - p.cx;
-      if (room < 36) away = -away;
       if (Math.abs(landX - p.cx) < 80) {
+        // escolhe o lado uma vez por salto (recalcular a cada quadro fazia ele tremer perto da parede)
+        if (!this.leapDir) {
+          const away = p.cx < landX ? -1 : 1, room = away < 0 ? p.cx - 2 * T : (World.w - 2) * T - p.cx;
+          this.leapDir = room + Math.abs(landX - p.cx) < (b.w + p.w) / 2 + 20 ? -away : away; // sem espaço: passa por baixo
+        }
+        const away = this.leapDir;
         this.jumpT = 0;
         H(away > 0 ? 'right' : 'left');
         return true;
       }
-    }
+    } else this.leapDir = 0;
     for (const pr of Game.projectiles) {
       if (pr.dead) continue;
       const pcx = pr.x + pr.w / 2, dx = pcx - p.cx;
@@ -812,3 +867,18 @@ const Bot = {
     return false;
   },
 };
+
+// Trava contra tremor nas arenas (pedido do JP, 2026-12-21): trocou de lado 3 vezes em 12 quadros, fica parado um
+// instante. O vai e volta não saía do lugar mesmo, então nada se perde; golpe, pulo e dash continuam saindo.
+{
+  const pensa = Bot.think, T0 = { d: 0, v: [], para: 0 };
+  Bot.think = function () {
+    pensa.call(this);
+    if (!Game.arena || Input.virtual !== this.c) { T0.d = 0; T0.v.length = 0; T0.para = 0; return; }
+    const c = this.c, f = Game.frame, d = (c.held.has('right') ? 1 : 0) - (c.held.has('left') ? 1 : 0);
+    if (this.fuga) { T0.d = d; T0.v.length = 0; T0.para = 0; return; }
+    if (d && T0.d && d !== T0.d) { T0.v.push(f); if (T0.v.length > 3) T0.v.shift(); if (T0.v.length === 3 && f - T0.v[0] <= 12) { T0.para = 14; T0.v.length = 0; } }
+    if (d) T0.d = d;
+    if (T0.para > 0) { T0.para--; if (!c.hit.has('attack') && !c.hit.has('dash')) { c.held.delete('left'); c.held.delete('right'); } }
+  };
+}
