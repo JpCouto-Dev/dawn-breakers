@@ -432,6 +432,7 @@ class Vigia extends Enemy {
       c.fillStyle = `rgba(255,179,71,${a})`; c.fillRect(ax - 34, ay - 2, 68, 2); c.fillRect(ax - 1, ay - 10, 2, 8);
     }
     if (this.oculto) return;
+    this.sombra(c);
     const q = this.quadro();
     c.save(); c.globalAlpha = this.alpha; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     if (q) VG.desenha(c, q, X, Y, this, this.facing, this.flash > 0);
@@ -440,6 +441,14 @@ class Vigia extends Enemy {
       const gx = X + this.w / 2 + this.facing * 44, gy = Y - 14, r = 3 + (f % 10 < 5 ? 2 : 0);
       c.fillStyle = '#fff0c0'; c.fillRect(gx - r, gy, r * 2 + 1, 1); c.fillRect(gx, gy - r, 1, r * 2 + 1);
     }
+  }
+
+  // sombra no chão (some aos poucos quando ele sobe): sem ela o pé erguido da pose parece flutuar
+  sombra(c) {
+    const ch = PH.chao(), alto = ch - (this.y + this.h), k = Math.max(0, 1 - alto / 140) * this.alpha;
+    if (k <= 0 || this.st === 'derrota' && this.t > 60) return;
+    c.save(); c.fillStyle = `rgba(0,0,0,${(.42 * k).toFixed(3)})`;
+    c.beginPath(); c.ellipse(Math.round(this.cx - Game.cam.x), Math.round(ch - Game.cam.y) + .5, 30 * (.6 + .4 * k), 2.5 + 2 * k, 0, 0, Math.PI * 2); c.fill(); c.restore();
   }
 
   // ---------- AUTO: lê os avisos com atraso de reação e às vezes erra ----------
