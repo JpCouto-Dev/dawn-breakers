@@ -1486,7 +1486,27 @@ for (const k of Object.keys(Skills)) if (k.startsWith('cast_') && typeof Skills[
   Skills[k] = function (p) { if (p) { p._castF = Game.frame; p._castD = CAST_POSE[id] || 26; } return fn.apply(this, arguments); };
 }
 
+// Prepara antes os desenhos das skills da classe em jogo (poses sem o efeito do golpe e quadros na cor do anel).
+// Sem isto eram feitos na hora do uso, e o jogo travava no meio da luta (até ~0,6 s na 1ª bênção com anel).
+// Um desenho por vez; ao trocar de classe, outfit ou anel, prepara o que faltar.
+const PreparaSkills = {
+  FX: { mago: MagoFX, andarilho: GuerreiroFX, sacerdote: SacerdoteFX },
+  falta() {
+    const F = Hero.anim(CLS), el = SkillFX.ringEl(), fx = this.FX[CLS];
+    if (F) for (const L of [F.atk0, F.up]) for (const q of L || []) {
+      if (!q || !q.cv) continue;
+      if (CLS === 'andarilho' ? !(q._golpe && q._golpe['s' + (el || 'x')]) && !F.fica : !q._corpo) { if (q._prep !== el) return () => { q._prep = el; Hero.corpo(q, CLS); }; }
+    }
+    if (fx && fx.F && el && SkillFX.EL[el]) for (const k in fx.F) for (let i = 0; i < fx.F[k].length; i++) if (!fx.cache[k + i + el]) return () => fx.cv(k, i, el);
+    return null;
+  },
+  tique() { if (!document.hidden) try { const f = this.falta(); if (f) f(); } catch (e) { console.warn('PreparaSkills', e); } },
+};
+
 Loader.aoCarregar(() => {
   Bar.build();
+  // a primeira leitura de cada prancha de efeitos é a mais lenta: fica na tela de loading
+  for (const k in PreparaSkills.FX) { const F = PreparaSkills.FX[k].F; if (F) try { F.Q[0].cv.getContext('2d').getImageData(0, 0, 1, 1); } catch (e) {} }
+  setInterval(() => PreparaSkills.tique(), 120);
   setInterval(() => Bar.paint(), 100);
 });

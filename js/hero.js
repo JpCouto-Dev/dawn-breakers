@@ -314,6 +314,8 @@ const Hero = {
     if (f - p._hitF >= 0 && f - p._hitF < 16) return at(F.hit, (f - p._hitF) / 4);
     // usando skill (pedido do satochato, 2026-12-18): pose do golpe só com o corpo (sem o efeito desenhado do golpe),
     // vai até o meio do golpe, segura enquanto a skill sai e volta no fim; no ar usa o golpe do pulo
+    // Sacerdote andando (pedido do JP, 2026-12-21): só o começo do gesto; segurar a pose fazia ele deslizar parado
+    if (cls === 'sacerdote' && f - p._castF >= 10 && !air && (me ? p._moving : Math.abs(p.vx) > .1)) p._castF = undefined;
     const ck = p._castF === undefined ? -1 : f - p._castF, cd = p._castD || 26;
     if (ck >= 0 && ck < cd) { const L = (air && F.up) || F.atk0; if (L && L.length) return this.corpo(at(L, this.castI(ck, cd, L.length)), cls); }
     if (p.atkT > 0) { const L = p.atkDir === 'up' ? F.up : p.atkDir === 'down' ? F.down : F.atk0; return this.golpe(at(L, (1 - p.atkT / 12) * L.length), cls); }
