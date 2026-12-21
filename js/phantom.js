@@ -13,10 +13,10 @@ const PHANTOM_CONFIG = {
   nome: 'Phantom (Teste)',
   arena: 'arena_phantom',
   nivel: 30,                     // nível da luta: o mesmo do Rei Grilo, usado como referência
-  hp: 15000,                     // Rei Grilo (Nv 30): 15.000 de vida no Fácil
+  hp: 60000,                     // +300% (pedido do Sato em 2026-12-21); antes 15.000, a vida do Rei Grilo (Nv 30) no Fácil
   w: 20, h: 40,                  // caixa do corpo (colisão), independente do desenho
   escala: .4,                    // tamanho do desenho (px do jogo por px da prancha guardada)
-  dano: { contato: .7, vapor: .4, normal: 1, pesado: 2 },
+  dano: { contato: 2.8, vapor: 1.6, normal: 4, pesado: 8 },   // +300% (antes .7 / .4 / 1 / 2)
   etapas: { lightfall: .70, fase2: .35 },
   stagger: { pct: .15, dur: 96, recarga: 240 },
   smoke: { recarga: 300, chance: .45 },
