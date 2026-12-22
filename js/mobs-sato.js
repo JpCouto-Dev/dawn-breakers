@@ -17,7 +17,7 @@ const MOBS_SATO = {
   },
   fogo: { alcance: [40, 150], preparo: 30, recarga: [170, 260], vel: 2.2 }, // bola de fogo do Espectro
   _br: {},
-  de(e) { if (!e) return null; if (e.skin) return e.skin; const m = this.mapa[e.kind]; return (m && e.hd && m[e.hd]) || null; },
+  de(e, k) { if (!e) return null; if (e.skin) return e.skin; const m = this.mapa[e.kind || k]; /* k: na janela Hunts o bicho vem sem kind */ return (m && e.hd && m[e.hd]) || null; },
   desenha(c, id, nome, px, py, face, branco, alpha = 1) {
     const s = this.skins[id], q = s.Q[nome]; if (!q || !s.img.complete || !s.img.naturalWidth) return false;
     const [sx, sy, sw, sh, ax, fy] = q, k = s.escala;
@@ -56,7 +56,7 @@ const MOBS_SATO = {
   },
   face(e) { const f = e.facing ?? e.dir; return (f !== undefined ? f : (e.vx || 0) < 0 ? -1 : 1) < 0 ? -1 : 1; },
 };
-for (const s of Object.values(MOBS_SATO.skins)) { s.img = new Image(); s.img.src = s.src; s.img.onerror = () => console.error('Monstro novo: ' + s.src + ' não carregou'); }
+for (const s of Object.values(MOBS_SATO.skins)) { s.img = new Image(); s.img.onload = () => { if (typeof Hunts !== 'undefined') Hunts._bichos = null; }; s.img.src = s.src; s.img.onerror = () => console.error('Monstro novo: ' + s.src + ' não carregou'); }
 
 // nome na janela Hunts e no AUTO (estende o da Gosma)
 (() => {
@@ -76,7 +76,7 @@ class MobSatoMorte {
   for (const k of ['flyer', 'wasp', 'golem']) {
     const antes = Art[k];
     Art[k] = function (c, e, X, Y, frame) {
-      const id = MOBS_SATO.de(e);
+      const id = MOBS_SATO.de(e, k);
       if (!id) return antes.call(Art, c, e, X, Y, frame);
       const w = e.w || 14, nome = MOBS_SATO.quadro(id, e, frame + Math.floor((e.seed || 0) * 13));
       const by = MOBS_SATO.base(id, { y: Y, h: e.h || 10 });

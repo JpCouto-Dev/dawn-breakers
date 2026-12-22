@@ -24,7 +24,7 @@ function makeRare(e, id = 'ouro') {
   e.hp = e.maxHp = e.maxHp * R.mult;
   e.loot = Math.max(1, e.loot) * R.mult;
   e.colors = R.colors.slice();
-  UI.toast(`${R.icon} ${BESTIARY[e.kind].name} ${R.name} apareceu!`, 'gold', id === 'celeste' ? '#c8a8ff' : undefined);
+  UI.toast(`${R.icon} ${bichoNome(e.kind, e.hd || 0)} ${R.name} apareceu!`, 'gold', id === 'celeste' ? '#c8a8ff' : undefined);
   Sfx.play('relic');
   return e;
 }

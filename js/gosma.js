@@ -23,7 +23,7 @@ const GOSMA = {
     cuspe: ['ataque_0', 'ataque_1', 'ataque_2', 'ataque_3', 'ataque_4'], morte: ['morte_0', 'morte_1', 'morte_2', 'morte_3', 'morte_4'] },
   _br: {},
   // vale para este bicho? (Besouro-Casco no Difícil; na janela Hunts, a aba Difícil)
-  eh(e) { return this.ligada && e && e.kind === 'crawler' && (e.gosma || e.hd === 2); },
+  eh(e) { return this.ligada && e && (e.kind === 'crawler' || e.kind === undefined) && (e.gosma || e.hd === 2); }, // na janela Hunts o bicho vem sem kind
   desenha(c, nome, px, py, face, branco, alpha = 1) {
     const q = this.Q[nome]; if (!q || !this.img.complete || !this.img.naturalWidth) return false;
     const [sx, sy, sw, sh, ax, fy] = q, k = this.escala;
@@ -43,10 +43,11 @@ const GOSMA = {
     if (e.kbT > 0) return q(A.dano, 5);
     if (e.cuspeT > 0) { const n = A.cuspe.length, i = Math.min(n - 1, Math.floor((1 - e.cuspeT / (e.cuspeT0 || 1)) * n)); return A.cuspe[i]; }
     if (e.windT > 0) return A.bote[0];
-    if (e.dashT > 0 || !e.onGround) return q(A.salto, 4);
+    if (e.dashT > 0 || e.onGround === false) return q(A.salto, 4);
     return Math.abs(e.vx) > .05 ? q(A.andar, 7) : q(A.parado, 24);
   },
 };
+GOSMA.img.onload = () => { if (typeof Hunts !== 'undefined') Hunts._bichos = null; }; // a janela Hunts redesenha quando a arte chega
 GOSMA.img.src = 'img/mobs/gosma-piche.webp?v=1';
 GOSMA.img.onerror = () => console.error('Gosma de Piche: img/mobs/gosma-piche.webp não carregou');
 
