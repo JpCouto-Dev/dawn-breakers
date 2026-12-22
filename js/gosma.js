@@ -57,7 +57,7 @@ function bichoNome(k, hd) { return k === 'crawler' && hd === 2 && GOSMA.ligada ?
 class GosmaFogo {
   constructor(x, y, dir, dmg) { Object.assign(this, { kind: 'gosmaFogo', x: x - 4, y: y - 4, w: 8, h: 8, vx: dir * GOSMA.cuspe.vel, vy: 0, t: 0, dmg, dead: false }); }
   update() {
-    this.t++; this.x += this.vx;
+    this.t++; this.x += this.vx; this.y += this.vy;
     if (Game.frame % 2 === 0) FX.parts.push({ x: this.x + 4 - Math.sign(this.vx) * 3, y: this.y + 4, vx: -this.vx * .2, vy: (Math.random() - .5) * .4, life: 12, max: 12, size: 1, color: Math.random() < .5 ? '#ff9a3c' : '#ffd27a', grav: -.01, drag: .95, glow: true });
     const tx = Math.floor((this.x + 4) / T), ty = Math.floor((this.y + 4) / T);
     if (this.t > GOSMA.cuspe.vida || World.isSolid(tx, ty)) { this.dead = true; FX.burst(this.x + 4, this.y + 4, 8, ['#ff9a3c', '#ffd27a', '#3a2a20'], { speed: 1.6, life: 16, glow: true }); }
