@@ -1,16 +1,16 @@
 'use strict';
 // ============================================================
 //  Personagens: Guerreiro (por dentro, 'andarilho'; agulha, corpo a corpo), Arqueiro
-//  (flechas) e Mago (cargas de magia + Essência). Flechas e cargas
+//  (flechas) e Mago (cargas de magia + Mana). Flechas e cargas
 //  são vendidas na Loja. Cada personagem tem o próprio save.
 // ============================================================
 
 const CLASSES = {
   andarilho: { name: 'Guerreiro', icon: '🗡️', tag: 'Corpo a corpo', desc: 'Golpes rápidos de agulha, de perto. Não gasta nada para atacar.' },
   arqueiro: { name: 'Arqueiro', icon: '🏹', tag: 'Distância · flechas', desc: 'Atira flechas de longe, mirando sozinho. As flechas são compradas na Loja.' },
-  mago: { name: 'Mago', icon: '🔮', tag: 'Magia · cargas e Essência', desc: 'Orbes que perseguem o alvo e explodem em área. Cada magia gasta uma carga (da Loja) e Essência.' },
+  mago: { name: 'Mago', icon: '🔮', tag: 'Magia · cargas e Mana', desc: 'Orbes que perseguem o alvo e explodem em área. Cada magia gasta uma carga (da Loja) e Mana.' },
   // por enquanto joga como o Mago (magia de luz); mais para frente vira o curandeiro do grupo
-  sacerdote: { name: 'Sacerdote', icon: '✨', tag: 'Luz · cargas e Essência', desc: 'Esferas de luz que perseguem o alvo e explodem em área. Cada magia gasta uma carga (da Loja) e Essência.' },
+  sacerdote: { name: 'Sacerdote', icon: '✨', tag: 'Luz · cargas e Mana', desc: 'Esferas de luz que perseguem o alvo e explodem em área. Cada magia gasta uma carga (da Loja) e Mana.' },
 };
 // ---------- personagens do jogador (até 10, qualquer classe, cada um com nome e save próprio) ----------
 // SLOT = id do personagem em jogo; CLS = a classe dele. Os 3 saves antigos (um por classe) viram os
@@ -60,20 +60,20 @@ function saveKey(id = SLOT) { return id ? Slots.key(id) : null; }
 // suprimentos da Loja (S.ammo = flechas do Arqueiro ou cargas do Mago, cada um no seu save)
 const SUPPLIES = {
   arqueiro: { name: 'Flechas', one: 'flecha', icon: '🏹', desc: 'Cada disparo gasta 1 flecha.', base: 14 },
-  mago: { name: 'Cargas de magia', one: 'carga', icon: '🔮', desc: 'Cada magia gasta 1 carga e 8 de Essência.', base: 22 },
-  sacerdote: { name: 'Cargas de luz', one: 'carga', icon: '✨', desc: 'Cada magia gasta 1 carga e 8 de Essência.', base: 22 },
+  mago: { name: 'Cargas de magia', one: 'carga', icon: '🔮', desc: 'Cada magia gasta 1 carga e 8 de Mana.', base: 22 },
+  sacerdote: { name: 'Cargas de luz', one: 'carga', icon: '✨', desc: 'Cada magia gasta 1 carga e 8 de Mana.', base: 22 },
 };
 const ARROW_PACK = 50;        // unidades por pacote
 const ARROW_START = 100;      // suprimento inicial
 const ARROW_MULT = .9;        // dano da flecha (x dano do personagem)
 const ORB_MULT = 1.25;        // dano do orbe no alvo; vizinhos levam 60%
 const ORB_SPLASH = .6, ORB_RADIUS = 28;
-const SPELL_ESS = 8;          // Essência gasta por magia (acertos não devolvem Essência; recupera com poção)
+const SPELL_ESS = 8;          // Mana gasta por magia (acertos não devolvem Mana; recupera com poção)
 const FALLBACK_MULT = .2;     // sem suprimentos: golpe de perto 5x mais fraco
 
 const Cls = {
   ranged() { return CLS !== 'andarilho'; },
-  // classes que lançam magia (orbe + Essência): Mago e Sacerdote
+  // classes que lançam magia (orbe + Mana): Mago e Sacerdote
   caster(c = CLS) { return c === 'mago' || c === 'sacerdote'; },
   def() { return CLASSES[CLS]; },
   supply() { return SUPPLIES[CLS]; },

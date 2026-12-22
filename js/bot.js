@@ -75,7 +75,7 @@ const Bot = {
 
     const foes = Game.enemies.filter(e => !e.dead && !e.untargetable && !(e.state === 'sleep' && !e.isBoss));
 
-    // (a cura por Essência foi removida: no AUTO a vida volta com as poções, ver potionAuto)
+    // (a cura por Mana foi removida: no AUTO a vida volta com as poções, ver potionAuto)
     const b = Game.boss && !Game.boss.dead ? Game.boss : null;
 
     // esquivas (chefes)

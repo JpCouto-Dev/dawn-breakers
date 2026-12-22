@@ -2,10 +2,10 @@
 // ============================================================
 //  Habilidades e barra de habilidades (pedido do usuário em 2026-12-10, arquivo message.txt
 //  + exemplo_barra_habilidades_arqueiro). Cada personagem tem:
-//   - Q: habilidade da classe (gasta Essência e tem recarga);
+//   - Q: habilidade da classe (gasta Mana e tem recarga);
 //   - E: habilidade da arma (ainda não existe: slot travado com cadeado);
 //   - Passiva: o anel equipado (só exibe; sem recarga e sem tecla).
-//  Na hunt, com o AUTO ligado, o jogo usa a Q sozinho quando tem Essência, a recarga acabou e há alvo;
+//  Na hunt, com o AUTO ligado, o jogo usa a Q sozinho quando tem Mana, a recarga acabou e há alvo;
 //  com o AUTO desligado ou no chefe, quem decide é o jogador (tecla Q ou clique no slot). Valores são exemplo, não balanceamento final.
 // ============================================================
 
@@ -1019,7 +1019,7 @@ const Skills = {
     if (!d) { if (manual) UI.toast('Habilidade da arma: ainda não disponível para esta classe', 'warn'); return false; }
     if (Game.mode !== 'play' || !p || p.state !== 'normal') return false;
     if (this.cd2T > 0) { if (manual) UI.toast(`${d.name}: recarga ${(this.cd2T / 60).toFixed(1)} s`, 'warn'); return false; }
-    if (S.essence < d.cost) { if (manual) UI.toast(`${d.name}: precisa de ${d.cost} de Essência`, 'warn'); return false; }
+    if (S.essence < d.cost) { if (manual) UI.toast(`${d.name}: precisa de ${d.cost} de Mana`, 'warn'); return false; }
     S.essence -= d.cost; this.cd2T = this.cdOf('e') * 60; UI.dirty = true;
     this['cast_' + d.id](p);
     if (Game.pvp) Pvp.skill('e'); // PVP: o adversário vê a mesma skill
@@ -1282,7 +1282,7 @@ const Skills = {
     const p = Game.player, d = this.def();
     if (Game.mode !== 'play' || !p || p.state !== 'normal') return false;
     if (this.cdT > 0) { if (manual) UI.toast(`${d.name}: recarga ${(this.cdT / 60).toFixed(1)} s`, 'warn'); return false; }
-    if (S.essence < d.cost) { if (manual) UI.toast(`${d.name}: precisa de ${d.cost} de Essência`, 'warn'); return false; }
+    if (S.essence < d.cost) { if (manual) UI.toast(`${d.name}: precisa de ${d.cost} de Mana`, 'warn'); return false; }
     S.essence -= d.cost; this.cdT = this.cdOf('q') * 60; UI.dirty = true;
     this['cast_' + d.id](p);
     if (Game.pvp) Pvp.skill('q'); // PVP: o adversário vê a mesma skill
@@ -1444,12 +1444,12 @@ const Bar = {
       const d = Skills.def();
       ico = `<img class="${d.icon ? 'art' : 'px'}" src="${this.iconQ()}">`; name = d.name;
       sub = `${CLASSES[CLS].name} • Habilidade de classe (${Input.keyText('skill')})`;
-      body = line('Recarga', `${Skills.cdOf('q')} s • tempo até poder usar de novo`) + line('Custo', `${d.cost} Essência`) + line('Força', d.tip.forca) + line('Alcance', d.tip.alcance) + line('Atinge', d.tip.atinge);
+      body = line('Recarga', `${Skills.cdOf('q')} s • tempo até poder usar de novo`) + line('Custo', `${d.cost} Mana`) + line('Força', d.tip.forca) + line('Alcance', d.tip.alcance) + line('Atinge', d.tip.atinge);
     } else if (k === 'e' && Skills.def2()) {
       const d = Skills.def2();
       ico = `<img class="${d.icon ? 'art' : 'px'}" src="${d.icon || Icons.build('orb').src}">`; name = d.name;
       sub = `${CLASSES[CLS].name} • Habilidade da arma (${Input.keyText('skill2')})`;
-      body = line('Recarga', `${Skills.cdOf('e')} s • tempo até poder usar de novo`) + line('Custo', `${d.cost} Essência`) + line('Força', d.tip.forca) + line('Alcance', d.tip.alcance) + line('Atinge', d.tip.atinge) + line('Anel', 'o efeito ganha a cor do elemento do anel equipado');
+      body = line('Recarga', `${Skills.cdOf('e')} s • tempo até poder usar de novo`) + line('Custo', `${d.cost} Mana`) + line('Força', d.tip.forca) + line('Alcance', d.tip.alcance) + line('Atinge', d.tip.atinge) + line('Anel', 'o efeito ganha a cor do elemento do anel equipado');
     } else if (k === 'e') {
       ico = `<img class="px lock" src="${Icons.build('lock').src}">`; name = 'Habilidade da arma';
       sub = 'Bloqueada • em breve';

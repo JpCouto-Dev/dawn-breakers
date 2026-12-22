@@ -50,7 +50,7 @@ const Rings = {
       case 'fogo': return `Queima o alvo: ${pc(s.burn)} do golpe por segundo durante ${s.secs}s.`;
       case 'gelo': return `Congela: o alvo fica ${pc(s.slow)} mais lento por ${s.secs}s e leva +${pc(s.vuln)} de dano enquanto lento.`;
       case 'eletrico': return `Descarga: salta para até ${s.jumps} inimigo${s.jumps > 1 ? 's' : ''} perto, com ${pc(s.chain)} do golpe.`;
-      case 'sombrio': return `${pc(s.chance)} de chance de golpe sombrio: +${pc(s.extra)} de dano e +${s.ess} de Essência.`;
+      case 'sombrio': return `${pc(s.chance)} de chance de golpe sombrio: +${pc(s.extra)} de dano e +${s.ess} de Mana.`;
     }
     return '';
   },

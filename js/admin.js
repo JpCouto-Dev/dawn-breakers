@@ -2,7 +2,7 @@
 // ============================================================
 //  Painel ADMIN (pedido do usuário): velocidade, nível, equipamentos,
 //  anéis e fragmentos. Em abas (Jogador, Itens, Recursos), com vida e
-//  Essência infinitas (pedido do satochato, 2026-12-18). Só existe no jogo local; no link público os
+//  Mana infinitas (pedido do satochato, 2026-12-18). Só existe no jogo local; no link público os
 //  botões de velocidade e nível continuam na barra.
 // ============================================================
 
@@ -31,7 +31,7 @@ const Admin = {
         <div class="ad-page on" data-page="jog">
         <fieldset class="ad-inf"><legend>Modo teste</legend>
           <label class="ad-sw"><input type="checkbox" id="ad-infhp"><span class="ad-sw-k"></span><span class="ad-sw-t">❤ Vida infinita<small>não perde vida nem morre</small></span></label>
-          <label class="ad-sw"><input type="checkbox" id="ad-infess"><span class="ad-sw-k"></span><span class="ad-sw-t">✧ Essência infinita<small>skills sem gastar Essência</small></span></label>
+          <label class="ad-sw"><input type="checkbox" id="ad-infess"><span class="ad-sw-k"></span><span class="ad-sw-t">✧ Mana infinita<small>skills sem gastar Mana</small></span></label>
           <div class="ad-tfs">${TRANSFORMS.map((t, i) => `<label class="ad-sw"><input type="checkbox" id="ad-tf${i}" data-tf="${i}"><span class="ad-sw-k"></span><span class="ad-sw-t" style="color:${t.text || '#fff'}">⚡ ${t.short || t.name} fixa<small>transformação sempre ligada, sem gastar ✦</small></span></label>`).join('')}</div>
           <div class="ad-note">Não valem no PVP. Ficam salvas neste personagem.</div>
         </fieldset>
@@ -99,8 +99,8 @@ const Admin = {
       const ab = e.target.closest('[data-tab]'); if (ab) return this.aba(ab.dataset.tab);
       const q = e.target.closest('[data-q]'); if (q) this.el('ad-frags').value = q.dataset.q;
     });
-    // vida e Essência infinitas (liga/desliga na hora)
-    for (const [id, k, n] of [['ad-infhp', 'hp', 'Vida infinita'], ['ad-infess', 'ess', 'Essência infinita']])
+    // vida e Mana infinitas (liga/desliga na hora)
+    for (const [id, k, n] of [['ad-infhp', 'hp', 'Vida infinita'], ['ad-infess', 'ess', 'Mana infinita']])
       this.el(id).addEventListener('change', e => {
         S.adminInf = Object.assign({}, S.adminInf, { [k]: e.target.checked }); e.target.blur();
         if (e.target.checked) this.encher();
@@ -126,7 +126,7 @@ const Admin = {
     for (const t of document.querySelectorAll('#p-admin [data-tab]')) t.classList.toggle('on', t.dataset.tab === k);
     for (const g of document.querySelectorAll('#p-admin [data-page]')) g.classList.toggle('on', g.dataset.page === k);
   },
-  // ---------- vida e Essência infinitas (modo teste; desligadas no PVP) ----------
+  // ---------- vida e Mana infinitas (modo teste; desligadas no PVP) ----------
   inf(k) { return typeof S !== 'undefined' && !!(S.adminInf && S.adminInf[k]) && !(typeof Game !== 'undefined' && Game.pvp); },
   infSync() {
     if (typeof S === 'undefined') return; this.el('ad-infhp').checked = !!(S.adminInf && S.adminInf.hp); this.el('ad-infess').checked = !!(S.adminInf && S.adminInf.ess);

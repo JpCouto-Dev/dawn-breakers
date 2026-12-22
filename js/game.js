@@ -35,12 +35,13 @@ function defaultSave() {
     stats: { kills: 0, deaths: 0, damage: 0, hits: 0, time: 0, fragsEarned: 0, xpEarned: 0, rares: 0, goldEarned: 0 },
   };
 }
-// Mago novo: sem isso ele começa sem Essência e sem Fragmentos para a poção e não sai do Nv1 no AUTO (pedido do usuário)
+// kit inicial de Mana: começou no Mago (sem isso ele não saía do Nv1 no AUTO); desde 2026-12-22 vale para TODAS as classes,
+// com a mesma recuperação (Mana cheia, 20 Poções de Mana, AUTO bebe abaixo de 30% e recompra). Pedido do Sato.
 const MAGE_POTS = 20;
 function mageKit(o) {
   o.essence = ESS_MAX;
   o.potions = Object.assign({}, o.potions, { essencia: ((o.potions && o.potions.essencia) || 0) + MAGE_POTS });
-  // no AUTO já bebe e repõe a Poção de Essência; dá para mudar no Perfil
+  // no AUTO já bebe e repõe a Poção de Mana; dá para mudar no Perfil
   o.potAuto = Object.assign({ vida: 0 }, o.potAuto, { essencia: 30 });
   o.potBuy = Object.assign({ vida: { on: false, qty: 10 } }, o.potBuy, { essencia: { on: true, qty: 10 } });
   o.flags = Object.assign({}, o.flags, { mageKit: 1 });
@@ -50,7 +51,7 @@ let S = defaultSave();
 function writeSave() {
   S.lastSeen = Date.now();
   if (!SLOT) return;
-  // PVP: flechas e Essência ficam cheias só durante o duelo; o save guarda os valores de antes
+  // PVP: flechas e Mana ficam cheias só durante o duelo; o save guarda os valores de antes
   const pv = typeof Game !== 'undefined' && Game.pvp && Game.pvp.antes;
   try { localStorage.setItem(saveKey(), JSON.stringify(pv ? Object.assign({}, S, { ammo: pv.ammo, essence: pv.essence, auto: pv.auto }) : S)); } catch (e) { }
   if (typeof Nuvem !== 'undefined') Nuvem.salvou(SLOT); // com conta: sobe para a nuvem (no máximo a cada 20 s)
@@ -93,8 +94,8 @@ function readSave(id = SLOT) {
         for (const el of Object.keys(RING_ELEMENTS)) R.list.push({ id: R.seq++, el, r: 3 });
         o.flags.giftLegendRings = 1;
       }
-      // Mago que já tinha ficado preso no começo recebe o kit inicial, uma única vez
-      if (sl && Cls.caster(sl.cls) && (o.level || 1) <= 3 && !o.flags.mageKit) mageKit(o);
+      // personagem que ainda está no começo (Nv 1 a 3) recebe o kit inicial de Mana, uma única vez (todas as classes)
+      if (sl && (o.level || 1) <= 3 && !o.flags.mageKit) mageKit(o);
       // presente pedido pelo usuário (2026-12-07): devolve o Salto Duplo ao Andarilho e ao Arqueiro, uma única vez
       if (sl && (sl.cls === 'andarilho' || sl.cls === 'arqueiro') && !o.flags.giftDouble) {
         o.abilities = Object.assign({ dash: false, double: false }, o.abilities, { double: true });
@@ -134,7 +135,7 @@ const Stats = {
   atkCD() { return Math.max(8, 19 - this.attr('agi')) * 2; },
   fragMult() { return (1 + this.attr('frt') * .1) * (S.items.po ? 1.25 : 1) * (S.items.escama ? 1.15 : 1) * (1 + Gear.sum('frag') / 100); },
   xpMult() { return (1 + this.attr('sab') * .1) * (S.items.antena ? 1.1 : 1) * (1 + Gear.sum('xp') / 100); },
-  // Essência por ataque acertado: metade do que era (11 -> 5,5 na base; pedido do usuário)
+  // Mana por ataque acertado: metade do que era (11 -> 5,5 na base; pedido do usuário)
   soul() { return Math.max(1, Math.round(5.5 * (1 + this.attr('esp') * .04 + Gear.sum('soul') / 100))); },
   luck() { return Math.min(60, this.attr('frt')) * .01 + Gear.sum('luck') / 100; },
   // até o Nv20: x1,42 por nível; depois x1,25 (Nv50 no AUTO 1x com compra automática de Status)
@@ -500,7 +501,7 @@ class Player {
     let move = (R ? 1 : 0) - (L ? 1 : 0);
     if (Input.hit('jump')) this.jumpBuf = 7; else if (this.jumpBuf > 0) this.jumpBuf--;
 
-    // cura por Essência removida (pedido do usuário): a tecla de cura bebe uma Poção de Vida
+    // cura por Mana removida (pedido do usuário): a tecla de cura bebe uma Poção de Vida
     if (Input.hit('heal')) usePotion('vida');
     this.healT = 0;
 
@@ -1029,7 +1030,7 @@ const Game = {
 
   newGame() {
     S = defaultSave();
-    if (Cls.caster()) mageKit(S);
+    mageKit(S); // todas as classes começam com Mana cheia e 20 Poções de Mana
     Store.set('musgo_online', SLOT || '');
     ensureWeek();
     Session.reset();
@@ -1391,7 +1392,7 @@ const Game = {
     if (CLS === 'andarilho' && !o.ranged && !e.isBoss && e.kbT > 0) e.vx *= KB_ANDARILHO;
     Rings.onHit(e, dmg, o);
     S.stats.damage += dmg; S.stats.hits++; Session.damage += dmg;
-    // sem ganho de Essência por acerto (pedido do usuário): Essência vem das poções e do anel sombrio
+    // sem ganho de Mana por acerto (pedido do usuário): Mana vem das poções e do anel sombrio
     FX.num(e.cx + (Math.random() - .5) * 8, e.y - 2, (crit ? 'CRÍTICO ' : '') + '-' + dmg, crit ? '#ffb347' : undefined);
     FX.burst(e.cx, e.cy, 8, ['#ffffff', '#fff2b0', ...(e.colors || [])], { speed: 3, life: 18, angle: o.angle !== undefined ? o.angle : p.atkDir === 'up' ? -Math.PI / 2 : p.atkDir === 'down' ? Math.PI / 2 : (p.facing > 0 ? 0 : Math.PI), spread: 1.4, grav: .05 });
     this.hitstop = Math.max(this.hitstop, o.ranged ? (e.dead ? 3 : 1) : (e.dead ? 6 : 3)); this.shake = Math.max(this.shake, o.ranged ? 1 : 2);

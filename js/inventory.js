@@ -62,7 +62,7 @@ const Inv = {
     const add = o => L.push(Object.assign({ qty: null, r: -1, score: 0, desc: '' }, o));
     // Fragmentos e Frag. Dourados não ocupam slot (pedido do Sato em 2026-12-19): ficam só no rodapé
     if (S.echo) add({ key: 'echo', kind: 'echo', cat: 'mat', icon: 'ghost', name: 'Eco perdido', qty: 1, score: 1001, desc: `Ficou onde você caiu, guardando ◆ ${fmt(S.echo.frags)}. Volte lá e derrote-o para recuperar.` });
-    for (const pt of POTIONS) { const n = (S.potions && S.potions[pt.id]) || 0; if (n > 0) add({ key: 'pot:' + pt.id, kind: 'pot', cat: 'cons', icon: pt.id === 'vida' ? 'potion' : 'potblue', name: pt.id === 'vida' ? 'Poção de Vida' : 'Poção de Essência', qty: n, score: 950, desc: `${pt.name}: ${pt.desc}`, ref: pt }); }
+    for (const pt of POTIONS) { const n = (S.potions && S.potions[pt.id]) || 0; if (n > 0) add({ key: 'pot:' + pt.id, kind: 'pot', cat: 'cons', icon: pt.id === 'vida' ? 'potion' : 'potblue', name: pt.id === 'vida' ? 'Poção de Vida' : 'Poção de Mana', qty: n, score: 950, desc: `${pt.name}: ${pt.desc}`, ref: pt }); }
     const sp = Cls.supply();
     if (sp && S.ammo > 0) add({ key: 'ammo', kind: 'ammo', cat: 'cons', icon: CLS === 'arqueiro' ? 'quiver' : 'crystal', name: sp.name, qty: S.ammo, score: 940, desc: sp.desc });
     for (const [k, a] of Object.entries(ABILITIES)) if (S.abilities[k]) add({ key: 'ab:' + k, kind: 'ab', cat: 'mat', icon: k === 'dash' ? 'cape' : 'leaf', name: a.name, qty: 1, score: 900, desc: a.desc });

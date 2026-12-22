@@ -20,7 +20,7 @@ const Automacao = {
     parar: 'Na terceira morte, renasce e o AUTO desliga.',
   },
   M3_MIN: 10, // minutos sem morrer para o contador zerar
-  POT: { vida: 'Vida', essencia: 'Essência' },
+  POT: { vida: 'Vida', essencia: 'Mana' },
 
   // ---------- configuração do personagem ----------
   cfg() {

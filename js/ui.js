@@ -39,7 +39,7 @@ const DEFAULT_HIDDEN = ['p-bestiario', 'p-hunts', 'p-bosses', 'p-forja', 'p-stat
 
 // ---------- poções da Loja (ainda sem efeito; só aparecem na lista) ----------
 const POTIONS = [
-  { id: 'essencia', name: 'Poção de Essência', color: ['#8fd8ff', '#2f7fe0', '#163a8a'], desc: 'Recupera 30% da Essência máxima.', cost: 1 },
+  { id: 'essencia', name: 'Poção de Mana', color: ['#8fd8ff', '#2f7fe0', '#163a8a'], desc: 'Recupera 30% da Mana máxima.', cost: 1 },
   { id: 'vida', name: 'Poção de Vida', color: ['#ff9a9a', '#e0303a', '#7a0f1a'], desc: 'Cura 10% da vida máxima.', cost: 1 },
 ];
 // compra uma poção com Fragmentos comuns (◆)
@@ -54,9 +54,9 @@ function buyPotion(id) {
   UI.toast(`+${fmt(q)} ${pt.name}`, 'info');
   Sfx.play('buy'); writeSave(); UI.dirty = true; UI.full = true;
 }
-// usa uma poção: Vida cura 10% da vida máxima; Essência recupera 30% da Essência máxima (99)
+// usa uma poção: Vida cura 10% da vida máxima; Mana recupera 30% da Mana máxima (99)
 const ESS_MAX = 99;
-// espera de 2 s entre um uso e outro, contada separada para cada tipo (vida não trava a essência)
+// espera de 2 s entre um uso e outro, contada separada para cada tipo (vida não trava a mana)
 const POT_CD = 120;
 const potionCD = id => Math.max(0, ((Game.potReady && Game.potReady[id]) || 0) - Game.frame);
 function usePotion(id, auto) {
@@ -69,9 +69,9 @@ function usePotion(id, auto) {
     FX.num(p.cx, p.y - 8, '+' + fmt(add), '#7cff8a');
     Quests.prog('heal'); if (Game.arena) Game.arena.heals = (Game.arena.heals || 0) + 1; // conta como "curar-se"
   } else if (id === 'essencia') {
-    if (S.essence >= ESS_MAX) { if (!auto) UI.toast('A Essência já está cheia', 'warn'); return false; }
+    if (S.essence >= ESS_MAX) { if (!auto) UI.toast('A Mana já está cheia', 'warn'); return false; }
     const add = Math.min(ESS_MAX - S.essence, Math.ceil(ESS_MAX * .3)); S.essence += add;
-    FX.num(p.cx, p.y - 8, '+' + add + ' Essência', '#bfe8ff');
+    FX.num(p.cx, p.y - 8, '+' + add + ' Mana', '#bfe8ff');
   } else return false;
   S.potions[id] = n - 1;
   (Game.potReady = Game.potReady || {})[id] = Game.frame + POT_CD;
@@ -91,7 +91,7 @@ function potionAutoBuy() {
     UI.toast(`Compra automática: +${fmt(q)} ${pt.name}`, 'info'); UI.dirty = true; UI.full = true; writeSave();
   }
 }
-// toma a poção sozinho quando a vida/Essência cai abaixo do limite escolhido no Perfil (0 = desligado).
+// toma a poção sozinho quando a vida/Mana cai abaixo do limite escolhido no Perfil (0 = desligado).
 // Vale com o AUTO ligado e também jogando na mão (pedido do usuário em 2026-12-10)
 function potionAuto() {
   if (!S.potAuto) return;
@@ -720,7 +720,7 @@ const UI = {
       html = `<span class="${low ? 'warn' : ''}" title="${sp.desc}">${sp.icon} ${sp.name} <b>${fmt(S.ammo)}</b></span><span class="grow"></span>
         <button class="sbtn" data-shop>🛒 Loja</button>`;
       if (low) html += `<small class="warn">Sem ${sp.name.toLowerCase()}: golpe 5x mais fraco</small>`;
-      else if (Cls.caster() && S.essence < SPELL_ESS) html += '<small class="warn">Sem Essência: golpe 5x mais fraco</small>';
+      else if (Cls.caster() && S.essence < SPELL_ESS) html += '<small class="warn">Sem Mana: golpe 5x mais fraco</small>';
     }
     if (this._res !== html) { this._res = html; $('pf-res').innerHTML = html; $('pf-res').style.display = html ? '' : 'none'; }
   },

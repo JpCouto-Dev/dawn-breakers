@@ -528,7 +528,7 @@ const Pvp = (() => {
     rivalTick();
     // flechas e cargas de magia não acabam no duelo; AUTO sempre desligado
     if (S.ammo < 50) S.ammo = 50;
-    S.essence = ESS_MAX; // skills gastam Essência, que só vem de poção: no duelo fica cheia (a recarga das skills vale)
+    S.essence = ESS_MAX; // skills gastam Mana, que só vem de poção: no duelo fica cheia (a recarga das skills vale)
     if (S.auto) S.auto = false;
     if (D.r) { if (D.modo !== 'torre') UI.bossHp(D.r.hp / D.r.maxHp); if (!Game.enemies.includes(D.r) && D.fase !== 'fim') Game.enemies.push(D.r); }
     if (D.modo === 'torre') torreTick();
