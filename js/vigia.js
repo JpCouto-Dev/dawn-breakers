@@ -22,12 +22,12 @@ const VIGIA_CONFIG = {
   dano: { contato: 3.5, normal: 5, pesado: 10, lanca: 5, poeira: 5 },
   fase2: .50,                    // rugido e fase 2
   stagger: { pct: .20, dur: 84, recarga: 300 },
-  auto: { erro: .30 },           // chance de o AUTO não desviar de um ataque inteiro
+  auto: { erro: .50 },           // chance de o AUTO não desviar de um ataque inteiro (era .30; Sato pediu o AUTO com dificuldade)
   variacao: .25,                 // o golpe sai até 25% antes ou depois do aviso normal
   combo: { chance: .7, pausa: 6 },
   t: {
     estocada: 18, pesado: 27, arremesso: 20, mergulho: 18,   // preparação de cada ataque
-    pensa: [5, 14], recupera: 18, semArma: 48, semArma2: 12, reacao: [10, 20],
+    pensa: [5, 14], recupera: 18, semArma: 48, semArma2: 12, reacao: [18, 30], lancaCada: 420,   // reacao = atraso do AUTO para ler o aviso (quadros)
   },
   rapido2: .8,                   // na fase 2 as preparações ficam 20% mais curtas
   vel: { corrida: 2.6, investida: 8, lanca: 8.5, mergulho: 8.5, poeira: 3.6 },
@@ -195,7 +195,7 @@ class Vigia extends Enemy {
 
   // ---------- dano recebido ----------
   hurt(d) {
-    if (this.dead || this.intangivel()) return;
+    if (this.dead || this.intangivel() || this.imune) return;
     this.flash = 6;
     if (this.hp - d <= 0) { this.hp = 0; this.limpa(); this.armado = true; this.vx = 0; this.set('derrota'); this.untargetable = this.noContact = true; Sfx.play('kill'); Game.shake = 8; return; }
     this.hp -= d; this.acc += d;
@@ -212,10 +212,16 @@ class Vigia extends Enemy {
     if (this.pendStg && this.stgCD <= 0) return this.cambaleia();
     if (!this.armado) return this.set('semArma');
     const dx = p.cx - this.cx, ad = Math.abs(dx);
+    // lança: se faz tempo que não arremessa, arremessa (de perto, antes recua com um pulo)
+    if (this.ultimoArremesso === undefined) this.ultimoArremesso = Game.frame;
+    if (Game.frame - this.ultimoArremesso > this.C.t.lancaCada) {
+      if (ad >= 100 || this.ultimo === 'pulo') return this.comeca('arremesso');
+      return this.comeca('pulo');
+    }
     let op;
     if (ad < 50) op = ['estocada', 'pulo', this.f2 && 'tele'];
     else if (ad < 110) op = ['estocada', 'pesado', 'mergulho'];
-    else if (ad < 200) op = ['investida', 'mergulho', 'arremesso', 'aproxima'];
+    else if (ad < 200) op = ['investida', 'mergulho', 'arremesso', 'arremesso', 'aproxima'];
     else op = ['arremesso', 'investida', 'mergulho', this.f2 && 'tele'];
     op = op.filter(Boolean);
     if (op.length > 1) op = op.filter(o => o !== this.ultimo);
@@ -229,7 +235,7 @@ class Vigia extends Enemy {
       case 'aproxima': this.plano = Math.random() < .5 ? 'estocada' : 'pesado'; return this.set('corre');
       case 'estocada': this.avisa('estocada'); return this.set('levePrep');
       case 'pesado': this.avisa('pesado'); Sfx.play('slash'); return this.set('pesadoPrep');
-      case 'arremesso': this.avisa('arremesso'); return this.set('arremessoPrep');
+      case 'arremesso': this.ultimoArremesso = Game.frame; this.avisa('arremesso'); return this.set('arremessoPrep');
       case 'mergulho': return this.set('puloPrep');
       case 'investida': this.avisa('investida'); return this.set('investidaPrep');
       case 'tele': this.plano = 'atras'; return this.set('some');
@@ -402,6 +408,7 @@ class Vigia extends Enemy {
     for (const z of Game.projectiles) if (z.kind === 'vgPoeira' && !z.dead) this.golpe(z.box(), C.dano.poeira, 'po' + this.uso + (z.vx > 0 ? 'd' : 'e'));
     if (this.lanca && this.lanca.dead) this.lanca = null;
     this.untargetable = this.intangivel();
+    this.imune = this.st === 'rugido'; // invulnerável durante o buff (rugido da fase 2), pedido do Sato
     this.noContact = this.untargetable || this.st === 'tonto' || this.st === 'noChao' || this.st === 'levanta' || this.st === 'rugido' || this.st === 'investida' || this.st === 'mergulho';
     if (this.st !== 'entrada' && !this.dead) PH.barra(this, [C.fase2]);
   }

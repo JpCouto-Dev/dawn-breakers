@@ -1379,6 +1379,8 @@ const Game = {
   // o: { mult, dir, ranged, noSoul, angle } (flechas e orbes passam opções)
   hitEnemy(e, o = {}) {
     const p = this.player;
+    // chefe imune (ex.: Vigia no rugido): golpe não faz dano, só mostra IMUNE
+    if (e.imune) { if (!(e.imuneT > this.frame)) { e.imuneT = this.frame + 12; FX.num(e.cx, e.y - 2, 'IMUNE', '#ffd27a'); FX.burst(e.cx, e.cy, 6, ['#ffd27a', '#ffffff'], { speed: 2, life: 14 }); } return; }
     const base = Stats.dmg();
     const crit = Math.random() < Stats.crit() + (o.critAdd || 0); // critAdd: Chuva de Flechas
     const mult = o.mult !== undefined ? o.mult : (p.meleeMult || 1);

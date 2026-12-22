@@ -109,7 +109,7 @@ const Rings = {
   // ---------- combate ----------
   // dano de efeito (sem cristal de alma, sem empurrão)
   dmgEnemy(e, d, color) {
-    if (e.dead || e.untargetable || d <= 0) return;
+    if (e.dead || e.untargetable || e.imune || d <= 0) return;
     d = Math.max(1, Math.round(d));
     if (e.isRival) { e.hurt(d); FX.num(e.cx + (Math.random() - .5) * 10, e.y - 6, '-' + fmt(d), color); return; } // PVP: o dano vai para o outro jogador
     e.hp -= d; e.flash = Math.max(e.flash, 3);
