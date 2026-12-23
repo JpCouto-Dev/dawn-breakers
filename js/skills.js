@@ -890,8 +890,11 @@ const GuerreiroFX = {
     Loader.usa('img/skills/guerreiro-efeitos-v3.webp', im => { this.F = Object.assign(this.F || {}, { Q: this.AT.Q.map(cut(im)) }); });
     Loader.usa('img/skills/guerreiro-onda-v1.png', im => { this.F = Object.assign(this.F || {}, { E: this.ATE.map(cut(im)) }); });
   },
+  // sem anel, a E usa os cinzas de aço da Q (pedido do satochato, 2026-12-23); do escuro ao claro
+  ACO: [[78, 87, 103], [78, 87, 103], [78, 87, 103], [80, 89, 105], [90, 98, 114], [105, 113, 128], [125, 133, 147], [150, 158, 170], [185, 192, 200], [220, 225, 230], [255, 255, 255]],
   cv(k, i, el) {
-    const q = this.F[k][i]; if (!el || !SkillFX.EL[el]) return q.cv;
+    const q = this.F[k][i];
+    if (!el || !SkillFX.EL[el]) return k === 'E' ? this.cache['E' + i] || (this.cache['E' + i] = Powers.recolor(q.cv, this.ACO)) : q.cv;
     const key = k + i + el; return this.cache[key] || (this.cache[key] = Powers.recolor(q.cv, SkillFX.EL[el]));
   },
   put(ctx, k, i, el, x, y, dir, alpha = 1, U = this.U) {
@@ -1189,7 +1192,7 @@ const Skills = {
           o.hit.add(e);
           Game.hitEnemy(e, { mult: 2.6, dir: o.dir, ranged: true, noSoul: !first, angle: -Math.PI / 2 + o.dir * .5 });
           first = false;
-          FX.burst(e.cx, e.cy, 10, arte && !o.el ? ['#3aa0f0', '#7ff0ff', '#ffffff'] : [col[1], col[2], '#ffffff'], { speed: 2.4, life: 18, spread: Math.PI * 2, grav: 0, glow: true });
+          FX.burst(e.cx, e.cy, 10, arte && !o.el ? ['#8f97a3', '#e5e9ed', '#ffffff'] : [col[1], col[2], '#ffffff'], { speed: 2.4, life: 18, spread: Math.PI * 2, grav: 0, glow: true });
         }
         // pedras e poeira saindo da frente
         if (o.t % 2 === 0) o.rocks.push({ x: o.front, y: o.gy - 3, gy: o.gy, vx: o.dir * (.5 + Math.random() * 1.5), vy: -1.8 - Math.random() * 2.2, s: 1 + (Math.random() * 2 | 0), c: Math.random() < .5 ? '#6a4a2a' : '#8a6a44', life: 34 });
