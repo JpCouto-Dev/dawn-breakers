@@ -32,6 +32,7 @@ const Admin = {
         <fieldset class="ad-inf"><legend>Modo teste</legend>
           <label class="ad-sw"><input type="checkbox" id="ad-infhp"><span class="ad-sw-k"></span><span class="ad-sw-t">❤ Vida infinita<small>não perde vida nem morre</small></span></label>
           <label class="ad-sw"><input type="checkbox" id="ad-infess"><span class="ad-sw-k"></span><span class="ad-sw-t">✧ Mana infinita<small>skills sem gastar Mana</small></span></label>
+          <label class="ad-sw"><input type="checkbox" id="ad-rig"><span class="ad-sw-k"></span><span class="ad-sw-t">🦴 Guerreiro com esqueleto<small>teste do rigging (só o desenho)</small></span></label>
           <div class="ad-tfs">${TRANSFORMS.map((t, i) => `<label class="ad-sw"><input type="checkbox" id="ad-tf${i}" data-tf="${i}"><span class="ad-sw-k"></span><span class="ad-sw-t" style="color:${t.text || '#fff'}">⚡ ${t.short || t.name} fixa<small>transformação sempre ligada, sem gastar ✦</small></span></label>`).join('')}</div>
           <div class="ad-note">Não valem no PVP. Ficam salvas neste personagem.</div>
         </fieldset>
@@ -99,6 +100,8 @@ const Admin = {
       const ab = e.target.closest('[data-tab]'); if (ab) return this.aba(ab.dataset.tab);
       const q = e.target.closest('[data-q]'); if (q) this.el('ad-frags').value = q.dataset.q;
     });
+    // teste do Guerreiro com esqueleto (js/rig-guerreiro.js)
+    this.el('ad-rig').addEventListener('change', e => { if (typeof RIG !== 'undefined') RIG.liga(e.target.checked); e.target.blur(); Sfx.play('ui'); UI.toast('ADMIN: Guerreiro com esqueleto ' + (e.target.checked ? 'ligado' : 'desligado'), 'gold'); });
     // vida e Mana infinitas (liga/desliga na hora)
     for (const [id, k, n] of [['ad-infhp', 'hp', 'Vida infinita'], ['ad-infess', 'ess', 'Mana infinita']])
       this.el(id).addEventListener('change', e => {
@@ -129,7 +132,7 @@ const Admin = {
   // ---------- vida e Mana infinitas (modo teste; desligadas no PVP) ----------
   inf(k) { return typeof S !== 'undefined' && !!(S.adminInf && S.adminInf[k]) && !(typeof Game !== 'undefined' && Game.pvp); },
   infSync() {
-    if (typeof S === 'undefined') return; this.el('ad-infhp').checked = !!(S.adminInf && S.adminInf.hp); this.el('ad-infess').checked = !!(S.adminInf && S.adminInf.ess);
+    if (typeof S === 'undefined') return; this.el('ad-infhp').checked = !!(S.adminInf && S.adminInf.hp); this.el('ad-infess').checked = !!(S.adminInf && S.adminInf.ess); this.el('ad-rig').checked = typeof RIG !== 'undefined' && RIG.ligado;
     const tf = this.tfFixa(true); TRANSFORMS.forEach((t, i) => { this.el('ad-tf' + i).checked = tf === i; });
   },
   // transformação fixa do ADMIN: índice em TRANSFORMS, ou -1 (todo=true ignora o PVP, para mostrar o botão)
