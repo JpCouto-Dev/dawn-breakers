@@ -59,7 +59,7 @@ const SKILLS2 = {
     // inimigo uma vez; no fim, uma explosão de brasas no herói
     id: 'impacto', name: 'Impacto Esmagador', cost: 35, cd: 16, icon: null,
     tip: {
-      forca: 'crava a espada no chão: onda de fogo pelo chão, 2,6x em cada inimigo que ela passar',
+      forca: 'golpe de energia: meia-lua que voa rente ao chão, 2,6x em cada inimigo que ela passar',
       alcance: 'em linha reta pelo chão, à frente (até ~200 px)', atinge: 'todos no caminho da onda',
     },
   },
@@ -328,7 +328,7 @@ const SkillFX = {
     ctx.quadraticCurveTo(x - w * .7, gy - h * .55, x + lean, gy - h); ctx.quadraticCurveTo(x + w * .7, gy - h * .55, x + w, gy); ctx.closePath(); ctx.fill();
   },
   drawWave(ctx, o, cx, cy) {
-    if (typeof GuerreiroFX !== 'undefined' && GuerreiroFX.ok()) { GuerreiroFX.drawE(ctx, o, cx, cy); return; }
+    if (typeof GuerreiroFX !== 'undefined' && GuerreiroFX.okE()) { GuerreiroFX.drawE(ctx, o, cx, cy); return; }
     const p = Game.player, t = o.t, col = this.wcol(o.el), d = o.dir, GY = Math.round(o.gy - cy);
     const dark = o.el === 'sombrio';
     ctx.save();
@@ -875,26 +875,27 @@ MagoFX.load();
 // ============================================================
 //  Efeitos do Guerreiro desenhados pelo satochato (2026-12-17, refeita sem cara de fogo): img/skills/guerreiro-efeitos-v3.webp,
 //  recortado da prancha dele (3 px = 1 unidade do jogo).
-//  Q (Corte Giratório): 10 quadros em volta do herói, acompanhando ele. E (Impacto Esmagador): o golpe cai (00-02),
-//  a rachadura corre pelo chão repetindo 03-06 em trechos (cada trecho assenta com 10-11) e termina na explosão (07-09). Com anel, ganha a cor do elemento. Sem a imagem, fica o desenho antigo.
+//  Q (Corte Giratório): 10 quadros em volta do herói, acompanhando ele. E (Impacto Esmagador): meia-lua de energia
+//  que voa rente ao chão, em guerreiro-onda-v1.png. Com anel, ganha a cor do elemento. Sem a imagem, fica o desenho antigo.
 // ============================================================
 const GuerreiroFX = {
   U: 3, F: null, cache: {},
   // [x, y, w, h, px, py] no atlas; (px, py) = ponto de apoio dentro do recorte (centro do giro / impacto no chão)
-  AT: {"Q":[[0,0,141,112,44,34],[143,0,250,206,117,107],[395,0,321,234,156,116],[718,0,340,226,168,114],[1060,0,346,265,172,126],[1408,0,352,267,173,134],[0,269,348,254,176,125],[350,269,349,214,174,97],[701,269,306,224,151,118],[1009,269,313,223,153,114]],"E":[[1324,269,136,226,66,193],[1462,269,320,152,130,106],[0,525,394,150,96,97],[396,525,463,148,114,110],[861,525,469,148,129,115],[1332,525,572,154,133,122],[0,681,539,179,138,136],[541,681,550,191,124,149],[1093,681,577,190,138,151],[0,874,546,186,138,147],[548,874,526,186,119,147],[1076,874,509,125,99,88]]},
-  ok() { return !!this.F; },
+  AT: {"Q":[[0,0,141,112,44,34],[143,0,250,206,117,107],[395,0,321,234,156,116],[718,0,340,226,168,114],[1060,0,346,265,172,126],[1408,0,352,267,173,134],[0,269,348,254,176,125],[350,269,349,214,174,97],[701,269,306,224,151,118],[1009,269,313,223,153,114]]},
+  // E (pedido do satochato, 2026-12-23): meia-lua de energia, 6 quadros, 4 px = 1 unidade; apoio = ponta da frente, no meio da altura
+  UE: 4, ATE: [[0,0,79,139,79,66],[81,0,133,212,133,104],[216,0,190,250,190,127],[408,0,166,237,166,118],[576,0,153,224,153,109],[731,0,99,182,99,83]],
+  ok() { return !!(this.F && this.F.Q); },
   load() {
-    Loader.usa('img/skills/guerreiro-efeitos-v3.webp', im => {
-      const cut = ([x, y, w, h, px, py]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h); return { cv: c, px, py }; };
-      this.F = { Q: this.AT.Q.map(cut), E: this.AT.E.map(cut) };
-    });
+    const cut = im => ([x, y, w, h, px, py]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h); return { cv: c, px, py }; };
+    Loader.usa('img/skills/guerreiro-efeitos-v3.webp', im => { this.F = Object.assign(this.F || {}, { Q: this.AT.Q.map(cut(im)) }); });
+    Loader.usa('img/skills/guerreiro-onda-v1.png', im => { this.F = Object.assign(this.F || {}, { E: this.ATE.map(cut(im)) }); });
   },
   cv(k, i, el) {
     const q = this.F[k][i]; if (!el || !SkillFX.EL[el]) return q.cv;
     const key = k + i + el; return this.cache[key] || (this.cache[key] = Powers.recolor(q.cv, SkillFX.EL[el]));
   },
-  put(ctx, k, i, el, x, y, dir, alpha = 1) {
-    const q = this.F[k][i], im = this.cv(k, i, el), U = this.U;
+  put(ctx, k, i, el, x, y, dir, alpha = 1, U = this.U) {
+    const q = this.F[k][i], im = this.cv(k, i, el);
     ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.translate(x, y); ctx.scale(dir || 1, 1); ctx.drawImage(im, -q.px / U, -q.py / U, im.width / U, im.height / U); ctx.restore();
   },
@@ -903,28 +904,18 @@ const GuerreiroFX = {
     const p = Game.player, i = Math.min(9, Math.floor(o.t * 10 / o.max));
     this.put(ctx, 'Q', i, o.el, Math.round(p.cx - cx), Math.round(p.cy - cy), o.dir);
   },
-  // E: o golpe cai no tique 20 (quadro 01); a partir do 32 o fogo corre em trechos (ver Skills.updateWaves)
-  CABECA: 82, PASSO: 90, ERUPCAO: 58,
-  // quadro de um trecho com a idade a: corrida 03-06 duas vezes, depois esfria (10, 11); erupção 07-09 e esfria
-  quadroTrecho(k, a) {
-    if (k === 'erupcao') { if (a < 24) return [[7, 8, 9][Math.floor(a / 8)], 1]; if (a < 36) return [10, 1]; return a < 48 ? [11, (48 - a) / 12] : null; }
-    if (a < 40) return [3 + Math.floor(a / 5) % 4, 1]; if (a < 52) return [10, 1]; return a < 64 ? [11, (64 - a) / 12] : null;
-  },
+  // E: a meia-lua nasce no golpe (tique 20), voa com a frente da onda (Skills.updateWaves) e se desfaz onde ela para
+  okE() { return !!(this.F && this.F.E); },
   drawE(ctx, o, cx, cy) {
-    const t = o.t;
-    if (t >= 12 && t < 32) this.put(ctx, 'E', t < 20 ? 0 : t < 26 ? 1 : 2, o.el, Math.round(o.x0 - cx), Math.round(o.gy0 - cy), o.dir);
-    for (const q of o.fx || []) {
-      const f = this.quadroTrecho(q.k, t - q.t0); if (!f) continue;
-      this.put(ctx, 'E', f[0], o.el, Math.round(o.x0 + o.dir * q.off - cx), Math.round(q.gy - cy), o.dir, f[1]);
-    }
-  },
-  // chamado a cada tique da onda: abre um trecho novo quando a frente do fogo passa, e a erupção quando ela para
-  trechos(o) {
-    if (!o.fx) { o.fx = []; o.prox = 0; }
-    if (o.t < 32) return;
-    const andou = (o.front - o.x0) * o.dir;
-    while (!o.erupcao && (o.prox === 0 || andou >= o.prox + this.CABECA)) { o.fx.push({ k: 'trecho', off: o.prox, gy: o.prox === 0 ? o.gy0 : o.gy, t0: o.t }); o.prox += this.PASSO; }
-    if (o.stop && !o.erupcao) { o.erupcao = true; o.fx.push({ k: 'erupcao', off: Math.max(0, andou - 20 - this.ERUPCAO), gy: o.gy, t0: o.t }); }
+    const t = o.t; if (t < 20) return;
+    let i, alpha = 1, x = o.front;
+    if (o.stop) {
+      const a = t - o.stopT; if (a >= 20) return;
+      i = a < 9 ? 4 : 5; if (i === 5) alpha = (20 - a) / 11; x += o.dir * a * .8;
+    } else i = t < 24 ? 0 : t < 29 ? 1 : Math.floor((t - 29) / 6) % 2 ? 3 : 2;
+    // desce degrau deslizando, sem pular de uma altura para a outra
+    if (o.vy == null || o.vf !== t) { o.vy = o.vy == null ? o.gy : o.vy + (o.gy - o.vy) * .3; o.vf = t; }
+    this.put(ctx, 'E', i, o.el, Math.round(x + o.dir * 8 - cx), Math.round(o.vy - 30 - cy), o.dir, alpha, this.UE);
   },
 };
 GuerreiroFX.load();
@@ -1175,7 +1166,7 @@ const Skills = {
     for (const o of this.waves) {
       o.t++;
       const col = SkillFX.wcol(o.el), p = Game.player;
-      const arte = GuerreiroFX.ok();
+      const arte = GuerreiroFX.okE();
       if (o.t < 14 && o.t % 3 === 0 && !arte) FX.burst(p.cx - o.dir * 3, p.y - 8, 2, [col[1], col[2]], { speed: 1, life: 14, spread: Math.PI * 2, grav: -.03, glow: true });
       if (o.t === 20) {
         Game.shake = Math.max(Game.shake, 8); Sfx.play('djump');
@@ -1207,21 +1198,20 @@ const Skills = {
           o.hit.add(e);
           Game.hitEnemy(e, { mult: 2.6, dir: o.dir, ranged: true, noSoul: !first, angle: -Math.PI / 2 + o.dir * .5 });
           first = false;
-          FX.burst(e.cx, e.cy, 10, arte && !o.el ? ['#e8dcc8', '#a08060', '#ffffff'] : [col[1], col[2], '#ffffff'], { speed: 2.4, life: 18, spread: Math.PI * 2, grav: 0, glow: true });
+          FX.burst(e.cx, e.cy, 10, arte && !o.el ? ['#3aa0f0', '#7ff0ff', '#ffffff'] : [col[1], col[2], '#ffffff'], { speed: 2.4, life: 18, spread: Math.PI * 2, grav: 0, glow: true });
         }
         // pedras e poeira saindo da frente
         if (o.t % 2 === 0) o.rocks.push({ x: o.front, y: o.gy - 3, gy: o.gy, vx: o.dir * (.5 + Math.random() * 1.5), vy: -1.8 - Math.random() * 2.2, s: 1 + (Math.random() * 2 | 0), c: Math.random() < .5 ? '#6a4a2a' : '#8a6a44', life: 34 });
         if (o.t % 3 === 0) o.dust.push({ x: o.front - o.dir * 6, y: o.gy - 7, r: 8, vr: .7, vy: -.3, life: 44, max: 44 });
         if (o.t % 4 === 0 && !arte) FX.burst(o.front, o.gy - 8, 3, [col[1], col[2]], { speed: 1.4, life: 16, spread: Math.PI, grav: -.04, glow: true });
       }
-      if (typeof GuerreiroFX !== 'undefined') GuerreiroFX.trechos(o);
-      if (o.t === 74) { Game.shake = Math.max(Game.shake, 4); if (!arte) FX.burst(p.cx, p.cy, 22, [col[1], col[2], '#ffffff'], { speed: 2.6, life: 26, spread: Math.PI * 2, grav: -.03, glow: true }); }
+      if (o.t === 74 && !arte) { Game.shake = Math.max(Game.shake, 4); FX.burst(p.cx, p.cy, 22, [col[1], col[2], '#ffffff'], { speed: 2.6, life: 26, spread: Math.PI * 2, grav: -.03, glow: true }); }
       for (const r of o.rocks) { r.x += r.vx; r.y += r.vy; r.vy += .22; r.life--; if (r.y > r.gy - 2 && r.vy > 0) { r.y = r.gy - 2; r.vy *= -.3; r.vx *= .6; r.life -= 4; } }
       o.rocks = o.rocks.filter(r => r.life > 0);
       for (const q of o.dust) { q.r += q.vr; q.y += q.vy; q.life--; }
       o.dust = o.dust.filter(q => q.life > 0);
     }
-    this.waves = this.waves.filter(o => o.t < (o.erupcao ? 150 : 134) || o.rocks.length || o.dust.length);
+    this.waves = this.waves.filter(o => o.t < 134 || o.rocks.length || o.dust.length);
   },
   // golpe do portal em todos que estão dentro dele
   portalHit(o, mult) {
