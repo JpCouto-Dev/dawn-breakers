@@ -11,7 +11,7 @@ const RIG = {
   ligado: (() => { try { return localStorage.getItem('rigGuerreiro') === '1'; } catch (e) { return false; } })(),
   liga(v) { this.ligado = !!v; try { localStorage.setItem('rigGuerreiro', v ? '1' : '0'); } catch (e) { } },
   src: 'img/herois/guerreiro-rig-v1.webp?v=1', E: .3, im: null,
-  ALT: 36, // altura do boneco em px do jogo (o Guerreiro desenhado tem ~33)
+  ALT: 34, H: 747, // altura do boneco em px do jogo (o Guerreiro desenhado tem ~33)
   // atlas: peça -> [x, y, w, h no atlas, x0, y0 na prancha]
   A: {"espada":[0,0,45,140,2449,75],"cabeca":[47,0,130,119,803,97],"peito":[179,0,69,100,1307,132],"capa":[250,0,136,105,1937,138],"quadril":[388,0,81,64,1601,203],"bracoF":[471,0,37,63,972,558],"anteF":[510,0,29,44,964,782],"maoF":[541,0,33,52,1398,776],"bracoT":[576,0,39,62,1685,558],"anteT":[617,0,31,50,1713,762],"maoT":[650,0,30,52,2141,776],"coxaF":[682,0,37,69,957,986],"canelaF":[721,0,31,65,950,1230],"peF":[754,0,44,31,1384,1329],"coxaT":[800,0,37,69,1706,986],"canelaT":[839,0,33,60,1713,1230],"peT":[874,0,44,31,2147,1329]},
   // ponto de apoio de cada peça (onde ela gira) e os encaixes dos filhos, na prancha
@@ -30,8 +30,12 @@ const RIG = {
     canelaF: ['coxaF', 1018, 1168], peF: ['canelaF', 1000, 1400],
     canelaT: ['coxaT', 1767, 1168], peT: ['canelaT', 1767, 1392],
   },
-  ESC: { cabeca: 1.12 }, // a cabeça na escala da prancha; o corpo encolhe (o boneco montado tem o corpo menor)
-  CORPO: .78,
+  // proporção chibi (pedido do Sato): cabeça grande, corpo curto, braços e pernas curtinhos e grossos. [largura, altura]
+  ESC: { cabeca: [1.04, 1.04], peito: [.82, .62], quadril: [.82, .56], capa: [.7, .7], espada: [.9, .9],
+    bracoF: [.85, .56], anteF: [.85, .56], maoF: [.75, .75], bracoT: [.85, .56], anteT: [.85, .56], maoT: [.75, .75],
+    coxaF: [.9, .5], canelaF: [.9, .5], peF: [.78, .72], coxaT: [.9, .5], canelaT: [.9, .5], peT: [.78, .72] },
+  ALTK: .7, // as alturas do quadril nas poses (alt) foram medidas com o corpo comprido
+  esc(k) { return this.ESC[k] || [1, 1]; },
   // ordem de desenho (de trás para a frente, olhando para a direita)
   ORDEM: ['capa', 'bracoT', 'anteT', 'maoT', 'coxaT', 'canelaT', 'peT', 'quadril', 'coxaF', 'canelaF', 'peF', 'peito', 'cabeca', 'espada', 'bracoF', 'anteF', 'maoF'],
   MAE: null,
@@ -45,21 +49,21 @@ const RIG = {
   // monta o boneco na pose P (ângulos em graus) e desenha; (0,0) = entre os pés, no chão
   desenha(c, P) {
     if (!this.im) return;
-    const { M, L } = this.arvore(), W = {}, R = Math.PI / 180, em0 = this.CORPO;
-    const s = this.ALT / 860; // altura do boneco montado com estas peças, em px da prancha
+    const { M, L } = this.arvore(), W = {}, R = Math.PI / 180;
+    const s = this.ALT / this.H; // H: altura do boneco montado em pé, em px da prancha
     for (const k of L) {
       const m = new DOMMatrix();
-      const ek = (this.ESC[k] || this.CORPO);
-      if (!M[k]) { m.translateSelf(P.x || 0, P.y || 0); m.scaleSelf(s, s); m.translateSelf(0, -(P.alt || 0)); }
+      const ek = this.esc(k);
+      if (!M[k]) { m.translateSelf(P.x || 0, P.y || 0); m.scaleSelf(s, s); m.translateSelf(0, -(P.alt || 0) * this.ALTK); }
       else {
-        const [mae, sx, sy] = this.SOCK[k], pm = this.PIV[mae], em = (this.ESC[mae] || this.CORPO);
-        m.multiplySelf(W[mae]); m.translateSelf(sx - pm[0], sy - pm[1]); m.scaleSelf(1 / em, 1 / em);
+        const [mae, sx, sy] = this.SOCK[k], pm = this.PIV[mae], em = this.esc(mae);
+        m.multiplySelf(W[mae]); m.translateSelf(sx - pm[0], sy - pm[1]); m.scaleSelf(1 / em[0], 1 / em[1]);
       }
       let a = P[k] || 0;
       if (P.abs && P.abs[k] !== undefined) { // ângulo fixo no mundo (a espada)
         const g = W[M[k]]; a = P.abs[k] - Math.atan2(g.b, g.a) / R;
       }
-      m.rotateSelf(a); m.scaleSelf(ek, ek);
+      m.rotateSelf(a); m.scaleSelf(ek[0], ek[1]);
       W[k] = m;
     }
     const base = c.getTransform(), A = this.A, E = this.E;
@@ -73,7 +77,7 @@ const RIG = {
 
   // ---------- poses ----------
   mix(a, b, t) { const o = {}; for (const k in a) o[k] = typeof a[k] === 'number' ? a[k] + ((b[k] ?? a[k]) - a[k]) * t : a[k]; for (const k in b) if (o[k] === undefined) o[k] = b[k]; o.abs = Object.assign({}, a.abs, b.abs); if (a.abs && b.abs) for (const k in b.abs) if (a.abs[k] !== undefined) o.abs[k] = a.abs[k] + (b.abs[k] - a.abs[k]) * t; return o; },
-  BASE: { alt: 330, quadril: 0, peito: -4, cabeca: 2, capa: 18, bracoF: -28, anteF: -62, maoF: 0, bracoT: -10, anteT: -55, maoT: 0, coxaF: -14, canelaF: 10, peF: 0, coxaT: 12, canelaT: 6, peT: 0, abs: { espada: 42 } },
+  BASE: { alt: 330, quadril: 0, peito: -4, cabeca: 2, capa: 32, bracoF: -12, anteF: -48, maoF: 0, bracoT: -10, anteT: -55, maoT: 0, coxaF: -14, canelaF: 10, peF: 0, coxaT: 12, canelaT: 6, peT: 0, abs: { espada: 42 } },
   pose(p) {
     const f = Game.frame, B = this.BASE, air = !p.onGround, sn = Math.sin;
     let P = Object.assign({}, B, { abs: Object.assign({}, B.abs) });
@@ -87,7 +91,7 @@ const RIG = {
       Object.assign(P, { alt: 330 - Math.abs(Math.cos(ph)) * 10, peito: -12, cabeca: 6, quadril: 0,
         coxaF: -a * 38, canelaF: 12 + Math.max(0, a) * 55, peF: -a * 10,
         coxaT: a * 38, canelaT: 12 + Math.max(0, -a) * 55, peT: a * 10,
-        bracoT: a * 30 - 10, bracoF: -28 - a * 10, capa: 45 + sn(f * .35) * 8 });
+        bracoT: a * 30 - 10, bracoF: -12 - a * 10, capa: 45 + sn(f * .35) * 8 });
     } else if (!air) {
       const b = sn(f * .06); P.alt += b * 3; P.peito += b * 1.5; P.capa += sn(f * .05) * 4; P.bracoT += b * 3;
     }
@@ -108,7 +112,7 @@ const RIG = {
         P.bracoF = -60 + 50 * ease(g); P.anteF = -40 + 30 * g; P.abs.espada = 120 + 50 * ease(g); P.coxaF = -50; P.canelaF = 60; P.cabeca = 14;
       } else {
         // prepara (espada para trás e para cima) e corta para a frente e para baixo
-        const bf = -28 + (-170 - -28) * e + (-35 - -170) * ease(g), af = -62 + (10 - -62) * e + (-30 - 10) * ease(g);
+        const bf = -12 + (-170 - -12) * e + (-35 - -170) * ease(g), af = -48 + (10 - -48) * e + (-30 - 10) * ease(g);
         P.bracoF = bf; P.anteF = af; P.abs.espada = 42 + (-60 - 42) * e + (130 - -60) * ease(g);
         P.peito = -4 + 8 * e - 22 * ease(g); P.cabeca = 2 - 4 * e + 8 * g; P.bracoT = -10 + 30 * e - 40 * g;
         if (!air) { P.coxaF = -14 - 20 * g; P.canelaF = 10 + 25 * g; P.alt -= 18 * g; }
