@@ -23,7 +23,13 @@ const GOSMA = {
     cuspe: ['ataque_0', 'ataque_1', 'ataque_2', 'ataque_3', 'ataque_4'], morte: ['morte_0', 'morte_1', 'morte_2', 'morte_3', 'morte_4'] },
   _br: {},
   // vale para este bicho? (Besouro-Casco no Difícil; na janela Hunts, a aba Difícil)
-  eh(e) { return this.ligada && e && (e.kind === 'crawler' || e.kind === undefined) && (e.gosma || e.hd === 2); }, // na janela Hunts o bicho vem sem kind
+  eh(e) { return this.ligada && e && !e.puro && (e.kind === 'crawler' || e.kind === undefined) && (e.gosma || e.hd === 2); }, // na janela Hunts o bicho vem sem kind
+  // vira a gosma: caixa maior, mesmos pés no chão
+  veste(e) {
+    const { w, h } = this.caixa;
+    e.x -= (w - e.w) / 2; e.y -= h - e.h; e.w = w; e.h = h; e.gosma = true; e.home = { x: e.x, y: e.y };
+    e.colors = ['#2a2420', '#ff9a3c', '#ffd27a'];
+  },
   desenha(c, nome, px, py, face, branco, alpha = 1) {
     const q = this.Q[nome]; if (!q || !this.img.complete || !this.img.naturalWidth) return false;
     const [sx, sy, sw, sh, ax, fy] = q, k = this.escala;
@@ -53,6 +59,8 @@ GOSMA.img.onerror = () => console.error('Gosma de Piche: img/mobs/gosma-piche.we
 
 // nome no Bestiário, na janela Hunts, no AUTO e nas missões
 function bichoNome(k, hd) { return k === 'crawler' && hd === 2 && GOSMA.ligada ? GOSMA.nome : BESTIARY[k].name; }
+// nome de um bicho em jogo (os invocados pelo ADMIN não seguem a sala)
+function bichoNomeDe(e) { return e.puro ? BESTIARY[e.kind].name : e.skin ? MOBS_SATO.skins[e.skin].nome : e.gosma ? GOSMA.nome : bichoNome(e.kind, e.hd || 0); }
 
 // ---------- bola de fogo cuspida ----------
 class GosmaFogo {
@@ -122,9 +130,7 @@ class GosmaMorte {
     spawn.call(this, sp);
     const e = sp.e;
     if (GOSMA.ligada && e && e.kind === 'crawler' && this.huntD() === 2) {
-      const { w, h } = GOSMA.caixa;
-      e.x -= (w - e.w) / 2; e.y -= h - e.h; e.w = w; e.h = h; e.gosma = true; e.home = { x: e.x, y: e.y };
-      e.colors = ['#2a2420', '#ff9a3c', '#ffd27a'];
+      GOSMA.veste(e);
     }
   };
 })();

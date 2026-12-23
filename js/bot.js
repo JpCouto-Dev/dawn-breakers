@@ -138,7 +138,7 @@ const Bot = {
       const sp = Game.spawnPoint;
       tgt = { x: sp.x + 5, y: sp.y + 7 }; kind = 'idle';
     }
-    this.status = kind === 'enemy' ? (tgt.e.isBoss ? `Lutando: ${tgt.e.def.name}` : `Caçando ${bichoNome(tgt.e.kind, tgt.e.hd || 0)}${tgt.e.rare ? ' ' + RARE_TYPES[tgt.e.rare].name + ' ' + RARE_TYPES[tgt.e.rare].icon : ''}`)
+    this.status = kind === 'enemy' ? (tgt.e.isBoss ? `Lutando: ${tgt.e.def.name}` : `Caçando ${bichoNomeDe(tgt.e)}${tgt.e.rare ? ' ' + RARE_TYPES[tgt.e.rare].name + ' ' + RARE_TYPES[tgt.e.rare].icon : ''}`)
       : kind === 'echo' ? 'Recuperando o eco' : kind === 'coin' ? 'Coletando fragmentos' : kind === 'stash' ? 'Coletando cristais' : kind === 'relic' ? 'Pegando a relíquia' : kind === 'door' ? `Indo para ${huntName(Game.walk.id, Game.walk.d)}` : kind === 'home' ? 'Descendo para o chão do mapa' : 'Aguardando inimigos';
     if (this.semAlvo) this.status = 'Sem alvo: confira as prioridades';
     let pathing = kind === 'door' || kind === 'home';

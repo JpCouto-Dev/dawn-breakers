@@ -19,7 +19,7 @@ const MOBS_SATO = {
   _br: {},
   sala: {}, // sala -> bicho -> monstro, vale mais que o mapa (js/mobs-sato2.js)
   id(k, hd, sala = World.id) { if (!hd) return null; const s = this.sala[sala], m = this.mapa[k]; return (s && s[k]) || (m && m[hd]) || null; },
-  de(e, k) { return !e ? null : e.skin || this.id(e.kind || k, e.hd); /* k: na janela Hunts o bicho vem sem kind */ },
+  de(e, k) { return !e || e.puro ? null : e.skin || this.id(e.kind || k, e.hd); /* k: na janela Hunts o bicho vem sem kind */ },
   desenha(c, id, nome, px, py, face, branco, alpha = 1) {
     const s = this.skins[id], q = s.Q[nome]; if (!q || !s.img.complete || !s.img.naturalWidth) return false;
     const [sx, sy, sw, sh, ax, fy] = q, k = s.escala;
@@ -33,6 +33,13 @@ const MOBS_SATO = {
     const [sx, sy, sw, sh] = q, o = document.createElement('canvas'); o.width = sw; o.height = sh;
     const g = o.getContext('2d'); g.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, sw, sh); return o;
+  },
+  // veste o bicho: caixa do tamanho do desenho (voadores pelo centro, os de chão pelos pés) e cores
+  veste(e, id) {
+    const s = this.skins[id], { w, h } = s.caixa;
+    if (s.ar) { e.x -= (w - e.w) / 2; e.y -= (h - e.h) / 2; } else { e.x -= (w - e.w) / 2; e.y -= h - e.h; }
+    e.w = w; e.h = h; e.skin = id; e.gosma = false; e.home = { x: e.x, y: e.y };
+    e.colors = s.cores ? s.cores.slice() : id === 'carrasco' ? ['#6b4a32', '#3a3a40', '#ffb347'] : id === 'espectro' ? ['#3a3f5c', '#ffb347', '#ffe2a0'] : ['#8a5a3a', '#ff9a3c', '#ffd27a'];
   },
   // onde fica a linha de baixo do desenho: voadores centrados na caixa, os de chão com os pés na base
   base(id, e) { const s = this.skins[id], h = e.h || 10; return s.ar ? (e.y || 0) + h / 2 + s.Q.parado_0[5] * s.escala * .5 : (e.y || 0) + h + 1; },
@@ -86,16 +93,12 @@ class MobSatoMorte {
       if (!MOBS_SATO.desenha(c, id, nome, X + w / 2, by, MOBS_SATO.face(e), e.flash > 0)) return antes.call(Art, c, e, X, Y, frame);
     };
   }
-  // nascimento: caixa do tamanho do desenho (voadores pelo centro, os de chão pelos pés)
+  // nascimento
   const spawn = Game.spawnEnemy;
   Game.spawnEnemy = function (sp) {
     spawn.call(this, sp);
     const e = sp.e, id = e && MOBS_SATO.id(e.kind, this.huntD());
-    if (!id) return;
-    const s = MOBS_SATO.skins[id], { w, h } = s.caixa;
-    if (s.ar) { e.x -= (w - e.w) / 2; e.y -= (h - e.h) / 2; } else { e.x -= (w - e.w) / 2; e.y -= h - e.h; }
-    e.w = w; e.h = h; e.skin = id; e.gosma = false; e.home = { x: e.x, y: e.y };
-    e.colors = s.cores ? s.cores.slice() : id === 'carrasco' ? ['#6b4a32', '#3a3a40', '#ffb347'] : id === 'espectro' ? ['#3a3f5c', '#ffb347', '#ffe2a0'] : ['#8a5a3a', '#ff9a3c', '#ffd27a'];
+    if (id) MOBS_SATO.veste(e, id);
   };
   const kill = Enemy.prototype.kill;
   Enemy.prototype.kill = function () {
