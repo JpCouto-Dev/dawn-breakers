@@ -59,8 +59,8 @@ const SKILLS2 = {
     // inimigo uma vez; no fim, uma explosão de brasas no herói
     id: 'impacto', name: 'Impacto Esmagador', cost: 35, cd: 16, icon: null,
     tip: {
-      forca: 'golpe de energia: meia-lua que voa rente ao chão, 2,6x em cada inimigo que ela passar',
-      alcance: 'em linha reta pelo chão, à frente (até ~200 px)', atinge: 'todos no caminho da onda',
+      forca: 'golpe de energia: meia-lua que voa em linha reta, 2,6x em cada inimigo que ela passar',
+      alcance: 'em linha reta à frente, na altura em que foi usada (até ~280 px)', atinge: 'todos no caminho da meia-lua',
     },
   },
   arqueiro: {
@@ -876,14 +876,14 @@ MagoFX.load();
 //  Efeitos do Guerreiro desenhados pelo satochato (2026-12-17, refeita sem cara de fogo): img/skills/guerreiro-efeitos-v3.webp,
 //  recortado da prancha dele (3 px = 1 unidade do jogo).
 //  Q (Corte Giratório): 10 quadros em volta do herói, acompanhando ele. E (Impacto Esmagador): meia-lua de energia
-//  que voa rente ao chão, em guerreiro-onda-v1.png. Com anel, ganha a cor do elemento. Sem a imagem, fica o desenho antigo.
+//  que voa em linha reta, em guerreiro-onda-v1.png. Com anel, ganha a cor do elemento. Sem a imagem, fica o desenho antigo.
 // ============================================================
 const GuerreiroFX = {
   U: 3, F: null, cache: {},
   // [x, y, w, h, px, py] no atlas; (px, py) = ponto de apoio dentro do recorte (centro do giro / impacto no chão)
   AT: {"Q":[[0,0,141,112,44,34],[143,0,250,206,117,107],[395,0,321,234,156,116],[718,0,340,226,168,114],[1060,0,346,265,172,126],[1408,0,352,267,173,134],[0,269,348,254,176,125],[350,269,349,214,174,97],[701,269,306,224,151,118],[1009,269,313,223,153,114]]},
-  // E (pedido do satochato, 2026-12-23): meia-lua de energia, 6 quadros, 4 px = 1 unidade; apoio = ponta da frente, no meio da altura
-  UE: 4, ATE: [[0,0,79,139,79,66],[81,0,133,212,133,104],[216,0,190,250,190,127],[408,0,166,237,166,118],[576,0,153,224,153,109],[731,0,99,182,99,83]],
+  // E (pedido do satochato, 2026-12-23): meia-lua de energia, 6 quadros; UE = px da arte por unidade (menor = maior na tela); apoio = ponta da frente, no meio da altura
+  UE: 2.6, ATE: [[0,0,79,139,79,66],[81,0,133,212,133,104],[216,0,190,250,190,127],[408,0,166,237,166,118],[576,0,153,224,153,109],[731,0,99,182,99,83]],
   ok() { return !!(this.F && this.F.Q); },
   load() {
     const cut = im => ([x, y, w, h, px, py]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h); return { cv: c, px, py }; };
@@ -913,9 +913,7 @@ const GuerreiroFX = {
       const a = t - o.stopT; if (a >= 20) return;
       i = a < 9 ? 4 : 5; if (i === 5) alpha = (20 - a) / 11; x += o.dir * a * .8;
     } else i = t < 24 ? 0 : t < 29 ? 1 : Math.floor((t - 29) / 6) % 2 ? 3 : 2;
-    // desce degrau deslizando, sem pular de uma altura para a outra
-    if (o.vy == null || o.vf !== t) { o.vy = o.vy == null ? o.gy : o.vy + (o.gy - o.vy) * .3; o.vf = t; }
-    this.put(ctx, 'E', i, o.el, Math.round(x + o.dir * 8 - cx), Math.round(o.vy - 30 - cy), o.dir, alpha, this.UE);
+    this.put(ctx, 'E', i, o.el, Math.round(x + o.dir * 8 - cx), Math.round(o.gy - Skills.ONDA_ALT / 2 - cy), o.dir, alpha, this.UE);
   },
 };
 GuerreiroFX.load();
@@ -1143,12 +1141,12 @@ const Skills = {
     this.arrows = this.arrows.filter(o => o.phase !== 'boom' || o.bt < 40 || o.shards.length || o.mist.length || o.snow.length);
   },
   // ---------- Impacto Esmagador (Andarilho, E) ----------
+  ONDA_ALT: 92, // altura da meia-lua (desenho e acerto), dos pés do Guerreiro para cima
   cast_impacto(p) {
-    const t = this.ahead(p, 200, false);
     const dir = p.facing;
     const x0 = p.cx + dir * 16;
-    // no ar ou em cima de algo: o golpe desce até o chão embaixo (até ~320 px) e a onda corre por lá
-    const gy = this.floorAt(x0, p.y + p.h - 2, 320) ?? p.y + p.h;
+    // voa reto na altura em que foi usada, também no ar (pedido do satochato, 2026-12-23)
+    const gy = p.y + p.h;
     this.waves.push({ x0, front: x0, gy, gy0: gy, air: gy - (p.y + p.h), pts: [{ x: x0, gy }], dir, t: 0, el: SkillFX.ringEl(), hit: new Set(), rocks: [], dust: [], stop: false, stopT: 0 });
     if (this.waves.length > 3) this.waves.shift();
     Sfx.play('ui');
@@ -1168,33 +1166,26 @@ const Skills = {
       const col = SkillFX.wcol(o.el), p = Game.player;
       const arte = GuerreiroFX.okE();
       if (o.t < 14 && o.t % 3 === 0 && !arte) FX.burst(p.cx - o.dir * 3, p.y - 8, 2, [col[1], col[2]], { speed: 1, life: 14, spread: Math.PI * 2, grav: -.03, glow: true });
+      // até sair, acompanha o Guerreiro: a meia-lua nasce na altura em que ele está no golpe e dali segue reto
+      if (o.t <= 20) { o.x0 = o.front = p.cx + o.dir * 16; o.gy = o.gy0 = p.y + p.h; o.pts = [{ x: o.x0, gy: o.gy }]; }
       if (o.t === 20) {
         Game.shake = Math.max(Game.shake, 8); Sfx.play('djump');
         if (!arte) FX.burst(o.x0, o.gy0 - 4, 26, [col[0], col[1], col[2], '#ffffff'], { speed: 3.2, life: 24, spread: Math.PI, grav: .12, glow: true });
         for (let i = 0; i < 8; i++) o.rocks.push({ x: o.x0 + (Math.random() - .5) * 16, y: o.gy0 - 3, gy: o.gy0, vx: (Math.random() - .5) * 3, vy: -2.5 - Math.random() * 2.5, s: 1 + (Math.random() * 2 | 0), c: Math.random() < .5 ? '#6a4a2a' : '#8a6a44', life: 40 });
       }
-      // a frente da onda corre pelo chão; desce degraus e plataformas (mesma distância na horizontal);
-      // para numa parede, num abismo sem chão ou no fim do alcance
+      // a meia-lua voa reto, sem descer; para numa parede (na altura do corpo) ou no fim do alcance
       if (o.t === 89 && !o.stop) { o.stop = true; o.stopT = 88; }
       if (o.t > 20 && o.t <= 88 && !o.stop) {
         const nx = o.front + o.dir * 4.4, tx = Math.floor(nx / T);
-        const wall = World.isSolid(tx, Math.floor((o.gy - 6) / T));
-        const g2 = wall ? null : this.floorAt(nx, o.gy - 4, 160);
-        if (wall || g2 === null || Math.abs(nx - o.x0) > RANGE) { o.stop = true; o.stopT = o.t; }
-        else {
-          if (g2 > o.gy + 6) { // desceu: poeira e pedras onde o fogo cai
-            for (let i = 0; i < 4; i++) o.rocks.push({ x: nx, y: g2 - 3, gy: g2, vx: o.dir * Math.random() * 1.5, vy: -1.5 - Math.random() * 2, s: 1 + (Math.random() * 2 | 0), c: '#8a6a44', life: 30 });
-            o.dust.push({ x: nx, y: g2 - 7, r: 9, vr: .7, vy: -.3, life: 44, max: 44 });
-          }
-          o.front = nx; o.gy = g2; o.pts.push({ x: nx, gy: g2 });
-        }
+        if (World.isSolid(tx, Math.floor((o.gy - 24) / T)) || Math.abs(nx - o.x0) > RANGE) { o.stop = true; o.stopT = o.t; }
+        else { o.front = nx; o.pts.push({ x: nx, gy: o.gy }); }
         // cada inimigo que a frente alcança leva o golpe (uma vez só)
         let first = o.hit.size === 0;
         for (const e of this.foes()) {
           if (o.hit.has(e)) continue;
           const behind = (o.front - e.cx) * o.dir, footY = e.y + e.h;
           if (behind < -(e.w / 2 + 8) || (e.cx - o.x0) * o.dir < -(e.w / 2 + 8) || Math.abs(e.cx - o.x0) > Math.abs(o.front - o.x0) + e.w / 2 + 8) continue;
-          if (footY < o.gy - 44 || e.y > o.gy + 4) continue;
+          if (footY < o.gy - this.ONDA_ALT || e.y > o.gy + 4) continue;
           o.hit.add(e);
           Game.hitEnemy(e, { mult: 2.6, dir: o.dir, ranged: true, noSoul: !first, angle: -Math.PI / 2 + o.dir * .5 });
           first = false;
