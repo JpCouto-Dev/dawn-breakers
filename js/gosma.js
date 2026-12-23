@@ -90,7 +90,7 @@ class GosmaMorte {
   };
 
   // o mesmo Crawler, com caixa maior, pulo no bote e cuspe
-  const upd = Crawler.prototype.update, kill = Crawler.prototype.kill;
+  const upd = Crawler.prototype.update;
   Crawler.prototype.update = function () {
     if (!this.gosma) return upd.call(this);
     const C = GOSMA.cuspe, p = Game.player;
@@ -113,7 +113,7 @@ class GosmaMorte {
   };
   Crawler.prototype.kill = function () {
     if (this.gosma && !Game.pvp) Game.projectiles.push(new GosmaMorte(this));
-    return kill.call(this);
+    return Enemy.prototype.kill.call(this); // busca na hora: js/mobs-sato.js põe a morte dos monstros novos aqui
   };
 
   // nascimento: no Difícil o Besouro-Casco vira a gosma (caixa maior, mesmos pés no chão)

@@ -92,7 +92,7 @@ const Hunts = {
     const arte = key + (typeof RefArt !== 'undefined' && RefArt.ready); // refaz quando a arte termina de carregar
     if (this._bichos !== arte) {
       this._bichos = arte;
-      $('ht-bichos').innerHTML = Object.keys(BESTIARY).filter(k => c.n[k]).map(k => `<li><canvas width="112" height="96" data-k="${k}"></canvas><span>${bichoNome(k, this.d)}</span></li>`).join('') || '<li>Nenhuma criatura cadastrada</li>';
+      $('ht-bichos').innerHTML = Object.keys(BESTIARY).filter(k => c.n[k]).map(k => `<li><canvas width="112" height="96" data-k="${k}"></canvas><span>${bichoNome(k, this.d, sel)}</span></li>`).join('') || '<li>Nenhuma criatura cadastrada</li>';
       for (const cv of $('ht-bichos').querySelectorAll('canvas')) this.bicho(cv, sel, r.tier || 1, d);
     }
     // estimativa: sempre a do cadastro, com os bônus de Fortuna, Sabedoria e itens do personagem

@@ -17,7 +17,9 @@ const MOBS_SATO = {
   },
   fogo: { alcance: [40, 150], preparo: 30, recarga: [170, 260], vel: 2.2 }, // bola de fogo do Espectro
   _br: {},
-  de(e, k) { if (!e) return null; if (e.skin) return e.skin; const m = this.mapa[e.kind || k]; /* k: na janela Hunts o bicho vem sem kind */ return (m && e.hd && m[e.hd]) || null; },
+  sala: {}, // sala -> bicho -> monstro, vale mais que o mapa (js/mobs-sato2.js)
+  id(k, hd, sala = World.id) { if (!hd) return null; const s = this.sala[sala], m = this.mapa[k]; return (s && s[k]) || (m && m[hd]) || null; },
+  de(e, k) { return !e ? null : e.skin || this.id(e.kind || k, e.hd); /* k: na janela Hunts o bicho vem sem kind */ },
   desenha(c, id, nome, px, py, face, branco, alpha = 1) {
     const s = this.skins[id], q = s.Q[nome]; if (!q || !s.img.complete || !s.img.naturalWidth) return false;
     const [sx, sy, sw, sh, ax, fy] = q, k = s.escala;
@@ -36,6 +38,7 @@ const MOBS_SATO = {
   base(id, e) { const s = this.skins[id], h = e.h || 10; return s.ar ? (e.y || 0) + h / 2 + s.Q.parado_0[5] * s.escala * .5 : (e.y || 0) + h + 1; },
   // quadro pelo estado do bicho
   quadro(id, e, f) {
+    if (this.skins[id].v2) return this.quadro2(e.skin ? e : { ...e, skin: id }, f);
     const L = (n, d, a, b) => { const i = Math.floor(f / d) % (b - a + 1) + a; return n + '_' + i; };
     if (e.kbT > 0) return L('dano', 5, 0, 1);
     if (id === 'espectro') {
@@ -61,19 +64,19 @@ for (const s of Object.values(MOBS_SATO.skins)) { s.img = new Image(); s.img.onl
 // nome na janela Hunts e no AUTO (estende o da Gosma)
 (() => {
   const antes = bichoNome;
-  bichoNome = function (k, hd) { const m = MOBS_SATO.mapa[k], id = m && m[hd]; return id ? MOBS_SATO.skins[id].nome : antes(k, hd); };
+  bichoNome = function (k, hd, sala) { const id = MOBS_SATO.id(k, hd, sala); return id ? MOBS_SATO.skins[id].nome : antes(k, hd); };
 })();
 
 // morte: o bicho se desfaz com a animação da prancha
 class MobSatoMorte {
   constructor(id, e) { Object.assign(this, { kind: 'mobSatoMorte', harmless: true, id, x: e.cx, y: MOBS_SATO.base(id, e), w: 0, h: 0, face: MOBS_SATO.face(e), t: 0, dead: false }); }
   update() { if (++this.t >= 45) this.dead = true; }
-  draw(c) { const i = Math.min(4, Math.floor(this.t / 9)); MOBS_SATO.desenha(c, this.id, 'morte_' + i, this.x - Game.cam.x, this.y - Game.cam.y, this.face, false, this.t > 36 ? (45 - this.t) / 9 : 1); }
+  draw(c) { const n = MOBS_SATO.skins[this.id].v2 ? 6 : 5, i = Math.min(n - 1, Math.floor(this.t * n / 45)); MOBS_SATO.desenha(c, this.id, 'morte_' + i, this.x - Game.cam.x, this.y - Game.cam.y, this.face, false, this.t > 36 ? (45 - this.t) / 9 : 1); }
 }
 
 (() => {
   // desenho
-  for (const k of ['flyer', 'wasp', 'golem']) {
+  for (const k of ['crawler', 'flyer', 'hopper', 'wasp', 'golem']) {
     const antes = Art[k];
     Art[k] = function (c, e, X, Y, frame) {
       const id = MOBS_SATO.de(e, k);
@@ -87,12 +90,12 @@ class MobSatoMorte {
   const spawn = Game.spawnEnemy;
   Game.spawnEnemy = function (sp) {
     spawn.call(this, sp);
-    const e = sp.e, m = e && MOBS_SATO.mapa[e.kind], id = m && m[this.huntD()];
+    const e = sp.e, id = e && MOBS_SATO.id(e.kind, this.huntD());
     if (!id) return;
     const s = MOBS_SATO.skins[id], { w, h } = s.caixa;
     if (s.ar) { e.x -= (w - e.w) / 2; e.y -= (h - e.h) / 2; } else { e.x -= (w - e.w) / 2; e.y -= h - e.h; }
-    e.w = w; e.h = h; e.skin = id; e.home = { x: e.x, y: e.y };
-    e.colors = id === 'carrasco' ? ['#6b4a32', '#3a3a40', '#ffb347'] : id === 'espectro' ? ['#3a3f5c', '#ffb347', '#ffe2a0'] : ['#8a5a3a', '#ff9a3c', '#ffd27a'];
+    e.w = w; e.h = h; e.skin = id; e.gosma = false; e.home = { x: e.x, y: e.y };
+    e.colors = s.cores ? s.cores.slice() : id === 'carrasco' ? ['#6b4a32', '#3a3a40', '#ffb347'] : id === 'espectro' ? ['#3a3f5c', '#ffb347', '#ffe2a0'] : ['#8a5a3a', '#ff9a3c', '#ffd27a'];
   };
   const kill = Enemy.prototype.kill;
   Enemy.prototype.kill = function () {
