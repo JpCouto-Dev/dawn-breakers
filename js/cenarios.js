@@ -9,7 +9,7 @@
 // ============================================================
 const Cenarios = {
   V: 1, // versão das imagens
-  SALAS: { teste_pantano: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas', teste_jardim: 'jardim' },
+  SALAS: { teste_pantano: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas', teste_jardim: 'jardim', teste_ambar: 'ambar' },
   LISTA: {
     pantano: {
       chao: { b: [64, 64, 512, 512], k: .5 },                                  // por dentro da terra (emenda nos 4 lados)
@@ -244,6 +244,32 @@ const Cenarios = {
         cristais: { b: [88, 56, 424, 352], h: 150, p: 3, g: [.5, .6] },
         lanterna: { b: [1200, 56, 1360, 376], h: 156, p: 2, g: [.5, .56] },
         estalactite: { b: [600, 56, 936, 360], h: 146, p: 1 },
+      },
+    },
+    ambar: {
+      chao: { b: [66, 66, 680, 680], k: .5 },
+      topo: { b: [749, 240, 1982, 446], k: .5, linha: 258, grama: 25, some: [398, 444] },
+      lado: { b: [66, 847, 306, 1460], k: .5, linha: 274, some: [68, 112] },
+      teto: { b: [439, 1154, 1363, 1448], k: .5, linha: 1248, some: [1156, 1190] },
+      plataforma: { b: [753, 672, 1977, 966], k: .36, linha: 692, ponta: 210 },
+      espinhos: { b: [1496, 1180, 1982, 1364], k: .38 },
+      luz: '#ffb040',
+      pe: ['ossos', 'cristal'],      // encostados nos degraus
+      piso: {
+        ossos: { b: [88, 816, 416, 986], h: 80, p: 2 },
+        cristal: { b: [152, 288, 360, 476], h: 92, p: 2, g: [.5, .5] },
+        cogumelo: { b: [136, 1288, 376, 1498], h: 100, p: 2, g: [.5, .3] },
+        fossil: { b: [592, 1240, 944, 1498], h: 132, p: 2 },
+        braseiro: { b: [664, 672, 872, 988], h: 144, p: 2, g: [.5, .4] },
+        estalagmite: { b: [608, 192, 928, 478], h: 150, p: 2 },
+        estela: { b: [1112, 560, 1440, 988], h: 214, p: 3 },
+        raizame: { b: [1096, 1072, 1464, 1498], h: 218, p: 3 },
+        pico: { b: [1104, 48, 1456, 478], h: 226, p: 4, g: [.5, .6] },
+      },
+      alto: {
+        lanterna: { b: [1728, 48, 1856, 456], h: 164, p: 2, g: [.5, .76] },
+        estalactite: { b: [1632, 560, 1952, 912], h: 150, p: 2, g: [.5, .6] },
+        raizes: { b: [1656, 1072, 1920, 1448], h: 160, p: 2, g: [.5, .75] },
       },
     },
   },
@@ -700,6 +726,35 @@ ROOMS.teste_jardim = {
     row(['#', 60]),
   ],
 };
+// Âmbar: mina que desce da direita para a esquerda, com um monte no meio, dois fossos e pedras suspensas
+ROOMS.teste_ambar = {
+  name: 'Teste · Cavernas de Âmbar', teste: true, enfeites: [['pico', 32, 15], ['estela', 51, 13]], tier: 11, level: 1, spawn: [4, 16], doors: {},
+  theme: { top: '#1e1206', bot: '#3e2812', tree: '#33200c', far: '#4a2e10', dark: 0.24 },
+  map: [
+    row(['#', 60]),
+    row(['#', 60]),
+    row(['#', 7], ['.', 18], ['#', 7], ['.', 24], ['#', 4]),
+    row('###', ['.', 54], '###'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 13], 'f', ['.', 24], 'f', ['.', 17], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 34], ['=', 8], ['.', 14], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 14], ['=', 8], ['.', 34], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 45], ['#', 13]),
+    row('##', ['.', 45], ['#', 13]),
+    row('##', ['.', 26], ['#', 9], ['.', 7], ['#', 16]),
+    row('##', '.......c', ['.', 9], '..c...s..', ['#', 9], '.......', ['#', 16]),
+    row(['#', 14], '...', ['#', 21], '...', ['#', 19]),
+    row(['#', 14], '^^^', ['#', 21], '^^^', ['#', 19]),
+    row(['#', 60]),
+    row(['#', 60]),
+  ],
+};
+Scenery.ROOM_STYLE.teste_ambar = 'amber';
 Scenery.ROOM_STYLE.teste_jardim = 'crystal';
 Scenery.ROOM_STYLE.teste_copa = 'canopy'; Scenery.ROOM_STYLE.teste_ninhal = 'sky'; Scenery.ROOM_STYLE.teste_ruinas = 'ruins';
 Scenery.ROOM_STYLE.teste_covil = 'lair';
