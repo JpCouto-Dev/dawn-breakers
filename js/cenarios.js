@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================
 //  Cenários em imagem (pedido do Sato, 2026-12-25): fundo em 3 camadas, tiles e enfeites próprios de uma fase.
-//  Por enquanto só as fases de teste (Pântano, Trilha, Santuário, Abismo e Covil), abertas em ADMIN > Fases. As hunts de verdade não mudam.
+//  Por enquanto só as fases de teste (uma por entrada de SALAS), abertas em ADMIN > Fases. As hunts de verdade não mudam.
 //  Arte em img/cenarios/<nome>/: longe, meio e perto (2576x976), tiles e enfeites. Só baixa quando alguém entra na fase.
 //  PADRÃO de toda fase nova (Sato, 2026-12-25): degrau sem corte seco (quina redonda com grama, lateral irregular, terra sem
 //  emenda, enfeite no pé: lista pe) e objetos grandes, medidos pelo boneco. O acabamento sai sozinho para qualquer entrada.
@@ -9,7 +9,7 @@
 // ============================================================
 const Cenarios = {
   V: 1, // versão das imagens
-  SALAS: { teste_pantano: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil' },
+  SALAS: { teste_pantano: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas' },
   LISTA: {
     pantano: {
       chao: { b: [64, 64, 512, 512], k: .5 },                                  // por dentro da terra (emenda nos 4 lados)
@@ -142,6 +142,84 @@ const Cenarios = {
         amuletos: { b: [1600, 1075, 1982, 1452], h: 142, p: 1 },
       },
     },
+    copa: {
+      chao: { b: [62, 50, 586, 574], k: .5 },
+      topo: { b: [654, 66, 1994, 307], k: .5, linha: 120, grama: 26, some: [255, 304] },
+      lado: { b: [62, 633, 270, 1151], k: .5, linha: 236, some: [66, 104] },
+      teto: { b: [343, 717, 1363, 1030], k: .5, linha: 838, some: [720, 762] },
+      plataforma: { b: [699, 394, 1950, 612], k: .4, linha: 430, ponta: 180 },
+      espinhos: { b: [1423, 834, 1995, 1000], k: .4 },
+      luz: '#a8f05a',
+      pe: ['arbusto', 'lapide'],     // encostados nos degraus
+      piso: {
+        cogumelo: { b: [80, 464, 336, 688], h: 92, p: 2, g: [.5, .4] },
+        lapide: { b: [456, 464, 728, 684], h: 98, p: 2 },
+        arbusto: { b: [808, 472, 1112, 676], h: 88, p: 2 },
+        tora: { b: [40, 888, 512, 1132], h: 104, p: 2 },
+        bau: { b: [600, 888, 1000, 1134], h: 104, p: 1 },
+        runas: { b: [1208, 400, 1496, 676], h: 144, p: 3, g: [.45, .5] },
+        totem: { b: [1144, 720, 1440, 1134], h: 214, p: 3 },
+        arvore: { b: [1576, 696, 2000, 1134], h: 220, p: 3 },
+        oco: { b: [1552, 48, 2016, 580], h: 226, p: 4, g: [.5, .65] },
+      },
+      alto: {
+        casulo: { b: [40, 0, 472, 392], h: 166, p: 2, g: [.5, .56] },
+        lanterna: { b: [1128, 0, 1432, 360], h: 156, p: 2, g: [.5, .66] },
+        musgo: { b: [544, 0, 992, 408], h: 156, p: 1 },
+      },
+    },
+    ninhal: {
+      chao: { b: [65, 65, 510, 510], k: .5 },
+      topo: { b: [578, 76, 1725, 258], k: .5, linha: 96, grama: 22, some: [212, 256] },
+      lado: { b: [1801, 90, 1982, 1087], k: .5, linha: 1932, some: [1803, 1836] },
+      teto: { b: [65, 662, 1022, 952], k: .5, linha: 782, some: [666, 704] },
+      plataforma: { b: [578, 364, 1725, 590], k: .38, linha: 386, ponta: 200 },
+      espinhos: { b: [1090, 817, 1725, 1024], k: .34 },
+      luz: '#ffa050',
+      pe: ['ovos', 'bau'],           // encostados nos degraus
+      piso: {
+        ovos: { b: [1632, 280, 1952, 434], h: 74, p: 3 },
+        cogumelo: { b: [152, 736, 360, 948], h: 88, p: 1 },
+        bau: { b: [616, 768, 928, 948], h: 84, p: 1 },
+        barril: { b: [1672, 616, 1904, 948], h: 126, p: 2 },
+        pira: { b: [1144, 568, 1416, 948], h: 152, p: 2, g: [.5, .3] },
+        lapide: { b: [128, 1160, 392, 1510], h: 160, p: 2 },
+        tocha: { b: [1208, 1048, 1352, 1514], h: 200, p: 2, g: [.5, .25] },
+        totem: { b: [640, 1048, 888, 1514], h: 208, p: 3 },
+        arvore: { b: [1600, 1048, 1984, 1516], h: 222, p: 5 },
+      },
+      alto: {
+        gaiola: { b: [184, 48, 328, 440], h: 156, p: 2, g: [.5, .7] },
+        caldeirao: { b: [1176, 48, 1384, 448], h: 160, p: 2, g: [.5, .7] },
+        galhos: { b: [616, 48, 928, 456], h: 156, p: 2 },
+      },
+    },
+    ruinas: {
+      chao: { b: [65, 65, 574, 574], k: .5 },
+      topo: { b: [642, 65, 1982, 317], k: .5, linha: 70, grama: 45, some: [240, 314] },
+      lado: { b: [65, 641, 312, 1086], k: .5, linha: 292, some: [68, 116] },
+      teto: { b: [384, 832, 1469, 1070], k: .5, linha: 890, some: [832, 838] },
+      plataforma: { b: [705, 449, 1921, 738], k: .38, linha: 458, ponta: 168 },
+      espinhos: { b: [1602, 862, 1919, 1004], k: .42 },
+      luz: '#ffc078',
+      pe: ['anfora', 'entulho'],     // encostados nos degraus
+      piso: {
+        anfora: { b: [1736, 168, 1856, 358], h: 90, p: 2 },
+        entulho: { b: [608, 600, 920, 730], h: 80, p: 2 },
+        altar: { b: [184, 552, 328, 730], h: 114, p: 1 },
+        fonte: { b: [144, 944, 368, 1122], h: 120, p: 2 },
+        pira: { b: [1208, 456, 1352, 730], h: 164, p: 2, g: [.5, .25] },
+        estatua: { b: [1720, 424, 1872, 730], h: 204, p: 3 },
+        tocha: { b: [1224, 768, 1336, 1122], h: 214, p: 2, g: [.5, .18] },
+        obelisco: { b: [1712, 784, 1872, 1122], h: 216, p: 2 },
+        coluna: { b: [704, 784, 832, 1122], h: 222, p: 4 },
+      },
+      alto: {
+        lanterna: { b: [200, 24, 312, 360], h: 154, p: 1, g: [.5, .7] },
+        incensario: { b: [704, 24, 832, 352], h: 150, p: 1 },
+        lustre: { b: [1160, 24, 1400, 360], h: 168, p: 3, g: [.5, .65] },
+      },
+    },
   },
   prontos: {}, baixando: {},
 
@@ -215,7 +293,8 @@ const Cenarios = {
         const c0 = d ? E + L - R + FORA + i : E + R - FORA - 2 - i, cx = X - E + c0, dy = Math.round((R - Math.sqrt(R * R - i * i)) * .85 / 2) * 2;
         if (s > 0) g.clearRect(cx, Y - 2, 2, dy + 4); else g.clearRect(cx, Y - dy - 2, 2, dy + 4);
         // na quina só vai a grama, com a ponta desfiada; a terra da faixa não desce reto pela lateral
-        const fio = Math.round((hash(cx >> 2, Y, 731) * 8 - 2 + Math.max(0, i - 14) * 2) / 2) * 2, a0 = s > 0 ? 0 : terra + fio, h = s > 0 ? terra - fio : p.h - a0;
+        const fio = Math.round((hash(cx >> 2, Y, 731) * 8 - 2 + Math.max(0, i - 14) * 2) / 2) * 2, a0 = s > 0 ? 0 : terra + fio, 
+          h = s > 0 ? terra - fio : Math.min(p.h, Math.round(p.linha + 6 + (1 - i / R) * (p.h - p.linha) + hash(cx >> 1, Y, 737) * 10)) - a0; // no teto, o que pende encurta até a ponta
         g.drawImage(t, c0, a0, 2, h, cx, y0 + s * dy + a0, 2, h);
       }
     };
@@ -279,6 +358,8 @@ const Cenarios = {
       const L = P.piso.filter(q => this.LISTA[nome].pe.includes(q.id)), q = L[Math.floor(hash(x, y, 733) * L.length)], w = q.im.width, X = Math.round((d > 0 ? x : x + 1) * TT + d * w * .22 - w / 2);
       poe(q, X, y * TT - q.im.height + 8, d < 0); pes.push([X + w * .12, X + w * .88, y]);
     }
+    // o topo dos pendurados some dentro do teto, sem linha reta
+    for (const d of P.alto) if (!d.macio) { d.macio = true; apaga(d.im.getContext('2d'), 0, 14, 0, 2, 0, 0, d.im.width, 14); }
     for (const s of [-1, 1]) { // -1: em cima do chão; 1: pendurado no teto
       const fim = s < 0 ? pes : []; let ult = ''; // até onde já tem enfeite, em cada altura
       for (let y = 1; y < H - 1; y++) for (let x = 0; x < W; x++) {
@@ -476,6 +557,91 @@ ROOMS.teste_covil = {
     row(['#', 60]),
   ],
 };
+// Copa: galhos largos em três alturas e um tronco alto no meio, com fosso de espinhos dos dois lados
+ROOMS.teste_copa = {
+  name: 'Teste · Copa das Árvores', teste: true, tier: 6, level: 1, spawn: [4, 16], doors: {},
+  theme: { top: '#123326', bot: '#1d4a2c', tree: '#1a4029', far: '#2a5a3a', dark: 0.24 },
+  map: [
+    row(['#', 60]),
+    row(['#', 60]),
+    row(['#', 5], ['.', 14], ['#', 9], ['.', 26], ['#', 6]),
+    row('###', ['.', 54], '###'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 14], 'f', ['.', 25], 'f', ['.', 15], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 37], ['=', 9], ['.', 10], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 9], ['=', 9], ['.', 38], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 24], ['#', 11], ['.', 21], '##'),
+    row('##', ['.', 20], ['#', 15], ['.', 21], '##'),
+    row('##', '.......c', ['.', 12], ['#', 15], '........c....s.......', '##'),
+    row(['#', 18], '...', ['#', 19], '...', ['#', 17]),
+    row(['#', 18], '^^^', ['#', 19], '^^^', ['#', 17]),
+    row(['#', 60]),
+    row(['#', 60]),
+  ],
+};
+// Ninhal: penhasco que sobe em três lances para a direita, com pedras flutuantes no vão
+ROOMS.teste_ninhal = {
+  name: 'Teste · Ninhal dos Ventos', teste: true, tier: 7, level: 1, spawn: [4, 16], doors: {},
+  theme: { top: '#0e2233', bot: '#1c3a4a', tree: '#183444', far: '#24485a', dark: 0.24 },
+  map: [
+    row(['#', 60]),
+    row(['#', 60]),
+    row(['#', 8], ['.', 24], ['#', 7], ['.', 16], ['#', 5]),
+    row('####', ['.', 53], '###'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 18], 'f', ['.', 21], 'f', ['.', 15], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 20], ['=', 8], ['.', 28], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 8], ['=', 7], ['.', 41], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 45], ['#', 13]),
+    row('##', ['.', 45], ['#', 13]),
+    row('##', ['.', 33], ['#', 25]),
+    row('##', '........c', ['.', 14], 'c..s......', ['#', 25]),
+    row(['#', 19], '...', ['#', 38]),
+    row(['#', 19], '^^^', ['#', 38]),
+    row(['#', 60]),
+    row(['#', 60]),
+  ],
+};
+// Ruínas: terraço alto na esquerda, pátio baixo no meio e escadaria na direita, com passarelas de mármore
+ROOMS.teste_ruinas = {
+  name: 'Teste · Ruínas Celestes', teste: true, tier: 8, level: 1, spawn: [4, 13], doors: {},
+  theme: { top: '#1a1a2e', bot: '#3c3650', tree: '#26243c', far: '#3a3656', dark: 0.24 },
+  map: [
+    row(['#', 60]),
+    row(['#', 60]),
+    row(['#', 5], ['.', 19], ['#', 10], ['.', 20], ['#', 6]),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 20], 'f', ['.', 19], 'f', ['.', 15], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 17], ['=', 8], ['.', 31], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 32], ['=', 8], ['.', 16], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row(['#', 12], ['.', 38], ['#', 10]),
+    row(['#', 12], ['.', 34], ['#', 14]),
+    row(['#', 15], '......c', ['.', 13], 'c....s.....', ['#', 14]),
+    row(['#', 27], '...', ['#', 30]),
+    row(['#', 27], '^^^', ['#', 30]),
+    row(['#', 60]),
+    row(['#', 60]),
+  ],
+};
+Scenery.ROOM_STYLE.teste_copa = 'canopy'; Scenery.ROOM_STYLE.teste_ninhal = 'sky'; Scenery.ROOM_STYLE.teste_ruinas = 'ruins';
 Scenery.ROOM_STYLE.teste_covil = 'lair';
 Scenery.ROOM_STYLE.teste_abismo = 'cave';
 Scenery.ROOM_STYLE.teste_santuario = 'ruins';
