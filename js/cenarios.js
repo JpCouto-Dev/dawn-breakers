@@ -9,7 +9,7 @@
 // ============================================================
 const Cenarios = {
   V: 1, // versão das imagens
-  SALAS: { teste_pantano: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas' },
+  SALAS: { teste_pantano: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas', teste_jardim: 'jardim' },
   LISTA: {
     pantano: {
       chao: { b: [64, 64, 512, 512], k: .5 },                                  // por dentro da terra (emenda nos 4 lados)
@@ -220,6 +220,32 @@ const Cenarios = {
         lustre: { b: [1160, 24, 1400, 360], h: 168, p: 3, g: [.5, .65] },
       },
     },
+    jardim: {
+      chao: { b: [130, 130, 638, 638], k: .5 },
+      topo: { b: [707, 226, 1662, 382], k: .5, linha: 254, grama: 24, some: [340, 380] },
+      lado: { b: [1729, 130, 1920, 1022], k: .5, linha: 1880, some: [1732, 1772] },
+      teto: { b: [130, 770, 894, 1012], k: .5, linha: 868, some: [772, 806] },
+      plataforma: { b: [706, 496, 1663, 676], k: .42, linha: 516, ponta: 180 },
+      espinhos: { b: [1026, 828, 1662, 984], k: .42 },
+      luz: '#7cc8ff',
+      pe: ['geodo', 'cristalazul'],  // encostados nos degraus
+      piso: {
+        geodo: { b: [672, 528, 864, 678], h: 82, p: 2 },
+        cristalazul: { b: [1704, 128, 1872, 302], h: 88, p: 2, g: [.5, .45] },
+        cogumelo: { b: [136, 496, 376, 678], h: 92, p: 2, g: [.5, .35] },
+        cristalroxo: { b: [1696, 464, 1880, 678], h: 128, p: 2, g: [.5, .4] },
+        coral: { b: [1152, 448, 1424, 678], h: 144, p: 2, g: [.5, .45] },
+        rochedo: { b: [88, 856, 424, 1094], h: 142, p: 2 },
+        arvore: { b: [1128, 768, 1424, 1096], h: 214, p: 4 },
+        pilar: { b: [1664, 776, 1912, 1096], h: 208, p: 3 },
+        cristalao: { b: [648, 768, 888, 1096], h: 224, p: 6, g: [.5, .45] },
+      },
+      alto: {
+        cristais: { b: [88, 56, 424, 352], h: 150, p: 3, g: [.5, .6] },
+        lanterna: { b: [1200, 56, 1360, 376], h: 156, p: 2, g: [.5, .56] },
+        estalactite: { b: [600, 56, 936, 360], h: 146, p: 1 },
+      },
+    },
   },
   prontos: {}, baixando: {},
 
@@ -351,6 +377,11 @@ const Cenarios = {
     };
     // pé dos degraus: um enfeite encostado esconde o canto entre a parede e o chão
     const pes = [];
+    // lugar marcado na sala (enfeites: [[id, coluna, linha do chão]]), antes do sorteio
+    for (const [id, x, y] of ROOMS[room.id].enfeites || []) {
+      const q = P.piso.find(d => d.id === id), w = q.im.width, X = Math.round(x * TT + TT / 2 - w / 2);
+      poe(q, X, y * TT - q.im.height + 8, false); pes.push([X + w * .12, X + w * .88, y]);
+    }
     for (let y = 2; y < H - 1; y++) for (let x = 1; x < W - 1; x++) for (const d of [1, -1]) {
       const chao = i => solid(x + d * i, y) && air(x + d * i, y - 1) && at(x + d * i, y - 1) !== '^';
       let alt = 0; while (alt < 6 && solid(x - d, y - 1 - alt)) alt++;
@@ -641,6 +672,35 @@ ROOMS.teste_ruinas = {
     row(['#', 60]),
   ],
 };
+// Jardim: vale com um morro de cada lado, dois fossos de cristal e uma ilha no meio, com pedras flutuantes por cima
+ROOMS.teste_jardim = {
+  name: 'Teste · Jardim de Cristal', teste: true, enfeites: [['cristalao', 53, 14], ['arvore', 7, 15]], tier: 9, level: 1, spawn: [4, 14], doors: {},
+  theme: { top: '#0a1e24', bot: '#163a48', tree: '#10343a', far: '#1a4e56', dark: 0.24 },
+  map: [
+    row(['#', 60]),
+    row(['#', 60]),
+    row(['#', 4], ['.', 17], ['#', 8], ['.', 22], ['#', 9]),
+    row('###', ['.', 53], '####'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 16], 'f', ['.', 23], 'f', ['.', 15], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 24], ['=', 9], ['.', 23], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 10], ['=', 7], ['.', 22], ['=', 7], ['.', 10], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 48], ['#', 10]),
+    row(['#', 11], ['.', 39], ['#', 10]),
+    row(['#', 11], '....c', ['.', 13], 'c..s.', ['.', 12], 'c...', ['#', 10]),
+    row(['#', 20], '...', ['#', 15], '...', ['#', 19]),
+    row(['#', 20], '^^^', ['#', 15], '^^^', ['#', 19]),
+    row(['#', 60]),
+    row(['#', 60]),
+  ],
+};
+Scenery.ROOM_STYLE.teste_jardim = 'crystal';
 Scenery.ROOM_STYLE.teste_copa = 'canopy'; Scenery.ROOM_STYLE.teste_ninhal = 'sky'; Scenery.ROOM_STYLE.teste_ruinas = 'ruins';
 Scenery.ROOM_STYLE.teste_covil = 'lair';
 Scenery.ROOM_STYLE.teste_abismo = 'cave';
