@@ -1383,7 +1383,7 @@ const Bar = {
     }
     if (this.tipFor) this.tip(this.tipFor);
   },
-  iconQ() { const d = SKILLS[CLS]; return d && d.icon ? d.icon : Icons.build(SKILL_ICON_FALLBACK[CLS] || 'sword').src; },
+  iconQ() { const d = SKILLS[CLS]; return d && d.icon ? Loader.fixo(d.icon) : Icons.build(SKILL_ICON_FALLBACK[CLS] || 'sword').src; },
   // atualiza o que muda (recarga, anel, classe); barato: só mexe no DOM quando algo mudou
   paint(force) {
     const el = this.el; if (!el) return;
@@ -1398,7 +1398,7 @@ const Bar = {
       // E: liberada só para quem tem a habilidade (hoje as 4 classes); as outras classes seguem com o cadeado
       const es = el.querySelector('[data-k="e"] .sb-slot'), ei = es.querySelector('img');
       es.classList.toggle('locked', !d2);
-      if (d2 && d2.icon) { ei.src = d2.icon; ei.className = 'art'; } else { ei.src = Icons.build(d2 ? 'orb' : 'lock').src; ei.className = 'px'; }
+      if (d2 && d2.icon) { ei.src = Loader.fixo(d2.icon); ei.className = 'art'; } else { ei.src = Icons.build(d2 ? 'orb' : 'lock').src; ei.className = 'px'; }
       const ps = el.querySelector('[data-k="p"] .sb-slot'), pi = ps.querySelector('img');
       pi.src = Icons.ring(r && r.el).src; pi.className = 'px';
       ps.classList.toggle('empty', !r);
@@ -1430,7 +1430,7 @@ const Bar = {
       body = line('Recarga', `${Skills.cdOf('q')} s • tempo até poder usar de novo`) + line('Custo', `${d.cost} Mana`) + line('Força', d.tip.forca) + line('Alcance', d.tip.alcance) + line('Atinge', d.tip.atinge);
     } else if (k === 'e' && Skills.def2()) {
       const d = Skills.def2();
-      ico = `<img class="${d.icon ? 'art' : 'px'}" src="${d.icon || Icons.build('orb').src}">`; name = d.name;
+      ico = `<img class="${d.icon ? 'art' : 'px'}" src="${d.icon ? Loader.fixo(d.icon) : Icons.build('orb').src}">`; name = d.name;
       sub = `${CLASSES[CLS].name} • Habilidade da arma (${Input.keyText('skill2')})`;
       body = line('Recarga', `${Skills.cdOf('e')} s • tempo até poder usar de novo`) + line('Custo', `${d.cost} Mana`) + line('Força', d.tip.forca) + line('Alcance', d.tip.alcance) + line('Atinge', d.tip.atinge) + line('Anel', 'o efeito ganha a cor do elemento do anel equipado');
     } else if (k === 'e') {

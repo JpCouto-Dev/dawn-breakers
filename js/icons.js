@@ -119,24 +119,11 @@ const Icons = {
   arte(name, over) {
     if (name === 'ring') name += ':' + (Object.keys(this.GEM).find(k => this.GEM[k] === over) || 'gelo');
     const a = this.ARTE[name];
-    return a && { src: this.mem[a[0]] || this.arq(a[0]), w: a[1], h: a[2] };
+    return a && { src: Loader.fixo(this.arq(a[0])), w: a[1], h: a[2] };
   },
   arq(f) { return `img/itens/${f}.png?v=${this.ARTE_V}`; },
-  // os ícones dos itens ficam guardados na memória (blob): a Mochila redesenha as imagens o tempo todo e, sem isto,
-  // o navegador pedia o arquivo de novo e o slot ficava vazio se o servidor ou a internet falhasse naquela hora.
-  // O #img/itens/... no fim do endereço mantém a regra do CSS que vale para essas artes
-  mem: {},
-  async guarda(f, vez = 0) {
-    const arq = this.arq(f);
-    try {
-      const r = await fetch(arq); if (!r.ok) throw new Error(r.status);
-      const src = this.mem[f] = URL.createObjectURL(await r.blob()) + '#' + arq;
-      for (const k in this.url) if (this.url[k].src === arq) this.url[k].src = src;
-      for (const im of document.querySelectorAll(`img[src="${arq}"]`)) if (!im.naturalWidth) im.src = src; // já na tela, mas falhou
-    } catch (e) {
-      if (location.protocol !== 'file:') setTimeout(() => this.guarda(f, vez + 1), Math.min(30000, 2000 * 2 ** vez)); // tenta de novo até conseguir
-    }
-  },
+  // guardados na memória pelo Loader, para não sumirem se o servidor ou a internet falhar
+  guarda(f) { const a = this.arq(f); return Loader.guarda(a, u => { for (const k in this.url) if (this.url[k].src === a) this.url[k].src = u; }); },
   url: {},
   // over: troca de cores da paleta só para este desenho (ex.: a pedra do anel na cor do elemento)
   build(name, over) {

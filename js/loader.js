@@ -39,6 +39,21 @@ const Loader = {
     return it;
   },
   el(src) { return this.item(src).im; },        // o <img>, talvez ainda carregando
+  // imagens pequenas que as janelas redesenham o tempo todo (ícones, slots vazios, miniaturas): guarda(src) deixa a imagem
+  // na memória (blob) e fixo(src) devolve o endereço dela. Sem isto o navegador pedia o arquivo de novo a cada desenho e
+  // aparecia o ícone de erro se o servidor ou a internet falhasse. O #img/... no fim mantém as regras do CSS por endereço
+  mem: {}, pedidos: {},
+  fixo(src) { return this.mem[src] || src; },
+  guarda(src, pronto) { return this.pedidos[src] || (this.pedidos[src] = this.tenta(src, 0, pronto)); },
+  async tenta(src, vez, pronto) {
+    if (location.protocol === 'file:') return;
+    try {
+      const r = await fetch(src); if (r.status === 404) return console.error('Loader: não existe ' + src); if (!r.ok) throw new Error(r.status);
+      const u = this.mem[src] = URL.createObjectURL(await r.blob()) + '#' + src;
+      if (pronto) pronto(u);
+      for (const im of document.querySelectorAll('img')) if (im.getAttribute('src') === src && !im.naturalWidth) im.src = u; // já na tela, mas falhou
+    } catch (e) { setTimeout(() => this.tenta(src, vez + 1, pronto), Math.min(30000, 2000 * 2 ** vez)); } // tenta de novo até conseguir
+  },
   img(src) { return this.item(src).p; },        // promessa: a imagem decodificada, ou null se falhou
   // fn recebe a imagem decodificada; se ela falhou, fn não é chamada
   usa(src, fn) {
@@ -70,6 +85,7 @@ const Loader = {
     let vigia;
     const travou = new Promise(r => { vigia = setInterval(() => { if (performance.now() - ultimo > this.PARADO) { console.error('Loader: conexão parada, abrindo com o que já chegou'); r(); } }, 1000); });
     await dom;                                  // todos os scripts já rodaram e pediram as suas imagens
+    for (const src of ['img/hud/bau.png?v=1', ...SKINS.map(k => k.mini), ...Object.values(SKILLS).map(k => k.icon)]) if (src) this.espera(this.guarda(src));
     await Promise.race([Promise.all([tudo, document.fonts && document.fonts.ready]).then(() => Promise.all(this.esperas)), travou]);
     clearInterval(vigia);
 
@@ -96,3 +112,8 @@ const Loader = {
   },
 };
 Loader.inicia();
+// qualquer imagem de janela que falhar é pedida de novo sozinha (a foto da Loja e a da Hunt têm o seu próprio aviso)
+document.addEventListener('error', e => {
+  const im = e.target, src = im && im.tagName === 'IMG' && im.getAttribute('src');
+  if (src && src.startsWith('img/') && im.id !== 'ht-img' && !im.closest('.lj-foto')) { if (Loader.mem[src]) im.src = Loader.mem[src]; else Loader.guarda(src); }
+}, true);

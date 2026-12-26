@@ -202,7 +202,7 @@ const Skins = {
     $('of-lista').innerHTML = L.map(s => {
       const R = RARITIES[s.rar], tem = Conta.tem(s.id), on = s.id === eq, er = (this.est[s.id] || {}).st === 'erro';
       return `<button class="of-card ${tem || on ? '' : 'trava'} ${on ? 'eq' : ''} ${s.id === this.sel ? 'sel' : ''}" data-skin="${s.id}" style="--rc:${R.color}">
-        <span class="of-foto"><img src="${s.mini}" alt="" draggable="false">${tem || on ? '' : '<i>🔒</i>'}</span>
+        <span class="of-foto"><img src="${Loader.fixo(s.mini)}" alt="" draggable="false">${tem || on ? '' : '<i>🔒</i>'}</span>
         <b>${s.nome}</b><em>${R.name}</em>
         <span class="of-st">${er ? 'Erro ao carregar' : on ? 'Equipada' : tem ? 'Possuída' : fmt(s.preco) + ' Rubis'}</span></button>`;
     }).join('') || `<div class="of-vazio">${this.filtro === 'possuidas' ? 'Nenhum outfit desta classe ainda.' : 'Nenhum outfit bloqueado.'}</div>`;

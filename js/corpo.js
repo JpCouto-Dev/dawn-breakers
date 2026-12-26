@@ -26,7 +26,7 @@ const Corpo = {
   init() {
     const P = $('p-corpo'); if (!P) return;
     $('cp-cena').src = 'img/equip/manequim.png?v=1'; // prancha do Sato (2026-12-19)
-    for (const k in CORPO_SLOTS) new Image().src = this.vazio(k); // já deixa carregado
+    for (const k in CORPO_SLOTS) Loader.espera(Loader.guarda(this.vazio(k))); // fica na memória
     P.addEventListener('click', e => {
       const t = e.target.closest('[data-cslot],[data-cact]'); if (!t) return;
       if (t.dataset.cslot) this.sel = t.dataset.cslot; // só seleciona
@@ -131,7 +131,7 @@ const Corpo = {
 
   // ícone fantasma do slot vazio ou "em breve" (recortes da prancha do Sato)
   vazio(k) { return `img/equip/vazio-${k}.png?v=1`; },
-  arte(k, s) { return s.soon || s.empty ? `<img class="cp-fan" src="${this.vazio(k)}" alt="" draggable="false">` : Inv.ic(CORPO_SLOTS[k].ic, '', s.over); },
+  arte(k, s) { return s.soon || s.empty ? `<img class="cp-fan" src="${Loader.fixo(this.vazio(k))}" alt="" draggable="false">` : Inv.ic(CORPO_SLOTS[k].ic, '', s.over); },
 
   // o que está num espaço: { name, color, icon, over, qty, empty, soon }
   slot(k) {

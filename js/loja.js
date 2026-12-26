@@ -285,7 +285,7 @@ const Loja = {
     const st = this.posse(s);
     return `<div class="lj-card of ${st}" data-a="ver" data-v="${s.id}" data-skin="${s.id}" data-k="of-${s.id}" tabindex="0" role="group" aria-label="${s.nome}, ${CLASSES[s.cls].name}">
       ${st === 'equipada' ? '<span class="lj-fita">Equipada</span>' : ''}
-      <div class="lj-foto"><img src="${s.mini}" alt="" draggable="false"><canvas width="520" height="360"></canvas><span class="lj-aviso"></span><button class="lj-link" data-a="foto" data-v="${s.id}">Imagem não carregou · tentar de novo</button></div>
+      <div class="lj-foto"><img src="${Loader.fixo(s.mini)}" alt="" draggable="false"><canvas width="520" height="360"></canvas><span class="lj-aviso"></span><button class="lj-link" data-a="foto" data-v="${s.id}">Imagem não carregou · tentar de novo</button></div>
       <b>${s.nome}</b><small>${CLASSES[s.cls].name}</small>
       <span class="lj-preco">${this.textoPreco(s, st)}${st === 'bloqueada' ? this.ic('lock', 1.2) : ''}</span>
       <button class="lj-btn" data-a="ver" data-v="${s.id}" data-k="of-${s.id}-b">Ver</button></div>`;
