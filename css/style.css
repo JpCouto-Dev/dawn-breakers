@@ -163,7 +163,10 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .beast .kc { color: var(--txt); font-size: 10.5px; margin-top: 3px; }
 
 /* barra do chefe */
-#bossbar { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); width: min(520px, 60%); z-index: 15; text-align: center; }
+/* no alto e no centro da tela do jogo, logo abaixo dos avisos de itens (#toasts); embaixo cobria as skills (pedido do usuário, 2026-12-26) */
+#bossbar { position: absolute; top: 204px; left: calc(var(--gx, 0px) + var(--gw, 100vw) / 2); transform: translateX(-50%); width: min(520px, calc(var(--gw, 100vw) * .6)); z-index: 15; text-align: center; pointer-events: none; }
+body.framed #bossbar { top: calc(var(--fy) + 128px); }
+body.has-upd #bossbar { top: calc(var(--gy, 0px) + 180px); }
 #bossbar.hidden { display: none; }
 .bb-name { font-family: Georgia, serif; font-size: 16px; font-weight: 700; color: var(--gold-hi); letter-spacing: 2px; text-shadow: 0 2px 4px #000; margin-bottom: 4px; }
 .bb-bar { height: 10px; border: 2px solid var(--gold-dk); border-radius: 5px; background: #0a0606; overflow: hidden; }
