@@ -9,7 +9,7 @@
 // ============================================================
 const Cenarios = {
   V: 1, // versão das imagens
-  SALAS: { teste_pantano: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas', teste_jardim: 'jardim', teste_ambar: 'ambar' },
+  SALAS: { teste_pantano: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas', teste_jardim: 'jardim', teste_ambar: 'ambar', teste_cidadela: 'cidadela', teste_trono: 'trono' },
   LISTA: {
     pantano: {
       chao: { b: [64, 64, 512, 512], k: .5 },                                  // por dentro da terra (emenda nos 4 lados)
@@ -270,6 +270,58 @@ const Cenarios = {
         lanterna: { b: [1728, 48, 1856, 456], h: 164, p: 2, g: [.5, .76] },
         estalactite: { b: [1632, 560, 1952, 912], h: 150, p: 2, g: [.5, .6] },
         raizes: { b: [1656, 1072, 1920, 1448], h: 160, p: 2, g: [.5, .75] },
+      },
+    },
+    cidadela: {
+      chao: { b: [66, 66, 510, 510], k: .5 },
+      topo: { b: [580, 284, 1244, 510], k: .5, linha: 306, grama: 27, some: [440, 508] },
+      lado: { b: [180, 646, 400, 1082], k: .5, linha: 384, some: [182, 226] },
+      teto: { b: [580, 754, 1244, 964], k: .5, linha: 852, some: [756, 792] },
+      plataforma: { b: [1314, 288, 1988, 502], k: .42, linha: 312, ponta: 182 },
+      espinhos: { b: [1486, 768, 1808, 934], k: .32 },
+      luz: '#ffa850',
+      pe: ['entulho', 'vaso'],      // encostados nos degraus
+      piso: {
+        vaso: { b: [1696, 136, 1880, 346], h: 96, p: 2 },
+        entulho: { b: [120, 528, 392, 704], h: 104, p: 2 },
+        braseiro: { b: [664, 472, 872, 704], h: 124, p: 2, g: [.5, .4] },
+        armas: { b: [1656, 408, 1928, 704], h: 150, p: 2 },
+        gargula: { b: [1200, 424, 1360, 704], h: 176, p: 2 },
+        poste: { b: [192, 776, 320, 1126], h: 206, p: 3, g: [.5, .24] },
+        jaula: { b: [688, 760, 848, 1126], h: 206, p: 3 },
+        bandeira: { b: [1192, 752, 1368, 1126], h: 216, p: 3 },
+        coluna: { b: [1696, 760, 1880, 1126], h: 224, p: 4 },
+      },
+      alto: {
+        lanterna: { b: [200, 40, 312, 360], h: 156, p: 2, g: [.5, .72] },
+        estandarte: { b: [664, 40, 872, 360], h: 164, p: 2 },
+        lustre: { b: [1152, 40, 1400, 344], h: 156, p: 2, g: [.5, .7] },
+      },
+    },
+    trono: {
+      chao: { b: [66, 66, 574, 574], k: .5 },
+      topo: { b: [644, 314, 1340, 510], k: .5, linha: 332, grama: 25, some: [460, 508] },
+      lado: { b: [272, 646, 408, 1082], k: .5, linha: 398, some: [274, 304] },
+      teto: { b: [644, 642, 1340, 980], k: .5, linha: 762, some: [644, 676] },
+      plataforma: { b: [1438, 312, 1988, 546], k: .465, linha: 332, ponta: 270 },
+      espinhos: { b: [1540, 756, 1884, 936], k: .3 },
+      luz: '#b478ff',
+      pe: ['gargula', 'vaso'],      // encostados nos degraus
+      piso: {
+        vaso: { b: [736, 552, 872, 720], h: 92, p: 2 },
+        gargula: { b: [1592, 216, 1744, 352], h: 92, p: 0 },
+        lanterna: { b: [328, 472, 432, 720], h: 134, p: 2, g: [.5, .48] },
+        braseiro: { b: [1160, 432, 1320, 720], h: 150, p: 2, g: [.5, .4] },
+        guardiao: { b: [1592, 448, 1752, 720], h: 172, p: 2 },
+        altar: { b: [296, 864, 456, 1150], h: 200, p: 0 },
+        poste: { b: [752, 768, 864, 1150], h: 208, p: 3, g: [.5, .28] },
+        cavaleiro: { b: [1160, 784, 1320, 1150], h: 218, p: 3 },
+        coluna: { b: [1592, 792, 1744, 1150], h: 224, p: 3 },
+      },
+      alto: {
+        lustre: { b: [256, 0, 496, 376], h: 164, p: 2, g: [.5, .66] },
+        jaula: { b: [736, 0, 888, 392], h: 168, p: 2 },
+        turibulo: { b: [1144, 0, 1336, 368], h: 164, p: 2, g: [.5, .62] },
       },
     },
   },
@@ -754,6 +806,64 @@ ROOMS.teste_ambar = {
     row(['#', 60]),
   ],
 };
+// Cidadela: torre à esquerda, pátio com fosso no meio e terraço alto à direita
+ROOMS.teste_cidadela = {
+  name: 'Teste · Cidadela Esquecida', teste: true, enfeites: [['coluna', 18, 15], ['gargula', 48, 13], ['bandeira', 54, 13]], tier: 12, level: 1, spawn: [4, 16], doors: {},
+  theme: { top: '#10121a', bot: '#262c3c', tree: '#1a1e2a', far: '#2a3040', dark: 0.24 },
+  map: [
+    row(['#', 60]),
+    row(['#', 60]),
+    row(['#', 9], ['.', 26], ['#', 8], ['.', 13], ['#', 4]),
+    row('###', ['.', 54], '###'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 13], 'f', ['.', 28], 'f', ['.', 13], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', '...', ['=', 8], ['.', 45], '##'),
+    row('##', ['.', 24], ['=', 8], ['.', 24], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 42], ['#', 16]),
+    row('##', ['.', 42], ['#', 16]),
+    row('##', ['.', 12], ['#', 9], ['.', 17], ['#', 20]),
+    row('##', '....c.......', ['#', 9], '..c..........s...', ['#', 20]),
+    row(['#', 29], '...', ['#', 28]),
+    row(['#', 29], '^^^', ['#', 28]),
+    row(['#', 60]),
+    row(['#', 60]),
+  ],
+};
+Scenery.ROOM_STYLE.teste_cidadela = 'citadel';
+// Trono: salão simétrico, com degraus subindo dos dois lados até o altar no centro
+ROOMS.teste_trono = {
+  name: 'Teste · Trono do Vazio', teste: true, enfeites: [['altar', 29, 13], ['cavaleiro', 21, 15], ['cavaleiro', 38, 15]], tier: 13, level: 1, spawn: [4, 16], doors: {},
+  theme: { top: '#0a0612', bot: '#1e1432', tree: '#120a1e', far: '#22163a', dark: 0.24 },
+  map: [
+    row(['#', 60]),
+    row(['#', 60]),
+    row(['#', 5], ['.', 18], ['#', 14], ['.', 18], ['#', 5]),
+    row('###', ['.', 54], '###'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 13], 'f', ['.', 28], 'f', ['.', 13], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 8], ['=', 8], ['.', 24], ['=', 8], ['.', 8], '##'),
+    row('##', ['.', 22], ['#', 12], ['.', 22], '##'),
+    row('##', ['.', 22], ['#', 12], ['.', 22], '##'),
+    row('##', ['.', 18], ['#', 20], ['.', 18], '##'),
+    row('##', '.....c........s...', ['#', 20], '...s........c.....', '##'),
+    row(['#', 11], '...', ['#', 32], '...', ['#', 11]),
+    row(['#', 11], '^^^', ['#', 32], '^^^', ['#', 11]),
+    row(['#', 60]),
+    row(['#', 60]),
+  ],
+};
+Scenery.ROOM_STYLE.teste_trono = 'void';
 Scenery.ROOM_STYLE.teste_ambar = 'amber';
 Scenery.ROOM_STYLE.teste_jardim = 'crystal';
 Scenery.ROOM_STYLE.teste_copa = 'canopy'; Scenery.ROOM_STYLE.teste_ninhal = 'sky'; Scenery.ROOM_STYLE.teste_ruinas = 'ruins';
