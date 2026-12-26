@@ -138,7 +138,6 @@ const Sfx = {
     s.start(t); s.stop(t + dur);
   },
   // grito de apresentador ao se transformar (voz sintetizada do navegador, não é gravação de ninguém)
-  // áudio do grito (sfx/silvio.mp3); se o arquivo não existir, usa a voz sintetizada
   // som da transformação; se o arquivo não existir, usa a voz sintetizada
   shoutFiles: ['sfx/transformacao.mp3?v=6'], shoutIdx: 0, shoutAudio: null, shoutFail: false,
   shout(text = 'Má oiii!') {

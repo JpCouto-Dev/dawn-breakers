@@ -2,7 +2,7 @@
 // ============================================================
 //  Auto Venda (pedido do Sato em 2026-12-19): o único sistema que decide o destino do loot.
 //  Todo loot é recolhido sozinho; a regra de cada tipo diz se ele fica na mochila ou é vendido.
-//  Substitui o filtro "Loot automático" (js/loot.js, fora de uso e guardado) e o "Vender sozinho".
+//  Substitui o filtro "Loot automático" e o "Vender sozinho".
 //  A regra fica no save do personagem: S.autoVenda.regras[tipo] = raridade máxima a vender
 //  (posição em RARITIES; nos anéis, em RING_RARITIES) ou -1 para guardar tudo.
 //  Preço: o mesmo da venda manual (Inv.valor → Gear.sellValue / refund do anel).

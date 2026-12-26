@@ -4,7 +4,7 @@
 // ============================================================
 const GRAV = 0.3, MAXFALL = 7, RUN = 2.0, JUMP = 5.6, DJUMP = 5.0, DASH_SPD = 5, DASH_T = 11;
 let RS = 2; // escala de render: 2x em telas pequenas, 4x em telas grandes (ajustada em resize)
-const HEAL_COST = 33, VIEW_H = 270, OFFLINE_CAP_H = 12, OFFLINE_EFF = 0.5;
+const VIEW_H = 270, OFFLINE_CAP_H = 12, OFFLINE_EFF = 0.5;
 let VIEW_W = 480;
 
 const canvas = document.getElementById('game');
@@ -125,12 +125,9 @@ const Stats = {
     const flat = HP_BASE + HP_LEVEL * Math.max(0, S.level - 1) + HP_UNIT * ((S.items.coracao ? 1 : 0) + (S.items.ambar ? 1 : 0) + (S.items.escama ? 1 : 0) + Gear.sum('hp'));
     return Math.round(flat * (1 + this.attr('vit') * HP_VIT));
   },
-  // cura: 200 ou 15% da vida máxima, o que for maior
-  healAmt() { return Math.max(HP_UNIT, Math.round(this.maxHp() * .15)); },
   dmg() { return Math.floor((6 + this.attr('for') * 2 + Math.floor(S.level * 0.8) + Gear.sum('dmg')) * (S.items.ambar ? 1.1 : 1) * (1 + Rings.dmgBonus()) * Transform.mult() * (typeof Skills !== 'undefined' ? Skills.dmgMult() : 1)); },
   crit() { return Math.min(.75, this.attr('pre') * .01 + (S.items.ferrao ? .05 : 0) + Gear.sum('crit') / 100); },
   block() { return Math.min(.5, Gear.sum('block') / 100); },
-  healTime() { return Math.round(50 * (1 - Math.min(.6, this.attr('esp') * .02 + Gear.sum('heal') / 100))); },
   // recarga do golpe em quadros; x2 = metade da velocidade de ataque nas 3 classes (pedido do usuário)
   atkCD() { return Math.max(8, 19 - this.attr('agi')) * 2; },
   fragMult() { return (1 + this.attr('frt') * .1) * (S.items.po ? 1.25 : 1) * (S.items.escama ? 1.15 : 1) * (1 + Gear.sum('frag') / 100); },

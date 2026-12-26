@@ -149,7 +149,6 @@ const SkillFX = {
   // suavizar, para ficar com cara de pixel.
   portalIcon() {
     const S = 64, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
-    const ell = (rx, ry) => { g.beginPath(); g.ellipse(32, 30, rx, ry, 0, 0, Math.PI * 2); };
     // brilho de fundo
     let gr = g.createRadialGradient(32, 30, 2, 32, 30, 31); gr.addColorStop(0, '#d8b0ffaa'); gr.addColorStop(.6, '#7a3cff44'); gr.addColorStop(1, '#7a3cff00');
     g.fillStyle = gr; g.fillRect(0, 0, S, S);

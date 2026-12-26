@@ -207,7 +207,7 @@ class Shot {
         this.vx = Math.cos(a) * spd; this.vy = Math.sin(a) * spd;
       }
     }
-    // rastro de partículas tirado a pedido do usuário (atrapalhava a visão); Rings.trail fica sem uso
+    // rastro de partículas tirado a pedido do usuário (atrapalhava a visão)
     this.x += this.vx; this.y += this.vy;
     if (--this.life <= 0) return this.end(null);
     if (World.isSolid(Math.floor(this.x / T), Math.floor(this.y / T))) return this.end(null);

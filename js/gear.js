@@ -165,12 +165,6 @@ const Gear = {
     gainFrags(v, true); UI.toast(`Vendido: ${this.title(it)} · +◆ ${fmt(v)}`, 'info');
     writeSave(); UI.full = true; UI.dirty = true;
   },
-  sellAll(maxR) {
-    const g = this.ensure(); let v = 0, n = 0;
-    g.bag = g.bag.filter(it => { if (it.r <= maxR) { v += this.sellValue(it); n++; return false; } return true; });
-    if (n) { gainFrags(v, true); UI.toast(`${n} itens vendidos · +◆ ${fmt(v)}`, 'info'); }
-    writeSave(); UI.full = true; UI.dirty = true;
-  },
   // equipa o melhor de cada espaço que estiver na mochila
   equipBest() {
     const g = this.ensure();

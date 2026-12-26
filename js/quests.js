@@ -10,7 +10,6 @@ const RARE_TYPES = {
   ouro: { name: 'Dourado', chance: 1 / 300, gold: 3, mult: 3, colors: ['#ffd23a', '#fff2b0', '#c8901a'], glow: ['255,215,80', '255,190,40'], crown: ['#5a3a06', '#ffd23a'], icon: '✨' },
   celeste: { name: 'Celestial', chance: 1 / 300, gold: 30, mult: 5, colors: ['#b07aff', '#9af0ff', '#ffffff'], glow: ['190,140,255', '120,230,255'], crown: ['#2a1a5a', '#c8a8ff'], icon: '🌌' },
 };
-const RARE_CHANCE = RARE_TYPES.ouro.chance, RARE_GOLD = RARE_TYPES.ouro.gold;
 // rareMul da área (ex.: Trono do Vazio 5x) multiplica a chance de todas as raras
 function rareMul() { return (World.room && World.room.rareMul) || 1; }
 function rollRare() {
@@ -169,7 +168,6 @@ const TRANSFORMS = [
   { name: 'Instinto Superior', cost: 40, mult: 10, time: 60 * 30, colors: ['#e8eeff', '#ffffff', '#9aa8d8', '#c8d8ff'], aura: ['170,185,235', '225,232,255', '255,255,255', '215,225,255', '150,165,225'], text: '#dfe8ff' },
   { name: 'Instinto Superior + Kaioken', short: 'Kaioken', cost: 100, mult: 20, time: 60 * 30, colors: ['#ff3a3a', '#ffffff', '#c8d8ff', '#ff8a8a'], aura: ['170,185,235', '225,232,255', '255,255,255', '215,225,255', '150,165,225'], kaio: '255,30,30', text: '#ff5a5a' },
 ];
-const TRANSFORM_COST = TRANSFORMS[0].cost, TRANSFORM_TIME = TRANSFORMS[0].time, TRANSFORM_MULT = TRANSFORMS[0].mult;
 const Transform = {
   active() { return (S.transformT || 0) > 0; },
   cur() { return TRANSFORMS[S.transformLv || 0]; },

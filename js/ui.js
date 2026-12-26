@@ -17,7 +17,6 @@ function fmtK(n) {
 }
 const LAYOUT_KEY = 'musgo_ui_v3'; // v3: posições novas da moldura (HUD em volta da tela do jogo)
 
-const MASK_SVG = cls => `<svg class="${cls}" viewBox="0 0 12 14"><path d="M3 0h6v1h2v2h1v5h-1v2h-1v2H8v2H4v-2H2v-2H1V8H0V3h1V1h2z" fill="#ece6d6"/><path d="M1 8h1v2h1v2h1v2H4v-2H2v-2H1z" fill="#b9b09a"/><rect x="3" y="4" width="2" height="4" fill="#141018"/><rect x="7" y="4" width="2" height="4" fill="#141018"/></svg>`;
 
 // lista de comandos (usa as teclas que a pessoa escolheu em Menu > Controles)
 const keyKbd = a => Input.keys(a).map(c => '<kbd>' + Input.label(c) + '</kbd>').join(' / ') || '<kbd>—</kbd>';
@@ -35,7 +34,7 @@ const controlsHTML = () => `
 // tamanho inicial de alguns painéis (1 = normal); o Inventário começa em 80% (pedido do usuário em 2026-12-10:
 // foi a 50%, 35%, 52,5% e 70%; subiu para 80% para as letras ficarem maiores)
 const DEFAULT_SCALE = { 'p-inv': .8 };
-const DEFAULT_HIDDEN = ['p-bestiario', 'p-hunts', 'p-bosses', 'p-forja', 'p-status', 'p-tarefas', 'p-equip', 'p-loja', 'p-aneis', 'p-inv'];
+const DEFAULT_HIDDEN = ['p-bestiario', 'p-hunts', 'p-bosses', 'p-forja', 'p-status', 'p-tarefas', 'p-loja', 'p-inv'];
 
 // ---------- poções da Loja (ainda sem efeito; só aparecem na lista) ----------
 const POTIONS = [
@@ -99,17 +98,6 @@ function potionAuto() {
   const lv = S.potAuto.vida || 0, le = S.potAuto.essencia || 0;
   if (lv && p.hp < Stats.maxHp() * lv / 100) usePotion('vida', true);
   if (le && S.essence < ESS_MAX * le / 100) usePotion('essencia', true);
-}
-// frasco desenhado em SVG: [brilho, líquido, sombra]
-function potionIcon([hi, mid, lo]) {
-  return `<svg class="potion-ico" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-    <rect x="9.5" y="2" width="5" height="2.6" rx="1" fill="#b98a4e"/>
-    <path d="M10 4.6h4v3.2c3.4 1.2 5.6 4.2 5.6 7.6 0 4.6-3.4 7.6-7.6 7.6s-7.6-3-7.6-7.6c0-3.4 2.2-6.4 5.6-7.6z" fill="#e8f1ff" fill-opacity=".22" stroke="#d9e6f5" stroke-width="1.1"/>
-    <path d="M5.6 14.6c2-1 4.2-.6 6.4.2 2.2.8 4.2 1 6.4-.1.1 4-3 6.9-6.4 6.9s-6.5-2.9-6.4-7z" fill="${mid}"/>
-    <path d="M7 17.4c1.6 2.2 4.6 3 7.4 2" stroke="${lo}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".7"/>
-    <circle cx="9.2" cy="16.4" r="1.1" fill="${hi}"/><circle cx="14.4" cy="18.2" r=".7" fill="${hi}"/>
-    <path d="M8.2 9.6c-1 .8-1.6 1.8-1.8 3" stroke="#fff" stroke-width="1" fill="none" stroke-linecap="round" opacity=".55"/>
-  </svg>`;
 }
 const UI = {
   dirty: true, full: true, tick: 0, popupT: 0,
@@ -199,13 +187,6 @@ const UI = {
     $('t-imp').addEventListener('click', () => $('t-imp-file').click());
     $('t-imp-file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) this.importSaves(f); });
     $('pf-res').addEventListener('click', e => { if (e.target.closest('[data-shop]')) { if (!this.visible('p-loja')) this.togglePanel('p-loja'); } });
-    $('ring-list').addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.summon) Rings.summon(+b.dataset.summon);
-      else if (b.dataset.requip) Rings.equip(+b.dataset.requip);
-      else if (b.dataset.rscrap) { const r = Rings.ensure().list.find(x => x.id === +b.dataset.rscrap); if (r && (r.r < 2 || this.sure('rscrap' + r.id, `Desfazer ${Rings.name(r)} (${RING_RARITIES[r.r].name})?`))) Rings.scrap(r.id); }
-      else if (b.dataset.rscrapall !== undefined) Rings.scrapNormals();
-    });
     $('t-new').addEventListener('click', () => this.openCreate(false));
 
     // cliques dentro dos painéis (delegação)
@@ -225,24 +206,8 @@ const UI = {
     $('attrauto').addEventListener('change', e => { S.attrAuto = e.target.checked; if (S.attrAuto) autoSpend(); writeSave(); this.full = true; Status.render(); });
     $('autoclaim').addEventListener('change', e => { S.autoClaim = e.target.checked; if (S.autoClaim) { S.daily.tasks.forEach((t, i) => Quests.claim(i)); Quests.claimBonus(); } writeSave(); this.full = true; });
     $('quest-list').addEventListener('click', e => { const b = e.target.closest('[data-claim]'); if (!b) return; if (b.dataset.claim === 'bonus') Quests.claimBonus(); else Quests.claim(+b.dataset.claim); });
-    // equipamento
-    $('autoequip').addEventListener('change', e => { Gear.ensure().autoEquip = e.target.checked; if (e.target.checked) Gear.equipBest(); writeSave(); this.full = true; });
-    $('p-equip').addEventListener('click', e => {
-      const g = Gear.ensure(), t = e.target.closest('[data-gact],[data-gsel],[data-gequip],[data-gsell],[data-gunequip]');
-      if (!t) return;
-      const find = id => g.bag.find(i => i.id === +id);
-      if (t.dataset.gact === 'best') Gear.equipBest();
-      else if (t.dataset.gact === 'sell0') Gear.sellAll(0);
-      else if (t.dataset.gact === 'sell1') Gear.sellAll(1);
-      else if (t.dataset.gsel) this.gearSel = +t.dataset.gsel === this.gearSel ? null : +t.dataset.gsel;
-      else if (t.dataset.gequip) { const it = find(t.dataset.gequip); if (it) Gear.equip(it, false); this.gearSel = null; }
-      else if (t.dataset.gsell) { const it = find(t.dataset.gsell); if (it) Gear.sell(it); this.gearSel = null; }
-      else if (t.dataset.gunequip) Gear.unequip(t.dataset.gunequip);
-      Sfx.play('ui'); this.full = true; this.dirty = true;
-    });
 
-    // Inventário (substitui a Mochila e a lista do painel Equipamento, que fica escondido)
-    $('p-equip').classList.add('hidden'); $('p-aneis').classList.add('hidden'); // a invocação de anéis também foi para o Inventário
+    // Inventário
     Inv.init();
     if (typeof Corpo !== 'undefined') Corpo.init(); // janela Equipamentos
     Status.init();
@@ -551,32 +516,9 @@ const UI = {
       this.renderBosses();
       this.renderForja();
       this.renderShop();
-      this.renderRings();
       this.renderStatus();
       this.renderQuests();
       this.full = false;
-    }
-  },
-
-  renderBag() {
-    const ab = Object.entries(ABILITIES).map(([k, a]) => `<div class="ab-slot ${S.abilities[k] ? 'on' : ''}" title="${S.abilities[k] ? a.name + ' — ' + a.desc : '???'}">${S.abilities[k] ? a.icon : '?'}</div>`).join('')
-      + Object.entries(ITEMS).map(([k, it]) => `<div class="ab-slot ${S.items[k] ? 'on' : ''}" title="${S.items[k] ? it.name + ' — ' + it.desc : '???'}">${S.items[k] ? it.icon : '?'}</div>`).join('');
-    const items = [];
-    if (S.frags > 0) items.push({ icon: '◆', name: 'Fragmentos', qty: fmt(S.frags), cls: 'gold', style: 'color:#7fe0ff' });
-    if (S.gold > 0) items.push({ icon: '✦', name: 'Frag. Dourado', qty: fmt(S.gold), cls: 'gold', style: 'color:#ffd23a' });
-    for (const [k, a] of Object.entries(ABILITIES)) if (S.abilities[k]) items.push({ icon: a.icon, name: a.name, cls: 'full' });
-    for (const [k, it] of Object.entries(ITEMS)) if (S.items[k]) items.push({ icon: it.icon, name: it.name, cls: 'full' });
-    if (S.echo) items.push({ icon: '👻', name: 'Eco perdido', qty: fmt(S.echo.frags), cls: '' });
-    let grid = '';
-    for (let i = 0; i < 10; i++) {
-      const it = items[i];
-      grid += it ? `<div class="slot ${it.cls}" title="${it.name}">${it.qty ? `<span class="qty">${it.qty}</span>` : ''}<span style="${it.style || ''}">${it.icon}</span><small>${it.name}</small></div>` : '<div class="slot"></div>';
-    }
-    const html = ab + '|' + grid;
-    if (this._bag !== html) {
-      this._bag = html;
-      $('bag-abilities').innerHTML = ab; $('bag-grid').innerHTML = grid;
-      $('bag-count').textContent = items.length; $('nav-bag-count').textContent = items.length;
     }
   },
 
@@ -724,30 +666,6 @@ const UI = {
     }
     if (this._res !== html) { this._res = html; $('pf-res').innerHTML = html; $('pf-res').style.display = html ? '' : 'none'; }
   },
-  ringCard(r, eq, isNew) {
-    const R = RING_RARITIES[r.r], E = RING_ELEMENTS[r.el];
-    return `<div class="ring r${r.r} el-${r.el} ${eq ? 'eq' : ''} ${isNew ? 'new' : ''}" style="--rc:${R.color};--ec:${E.colors[0]}">
-      <div class="ring-ic">💍<i>${E.icon}</i></div>
-      <div class="ring-info"><b style="color:${R.color}">${Rings.name(r)}</b><small>${R.name} · ${E.name} · dano +${Math.round(R.dmg * 100)}%</small><em>${Rings.desc(r)}</em></div>
-      <div class="ring-btns"><button class="sbtn ${eq ? 'gold' : ''}" data-requip="${r.id}">${eq ? 'Equipado' : 'Equipar'}</button><button class="sbtn" data-rscrap="${r.id}" title="Desfazer: devolve ${R.refund} ✦">+${R.refund}✦</button></div>
-    </div>`;
-  },
-  renderRings() {
-    if (!this.visible('p-aneis')) return;
-    const RG = Rings.ensure(), g = S.gold || 0, eq = Rings.equipped();
-    const tot = RING_RARITIES.reduce((a, b) => a + b.chance, 0);
-    let html = `<div class="ring-top"><span>✦ Fragmentos Dourados: <b>${fmt(g)}</b></span>
-      <button class="sbtn ${g >= RING_COST ? 'gold' : ''}" data-summon="1" ${g >= RING_COST ? '' : 'disabled'}>Invocar 1x · ${RING_COST}✦</button>
-      <button class="sbtn ${g >= RING_COST10 ? 'gold' : ''}" data-summon="10" ${g >= RING_COST10 ? '' : 'disabled'}>Invocar 10x · ${RING_COST10}✦</button></div>
-      <div class="ring-odds">${RING_RARITIES.map(r => `<span style="color:${r.color}">${r.name} ${(r.chance / tot * 100).toFixed(1).replace('.0', '')}%</span>`).join(' · ')} · 10x garante uma Rara ou melhor</div>`;
-    const last = RG.last.map(id => RG.list.find(r => r.id === id)).filter(Boolean);
-    if (last.length) html += `<div class="ring-sec">Última invocação</div><div class="ring-pull">${last.map(r => `<span class="pull r${r.r}" style="--rc:${RING_RARITIES[r.r].color}" title="${Rings.name(r)} · ${RING_RARITIES[r.r].name}">💍<i>${RING_ELEMENTS[r.el].icon}</i></span>`).join('')}</div>`;
-    html += `<div class="ring-sec">Equipado</div>${eq ? this.ringCard(eq, true) : '<div class="hint">Nenhum anel equipado. Invoque um anel com Fragmentos Dourados.</div>'}`;
-    const rest = RG.list.filter(r => r !== eq).sort((a, b) => b.r - a.r || a.el.localeCompare(b.el));
-    html += `<div class="ring-sec">Bolsa de anéis (${RG.list.length})${rest.some(r => r.r === 0) ? ' <button class="sbtn" data-rscrapall>Desfazer todos os Normais</button>' : ''}</div>`;
-    html += rest.length ? rest.map(r => this.ringCard(r, false, RG.last.includes(r.id))).join('') : '<div class="hint">Vazia.</div>';
-    if (this._rings !== html) { this._rings = html; $('ring-list').innerHTML = html; }
-  },
   renderShop() { if (typeof Loja !== 'undefined') Loja.vivo(); },
   renderStatus() {
     const can = ATTRS.filter(a => !Stats.attrMaxed(a) && S.frags >= Stats.attrCost(a)).length;
@@ -790,55 +708,6 @@ const UI = {
     }
     html += `<div class="u-stats">Criaturas raras derrotadas: <b>${fmt(S.stats.rares || 0)}</b> (🌌 ${fmt(S.stats.celestes || 0)} celestiais) · Chance: 1 em ${Math.round(1 / RARE_TYPES.ouro.chance)} (✨ Dourada, +${RARE_TYPES.ouro.gold} ✦) e 1 em ${Math.round(1 / RARE_TYPES.celeste.chance)} (🌌 Celestial, +${RARE_TYPES.celeste.gold} ✦)</div>`;
     if (this._quests !== html) { this._quests = html; $('quest-list').innerHTML = html; }
-  },
-  // ---------- equipamento ----------
-  gearLine(it) {
-    const st = [GEAR_STATS[it.main.k].fmt(Gear.val(it, it.main.v))].concat(it.aff.map(a => GEAR_STATS[a.k].fmt(Gear.val(it, a.v))));
-    return st.map((s, i) => `<span class="${i ? 'g-aff' : 'g-main'}">${s}</span>`).join('');
-  },
-  renderGear() {
-    const g = Gear.ensure();
-    const badge = $('nav-gear-count'); badge.textContent = g.bag.length; badge.style.display = g.bag.length ? '' : 'none';
-    if (!this.visible('p-equip')) return;
-    $('autoequip').checked = !!g.autoEquip;
-    let slots = '';
-    for (const [k, s] of Object.entries(GEAR_SLOTS)) {
-      const it = g.equip[k], rr = it && RARITIES[it.r];
-      slots += `<div class="g-slot ${it ? 'r' + it.r : 'empty'}" style="${it ? `--rc:${rr.color}` : ''}">
-        <div class="g-icon">${s.icon}</div>
-        <div class="g-info"><small>${s.name}</small>${it ? `<b style="color:${rr.color}">${Gear.title(it)}</b><em>${rr.name} · Tier ${it.t}</em><div class="g-stats">${this.gearLine(it)}</div>` : '<b class="muted">Vazio</b>'}</div>
-        ${it ? `<button class="sbtn" data-gunequip="${k}" title="Guardar na mochila">✕</button>` : ''}
-      </div>`;
-    }
-    const tot = Object.keys(GEAR_STATS).map(k => [k, Gear.sum(k)]).filter(([, v]) => v).map(([k, v]) => GEAR_STATS[k].fmt(v)).join(' · ');
-    let bag = '';
-    for (const it of g.bag.slice().sort((a, b) => b.r - a.r || b.t - a.t)) {
-      const rr = RARITIES[it.r], up = Gear.score(it) > Gear.score(g.equip[it.slot]);
-      bag += `<div class="g-item r${it.r} ${this.gearSel === it.id ? 'sel' : ''}" data-gsel="${it.id}" style="--rc:${rr.color}" title="${Gear.title(it)} · ${rr.name}">${GEAR_SLOTS[it.slot].icon}<i>${it.t}</i>${up ? '<u>▲</u>' : ''}</div>`;
-    }
-    for (let i = g.bag.length; i < 20; i++) bag += '<div class="g-item empty"></div>';
-    let det = '';
-    const sel = g.bag.find(i => i.id === this.gearSel);
-    if (sel) {
-      const rr = RARITIES[sel.r], cur = g.equip[sel.slot];
-      const a = Gear.stats(sel), b = Gear.stats(cur);
-      const diff = Object.keys(Object.assign({}, a, b)).map(k => { const d = (a[k] || 0) - (b[k] || 0); return d ? `<span class="${d > 0 ? 'g-up' : 'g-down'}">${d > 0 ? '▲' : '▼'} ${GEAR_STATS[k].name} ${d > 0 ? '+' : ''}${d}</span>` : ''; }).join('');
-      det = `<div class="g-detail" style="--rc:${rr.color}">
-        <div class="g-icon">${GEAR_SLOTS[sel.slot].icon}</div>
-        <div class="g-info"><b style="color:${rr.color}">${Gear.title(sel)}</b><em>${rr.name} · ${GEAR_SLOTS[sel.slot].name} · Tier ${sel.t}</em>
-          <div class="g-stats">${this.gearLine(sel)}</div>
-          <div class="g-cmp"><small>Comparado ao equipado:</small> ${diff || '<span class="muted">igual</span>'}</div></div>
-        <div class="g-btns"><button class="sbtn gold" data-gequip="${sel.id}">Equipar</button><button class="sbtn warn" data-gsell="${sel.id}">Vender ◆ ${fmt(Gear.sellValue(sel))}</button></div>
-      </div>`;
-    }
-    const html = slots + '|' + tot + '|' + bag + '|' + det;
-    if (this._gear === html) return;
-    this._gear = html;
-    $('eq-slots').innerHTML = slots;
-    $('eq-total').innerHTML = tot ? `Bônus dos equipamentos: ${tot}` : 'Nenhum equipamento ainda. Eles caem dos inimigos (1 em 120), sempre das criaturas raras e dos chefes.';
-    $('eq-bagcount').textContent = `${g.bag.length} / ${GEAR_BAG_MAX}`;
-    $('eq-bag').innerHTML = bag;
-    $('eq-detail').innerHTML = det;
   },
   renderForja() {
     if (!this.visible('p-forja')) return;
@@ -954,7 +823,7 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
     $('pause-controls').innerHTML = controlsHTML();
     const hint = document.querySelector('#dialog .dlg-hint'); if (hint) hint.textContent = Input.keyText('up') + ' / ' + Input.keyText('jump') + ' / Enter para fechar';
     // dica das teclas nos botões da barra
-    const tip = { 'p-equip': ['gear', 'Equipamento'], 'p-tarefas': ['quests', 'Tarefas diárias e desafios'], 'p-status': ['status', 'Status'], 'p-inv': ['bag', 'Mochila'], 'p-corpo': ['gear', 'Equipamentos: itens equipados'], 'p-auto': ['autom', 'Automação'], 'p-mapa': ['map', 'Mapa'] };
+    const tip = { 'p-tarefas': ['quests', 'Tarefas diárias e desafios'], 'p-status': ['status', 'Status'], 'p-inv': ['bag', 'Mochila'], 'p-corpo': ['gear', 'Equipamentos: itens equipados'], 'p-auto': ['autom', 'Automação'], 'p-mapa': ['map', 'Mapa'] };
     for (const [p, [a, n]] of Object.entries(tip)) { const b = document.querySelector('#navbar [data-panel="' + p + '"]'); if (b) b.title = n + ' (' + Input.keyText(a) + ')'; }
     const menu = document.querySelector('#navbar [data-action="menu"]'); if (menu) menu.title = 'Menu (' + Input.keyText('pause') + ')';
     if ($('tb-menu')) $('tb-menu').title = 'Menu (' + Input.keyText('pause') + ')';

@@ -133,47 +133,6 @@ const Corpo = {
   vazio(k) { return `img/equip/vazio-${k}.png?v=1`; },
   arte(k, s) { return s.soon || s.empty ? `<img class="cp-fan" src="${this.vazio(k)}" alt="" draggable="false">` : Inv.ic(CORPO_SLOTS[k].ic, '', s.over); },
 
-  // SEM USO desde 2026-12-19 (trocado por img/equip/manequim.png); guardado até o Sato liberar apagar.
-  // manequim neutro em pixel: sem rosto, cabelo nem classe, num pedestal com musgo
-  cena() {
-    const W = 96, H = 150, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d'), M = W / 2, T = ['#15141a', '#1e1d24', '#292830', '#35343d', '#43424c'];
-    const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
-    // pedestal
-    let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (const [cy, rx, ry, cor, alto] of [[138, 45, 10, '#2a2724', 0], [132, 39, 9, '#3a3630', 1]]) for (let y = -ry; y <= ry + 3; y++) for (let x = -rx; x <= rx; x++) {
-      const topo = x * x / (rx * rx) + y * y / (ry * ry) <= 1, lado = !topo && y > 0 && x * x / (rx * rx) + (y - 3) * (y - 3) / (ry * ry) <= 1;
-      if (!topo && !lado) continue;
-      const junta = alto && topo && ((y + 40) % 5 === 0 || (x + 60 + ((y + 40) / 5 | 0) * 6) % 13 === 0), musgo = R() < (Math.abs(x) > rx * .6 ? .34 : .07);
-      px(M + x, cy + y, lado ? '#1a1815' : musgo ? (R() < .5 ? '#4a5a2c' : '#37451f') : junta ? '#26231f' : cor);
-    }
-    // corpo: peças arredondadas, luz de cima e da esquerda. [x, y, meia largura em cima, meia largura embaixo, altura]
-    const peca = (cx, y0, a, b, h, r = 2) => {
-      const on = (x, y) => { const k = y / (h - 1); if (k < 0 || k > 1) return false; let w = a + (b - a) * k; const d = Math.min(y, h - 1 - y); if (d < r) w -= r - d; return Math.abs(x) <= w; };
-      for (let y = -1; y <= h; y++) for (let x = -Math.ceil(Math.max(a, b)) - 1; x <= Math.max(a, b) + 1; x++) {
-        if (!on(x, y)) { if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) px(Math.round(cx + x), y0 + y, '#08070a'); continue; }
-        const w = Math.max(a, b), luz = 2.1 - (x / w) * 1.5 - (y / h) * 1.1 + (y === 0 ? .8 : 0);
-        px(Math.round(cx + x), y0 + y, T[Math.max(0, Math.min(4, Math.round(luz)))]);
-      }
-    };
-    for (const l of [-1, 1]) {
-      peca(M + l * 9, 124, 6, 8, 8);        // pé
-      peca(M + l * 8, 99, 5.5, 5, 27);      // canela
-      peca(M + l * 8, 76, 7.5, 6, 25);      // coxa
-      peca(M + l * 8, 96, 6, 5, 8);         // joelho
-      peca(M + l * 25, 78, 4, 3.5, 9);      // mão
-      peca(M + l * 24, 58, 5, 4.2, 21);     // antebraço
-      peca(M + l * 22, 38, 5.5, 5, 22);     // braço
-    }
-    peca(M, 70, 13, 15, 11);                // quadril
-    peca(M, 32, 17, 12, 40, 3);             // tronco
-    peca(M, 68, 12.5, 13, 4, 1);            // cinto
-    for (const l of [-1, 1]) peca(M + l * 19, 32, 7.5, 7, 12, 4); // ombro
-    peca(M, 25, 5, 6, 9, 1);                // pescoço
-    peca(M, 6, 9.5, 7.5, 22, 5);            // cabeça lisa
-    return cv.toDataURL();
-  },
-
   // o que está num espaço: { name, color, icon, over, qty, empty, soon }
   slot(k) {
     const d = CORPO_SLOTS[k], g = Gear.ensure();

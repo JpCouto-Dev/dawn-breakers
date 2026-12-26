@@ -34,16 +34,6 @@ const RefArt = {
     jobs.push(Loader.usa('img/deco-dificil.webp?v=1', im => { this.cutDeco(im, 'D', 1); }));
     Loader.espera(Promise.all(jobs).then(() => { this.ready = true; this.refresh(); }));
   },
-  // corta a imagem nas 3 camadas (sem as linhas de emenda) e reduz para 1/3, como as outras referências
-  sliceBg(im, pre, B) {
-    const k = im.height / 1280;
-    for (const [key, [y0, y1]] of Object.entries(B)) {
-      const sc = 640 / im.width, w = 640, h = Math.round((y1 - y0) * k * sc), [c, g] = makeCanvas(w, h); // largura sempre 640 (meia faixa), sem distorcer
-      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-      g.drawImage(im, 0, y0 * k, im.width, (y1 - y0) * k, 0, 0, w, h);
-      this.img[pre + key] = c;
-    }
-  },
   // ---------- enfeites de outono das hunts do Normal ----------
   // caixa [x0, y0, x1, y1] na prancha (1920x1280), altura final em meio-pixel, onde fica (chão/teto) e ponto da luz
   DECO_N: {

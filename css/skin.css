@@ -8,11 +8,10 @@
 
 /* ---------- ícones em pixel ---------- */
 .pxi { width: calc(var(--pw) * 1px); height: calc(var(--ph) * 1px); image-rendering: pixelated; vertical-align: -3px; display: inline-block; }
-.nav-btn i .pxi, .ab-slot .pxi, .slot .pxi, .g-icon .pxi, .u-icon .pxi { width: calc(var(--pw) * 2px); height: calc(var(--ph) * 2px); vertical-align: middle; }
+.nav-btn i .pxi, .u-icon .pxi { width: calc(var(--pw) * 2px); height: calc(var(--ph) * 2px); vertical-align: middle; }
 .nav-btn i { filter: none; line-height: 0; height: 28px; display: grid; place-items: center; }
 .nav-btn i .pxi { filter: drop-shadow(0 2px 0 #0008); }
-.g-item .pxi, .ring-ic .pxi, .pull .pxi { width: calc(var(--pw) * 1.5px); height: calc(var(--ph) * 1.5px); }
-.ring-ic i .pxi, .pull i .pxi { width: calc(var(--pw) * 1px); height: calc(var(--ph) * 1px); }
+
 .pop-icon .pxi { width: calc(var(--pw) * 4px); height: calc(var(--ph) * 4px); }
 .pico .pxi { vertical-align: middle; }
 .pbtns button .pxi, .tb-btn .pxi { vertical-align: middle; }
@@ -78,34 +77,14 @@
 .bb-bar { height: 12px; box-shadow: 0 0 0 1px #8a6630, 0 0 0 3px #0c0906, inset 0 1px 0 #0008; }
 
 /* ---------- molduras de raridade dos equipamentos ---------- */
-.g-item, .g-slot, .g-icon, .g-detail, .slot, .ab-slot, .ring-ic, .pull, .hunt, .u-icon, .quest { border-radius: 3px; }
-.g-item:not(.empty), .g-slot:not(.empty) {
-  box-shadow: inset 0 0 0 1px #000, inset 0 1px 0 color-mix(in srgb, var(--rc) 45%, transparent), inset 0 0 10px color-mix(in srgb, var(--rc) 22%, transparent);
-}
+.hunt, .u-icon, .quest { border-radius: 3px; }
+
 /* cantos em L na cor da raridade */
-.g-item:not(.empty)::before, .g-slot:not(.empty)::before {
-  content: ''; position: absolute; inset: -1px; pointer-events: none;
-  background:
-    linear-gradient(var(--rc), var(--rc)) top left / 5px 2px no-repeat,
-    linear-gradient(var(--rc), var(--rc)) top left / 2px 5px no-repeat,
-    linear-gradient(var(--rc), var(--rc)) top right / 5px 2px no-repeat,
-    linear-gradient(var(--rc), var(--rc)) top right / 2px 5px no-repeat,
-    linear-gradient(var(--rc), var(--rc)) bottom left / 5px 2px no-repeat,
-    linear-gradient(var(--rc), var(--rc)) bottom left / 2px 5px no-repeat,
-    linear-gradient(var(--rc), var(--rc)) bottom right / 5px 2px no-repeat,
-    linear-gradient(var(--rc), var(--rc)) bottom right / 2px 5px no-repeat;
-}
+
 /* Ultra Rara e Lendária brilham; Lendária ganha um reflexo que passa */
-.g-item.r3, .g-slot.r3 { box-shadow: inset 0 0 0 1px #000, inset 0 0 12px color-mix(in srgb, var(--rc) 35%, transparent), 0 0 6px color-mix(in srgb, var(--rc) 55%, transparent); }
-.g-item.r4, .g-slot.r4 { box-shadow: inset 0 0 0 1px #000, inset 0 0 14px color-mix(in srgb, var(--rc) 45%, transparent), 0 0 9px var(--rc); animation: rarePulse 1.6s ease-in-out infinite; overflow: hidden; }
-.g-item.r4::after, .g-slot.r4::after {
-  content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; pointer-events: none;
-  background: linear-gradient(100deg, transparent, #ffffff40 45%, #ffffff70 50%, #ffffff40 55%, transparent);
-  animation: rareSheen 2.8s linear infinite;
-}
+
 @keyframes rarePulse { 50% { box-shadow: inset 0 0 0 1px #000, inset 0 0 18px color-mix(in srgb, var(--rc) 60%, transparent), 0 0 14px var(--rc); } }
 @keyframes rareSheen { 0% { left: -60%; } 60%, 100% { left: 130%; } }
-@media (prefers-reduced-motion: reduce) { .g-item.r4, .g-slot.r4, .g-item.r4::after, .g-slot.r4::after { animation: none; } }
 
 /* ---------- toasts e pílula da área ---------- */
 .toast, #area-pill { border-radius: 3px; box-shadow: 0 0 0 2px #0c0906, inset 0 1px 0 #ffffff14, 0 4px 12px #000a; }

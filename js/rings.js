@@ -96,15 +96,6 @@ const Rings = {
     gainGold(RING_RARITIES[r.r].refund);
     Sfx.play('coin'); writeSave(); UI.full = true; UI.dirty = true;
   },
-  scrapNormals() {
-    const R = this.ensure();
-    const out = R.list.filter(r => r.r === 0 && r.id !== R.eq);
-    if (!out.length) return;
-    R.list = R.list.filter(r => !out.includes(r));
-    gainGold(out.length * RING_RARITIES[0].refund);
-    UI.toast(`Desfez ${out.length} anéis Normais: +${out.length * RING_RARITIES[0].refund} ✦`, 'gold');
-    Sfx.play('coin'); writeSave(); UI.full = true; UI.dirty = true;
-  },
 
   // ---------- combate ----------
   // dano de efeito (sem cristal de alma, sem empurrão)
@@ -177,17 +168,6 @@ const Rings = {
       if (e.slowAcc >= 1) { e.slowAcc--; return true; }
     }
     return false;
-  },
-  // rastro do elemento atrás das flechas e magias
-  trail(s) {
-    const r = this.equipped(); if (!r) return;
-    const k = r.r, C = RING_ELEMENTS[r.el].colors, n = [1, 1, 2, 3][k];
-    if (k === 0 && s.t % 2) return;
-    for (let i = 0; i < n; i++) {
-      const up = r.el === 'fogo' ? -.3 : r.el === 'gelo' ? .15 : 0;
-      FX.parts.push({ x: s.x - s.vx * i / n, y: s.y - s.vy * i / n, vx: (Math.random() - .5) * (r.el === 'eletrico' ? 1.6 : .5), vy: up + (Math.random() - .5) * .5, life: 12 + k * 5, max: 12 + k * 5, size: k >= 2 && i === 0 ? 2 : 1, color: C[Math.floor(Math.random() * 3)], grav: 0, drag: .94, glow: true });
-    }
-    if (k >= 3 && s.t % 3 === 0) { const a = s.t * .7; FX.parts.push({ x: s.x + Math.cos(a) * 4, y: s.y + Math.sin(a) * 4, vx: 0, vy: 0, life: 10, max: 10, size: 1, color: '#ffffff', grav: 0, drag: 1, glow: true }); }
   },
   // partículas do anel em volta do personagem (Rara ou melhor)
   tickPlayer() {

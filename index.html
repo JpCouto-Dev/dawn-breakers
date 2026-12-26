@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Dawn Breakers · v0.2 idle</title>
   <link rel="preload" as="image" href="img/loading.webp?v=1" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.css?v=82">
-  <link rel="stylesheet" href="css/skin.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=83">
+  <link rel="stylesheet" href="css/skin.css?v=4">
 </head>
 <body>
   <!-- tela de loading: arte + barra com o progresso real das imagens (js/loader.js) -->
@@ -198,23 +198,6 @@
         <div class="pb"><div class="hint">Cada chefe pode ser enfrentado <b>1 vez por semana em cada dificuldade</b>. Vencer no Fácil libera o Difícil; vencer no Difícil libera o Extreme. O modo AUTO luta por você, ou assuma o controle!</div><div id="boss-list"></div></div>
       </section>
 
-      <!-- EQUIPAMENTO -->
-      <section class="panel" id="p-equip" data-pos="left:50%;top:92px;transform:translateX(-50%)">
-        <div class="ph"><span class="pico">⚔</span><div class="ptitle"><small>ARMAS &amp; ARMADURAS</small>EQUIPAMENTO</div>
-          <div class="pbtns"><button data-act="lock">🔓</button><button data-act="close">✕</button></div></div>
-        <div class="pb">
-          <div class="eq-opts">
-            <label class="check"><input type="checkbox" id="autoequip"> Equipar sozinho o que for melhor</label>
-          </div>
-          <div id="eq-slots"></div>
-          <div id="eq-total" class="u-stats"></div>
-          <div class="q-sec">Mochila de equipamentos <small id="eq-bagcount"></small></div>
-          <div class="eq-actions"><button class="sbtn" data-gact="best">Equipar os melhores</button><button class="sbtn warn" data-gact="sell0">Vender Comuns</button><button class="sbtn warn" data-gact="sell1">Vender até Raras</button></div>
-          <div id="eq-bag"></div>
-          <div id="eq-detail"></div>
-        </div>
-      </section>
-
       <!-- TAREFAS -->
       <section class="panel" id="p-tarefas" data-pos="left:50%;top:92px;transform:translateX(-50%)">
         <div class="ph"><span class="pico">📜</span><div class="ptitle"><small>DIÁRIAS &amp; DESAFIOS</small>TAREFAS</div>
@@ -238,11 +221,6 @@
           <div class="st-col st-meio"><h3>Atributos <span id="st-can"></span></h3><div id="status-list"></div></div>
           <div class="st-col st-dir"><h3>Comparativo</h3><div id="st-comp"></div></div>
         </div>
-      </section>
-      <section class="panel" id="p-aneis" data-pos="left:50%;top:92px;transform:translateX(-50%)">
-        <div class="ph"><span class="pico">💍</span><div class="ptitle"><small>INVOCAÇÃO</small>ANÉIS</div>
-          <div class="pbtns"><button data-act="lock">🔓</button><button data-act="close">✕</button></div></div>
-        <div class="pb"><div id="ring-list"></div></div>
       </section>
       <section class="panel" id="p-loja" tabindex="-1" data-pos="left:50%;top:92px;transform:translateX(-50%)">
         <div class="ph"><span class="pico"><img src="img/hud/loja.png?v=1" alt="" draggable="false"></span><div class="ptitle">Loja</div><span class="lj-teste hidden" id="lj-teste">Modo de teste</span>
@@ -362,29 +340,29 @@
     </main>
   </div>
 
-  <script src="js/input.js?v=21"></script>
-  <script src="js/classes.js?v=30"></script>
+  <script src="js/input.js?v=22"></script>
+  <script src="js/classes.js?v=31"></script>
   <script src="js/rooms.js?v=18"></script>
-  <script src="js/gear.js?v=18"></script>
+  <script src="js/gear.js?v=19"></script>
   <script src="js/art.js?v=41"></script>
   <script src="js/scenery.js?v=3"></script>
   <script src="js/ambience.js?v=4"></script>
   <script src="js/finish.js?v=3"></script>
   <script src="js/refart-data.js?v=7"></script>
-  <script src="js/refart.js?v=43"></script>
+  <script src="js/refart.js?v=44"></script>
   <script src="js/hero.js?v=47"></script>
-  <script src="js/outfits.js?v=15"></script>
-  <script src="js/ui.js?v=79"></script>
-  <script src="js/game.js?v=125"></script>
+  <script src="js/outfits.js?v=16"></script>
+  <script src="js/ui.js?v=80"></script>
+  <script src="js/game.js?v=126"></script>
   <script src="js/skins.js?v=25"></script>
   <script src="js/bosses.js?v=12"></script>
-  <script src="js/quests.js?v=12"></script>
-  <script src="js/rings.js?v=17"></script>
+  <script src="js/quests.js?v=13"></script>
+  <script src="js/rings.js?v=18"></script>
   <script src="js/powers.js?v=10"></script>
   <script src="js/souls.js?v=2"></script>
   <script src="js/vfx.js?v=2"></script>
   <script src="js/auras.js?v=23"></script>
-  <script src="js/bot.js?v=36"></script>
+  <script src="js/bot.js?v=37"></script>
   <script src="js/impact.js?v=8"></script>
   <script src="js/hit-guerreiro.js?v=2"></script>
   <script src="js/rig-guerreiro.js?v=2"></script>
@@ -395,17 +373,17 @@
   <script src="js/mobile.js?v=5"></script>
   <script src="js/admin.js?v=13"></script>
   <script src="js/inventory.js?v=15"></script>
-  <script src="js/corpo.js?v=4"></script>
+  <script src="js/corpo.js?v=5"></script>
   <script src="js/status.js?v=3"></script>
   <script src="js/hunts.js?v=3"></script>
-  <script src="js/autovenda.js?v=1"></script>
+  <script src="js/autovenda.js?v=2"></script>
   <script src="js/update.js?v=3"></script>
   <script src="js/automacao.js?v=3"></script>
   <script src="js/chat.js?v=9"></script>
   <script src="js/vendor/supabase-2.120.0.js"></script>
   <script src="js/nuvem.js?v=5"></script>
   <script src="js/pvp.js?v=8"></script>
-  <script src="js/skills.js?v=53"></script>
+  <script src="js/skills.js?v=54"></script>
   <script src="js/phantom.js?v=4"></script>
   <script src="js/vigia.js?v=6"></script>
   <script src="js/gosma.js?v=5"></script>

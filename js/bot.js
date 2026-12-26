@@ -446,60 +446,6 @@ const Bot = {
   },
 
   // ataca se algum golpe (frente, costas, cima, baixo) alcançar um inimigo
-  // quantos quadros faltam (estimativa conservadora) até o chefe conseguir acertar de novo
-  bossWindow(b) {
-    const t = b.t, ph2 = b.ph2, AIR = 26; // tempo mínimo de voo de um salto
-    if (b.state === 'sleep' || b.state === 'roar') return 999;
-    if (b.kind === 'guardiao') {
-      const idle = ph2 ? 26 : 44;
-      if (b.state === 'stun') return (ph2 ? 30 : 50) - t + idle + AIR;
-      if (b.state === 'recover') return ph2 ? (18 - t) + AIR : (30 - t) + idle + AIR;
-      if (b.state === 'idle') return idle - t + AIR;
-      return 0;
-    }
-    if (b.kind === 'grilo') {
-      const idle = ph2 ? 24 : 40;
-      if (b.state === 'stun') return (ph2 ? 28 : 46) - t + idle + AIR;
-      if (b.state === 'recover') return ph2 ? (18 - t) + AIR : (30 - t) + idle + AIR;
-      if (b.state === 'idle') return idle - t + AIR;
-      if (b.state === 'summon') return 44 - t + idle;
-      return 0;
-    }
-    if (b.flier && b.cfg) {
-      const hover = b.c('hover'), tele = b.c('tele');
-      if (b.state === 'rest') return b.c('rest') - t + 40 + hover + tele;
-      if (b.state === 'rise') return 30 + hover + tele;
-      if (b.state === 'hover') return hover - t + tele;
-      return 0;
-    }
-    if (b.kind === 'tarasca') {
-      const walk = ph2 ? 40 : 56, rec = ph2 ? 22 : 34;
-      if (b.state === 'stun') return (ph2 ? 34 : 50) - t + rec + walk + 20;
-      if (b.state === 'recover') return rec - t + walk + 20;
-      if (b.state === 'walk') return walk - t + 20;
-      return 0;
-    }
-    if (b.kind === 'colosso') {
-      const walk = ph2 ? 44 : 60;
-      if (b.state === 'recover') return (ph2 ? 22 : 36) - t + walk + 20;
-      if (b.state === 'walk') return walk - t + 20;
-      return 0;
-    }
-    if (b.kind === 'rainha') {
-      const hover = ph2 ? 70 : 100, tele = ph2 ? 22 : 32;
-      if (b.state === 'rest') return (ph2 ? 40 : 60) - t + 40 + hover + tele;
-      if (b.state === 'rise') return 30 + hover + tele;
-      if (b.state === 'hover') return hover - t + tele;
-      return 0;
-    }
-    if (b.kind === 'raiz') {
-      const walk = ph2 ? 50 : 70;
-      if (b.state === 'recover') return (ph2 ? 24 : 40) - t + walk + 24;
-      if (b.state === 'walk') return walk - t + 24;
-      return 0;
-    }
-    return 0;
-  },
 
   // Andarilho: quanto a lâmina passa do corpo para a frente (0 = outra classe)
   bladeReach(p) { return CLS === 'andarilho' ? p.boxFor('fwd', 1).w - 2 : 0; },
