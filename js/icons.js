@@ -119,7 +119,23 @@ const Icons = {
   arte(name, over) {
     if (name === 'ring') name += ':' + (Object.keys(this.GEM).find(k => this.GEM[k] === over) || 'gelo');
     const a = this.ARTE[name];
-    return a && { src: `img/itens/${a[0]}.png?v=${this.ARTE_V}`, w: a[1], h: a[2] };
+    return a && { src: this.mem[a[0]] || this.arq(a[0]), w: a[1], h: a[2] };
+  },
+  arq(f) { return `img/itens/${f}.png?v=${this.ARTE_V}`; },
+  // os ícones dos itens ficam guardados na memória (blob): a Mochila redesenha as imagens o tempo todo e, sem isto,
+  // o navegador pedia o arquivo de novo e o slot ficava vazio se o servidor ou a internet falhasse naquela hora.
+  // O #img/itens/... no fim do endereço mantém a regra do CSS que vale para essas artes
+  mem: {},
+  async guarda(f, vez = 0) {
+    const arq = this.arq(f);
+    try {
+      const r = await fetch(arq); if (!r.ok) throw new Error(r.status);
+      const src = this.mem[f] = URL.createObjectURL(await r.blob()) + '#' + arq;
+      for (const k in this.url) if (this.url[k].src === arq) this.url[k].src = src;
+      for (const im of document.querySelectorAll(`img[src="${arq}"]`)) if (!im.naturalWidth) im.src = src; // já na tela, mas falhou
+    } catch (e) {
+      if (location.protocol !== 'file:') setTimeout(() => this.guarda(f, vez + 1), Math.min(30000, 2000 * 2 ** vez)); // tenta de novo até conseguir
+    }
   },
   url: {},
   // over: troca de cores da paleta só para este desenho (ex.: a pedra do anel na cor do elemento)
@@ -186,7 +202,7 @@ const Icons = {
     for (const n of list) this.swapText(n);
   },
   start() {
-    for (const k in this.ARTE) new Image().src = `img/itens/${this.ARTE[k][0]}.png?v=${this.ARTE_V}`; // já deixa carregado
+    for (const a of Object.values(this.ARTE)) Loader.espera(this.guarda(a[0])); // a tela de loading espera a 1ª tentativa
     const app = document.getElementById('app') || document.body;
     this.scan(app);
     new MutationObserver(ms => {
