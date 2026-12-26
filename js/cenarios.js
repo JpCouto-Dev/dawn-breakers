@@ -325,9 +325,9 @@ const Cenarios = {
       },
     },
     // Câmara do Coração: arte pintada em HD (não é pixel art), com a cena sempre inteira na tela.
-    // cena = fundo.webp (longe + coração) e perto.webp, já sem o verde; suave = recorte com borda macia
+    // cena = longe, meio e perto já sem o verde, cada um na sua velocidade; suave = recorte com borda macia
     coracao: {
-      cena: { luz: .1 }, suave: true,
+      cena: { luz: .1, camadas: [{ k: 1, y: .3, anda: 22, sobe: 0 }, { k: 1.03, y: 1, anda: 74, sobe: .1 }, { k: 1.4, y: .72, anda: 200, sobe: .4 }] }, suave: true,
       chao: { b: [68, 68, 700, 700], k: .5 },
       topo: { b: [764, 64, 1980, 328], k: .42, linha: 74, grama: 80, some: [250, 326] },
       lado: { b: [1772, 452, 1984, 1084], k: .42, linha: 1976, some: [1776, 1862] },
@@ -359,8 +359,8 @@ const Cenarios = {
   // ---------- fundo em vídeo (teste pedido pelo Sato, 2026-12-25) ----------
   // A cena inteira vem no vídeo, sem som, no lugar das 3 camadas. h = altura em px do jogo; cruza = segundos em que o
   // fim se mistura com o começo, para a volta não dar um pulo.
-  // Na Câmara do Coração o vídeo já vem montado (longe + coração, sem o verde) e emenda sozinho: cruza 0.
-  VIDEOS: { teste_pantano_vivo: { src: 'img/cenarios/pantano/fundo.mp4?v=1', h: 290, cruza: 1.4 }, teste_coracao: { src: 'img/cenarios/coracao/fundo.mp4?v=1', cruza: 0 } },
+  // Na Câmara do Coração o vídeo traz as camadas separadas (montaCena) e emenda sozinho.
+  VIDEOS: { teste_pantano_vivo: { src: 'img/cenarios/pantano/fundo.mp4?v=1', h: 290, cruza: 1.4 }, teste_coracao: { src: 'img/cenarios/coracao/fundo.mp4?v=2' } },
   animado: Store.get('db_fundo_animado') !== '0', // interruptor "Fundo animado" do Menu
   vivos: {},
   async carregaVideo(id) {
@@ -374,9 +374,9 @@ const Cenarios = {
         e.onloadeddata = () => { clearTimeout(t); ok(e); }; e.onerror = () => { clearTimeout(t); erro(e.error || new Error('vídeo')); };
         e.src = url; e.load();
       })));
-      const [c, g] = makeCanvas(v[0].videoWidth, v[0].videoHeight);
-      g.drawImage(v[0], 0, 0);
-      this.vivos[id] = { v, c, g, cruza: D.cruza, t: -1 }; ROOMS[id]._bg = null; return true;
+      const cena = this.LISTA[this.SALAS[id]].cena, [c, g] = cena ? [{ width: v[0].videoWidth, height: v[0].videoHeight }] : makeCanvas(v[0].videoWidth, v[0].videoHeight), V = { v, c, g, cruza: D.cruza, t: -1 };
+      if (cena) this.montaCena(V); else g.drawImage(v[0], 0, 0);
+      this.vivos[id] = V; ROOMS[id]._bg = null; return true;
     } catch (e) { console.error('Cenarios: fundo em vídeo não carregou', e); return false; }
   },
   // quadro de agora (chamado quando o fundo é desenhado); só redesenha se o vídeo andou
@@ -394,25 +394,56 @@ const Cenarios = {
     const h = this.VIDEOS[id].h, W = Math.round(V.c.width * h / V.c.height), nada = makeCanvas(1, 1)[0];
     return { ...bg, far: { get img() { return Cenarios.quadro(V); }, y: 0, h }, mid: nada, near: null, rays: null, LW: W * 2, LH: h };
   },
-  // cena inteira na tela (Câmara do Coração): o fundo e a frente andam só um pouco, cada um dentro da sua sobra, então a
-  // borda nunca aparece e o coração fica centrado. Tela larga demais: a cena cresce junto
+  // cena em 3 camadas com parallax (Câmara do Coração): cada uma anda no máximo a sua sobra, então a borda nunca aparece.
+  // anda = px para cada lado, do começo ao fim da sala; sobe = quanto desce quando a câmera sobe; k = tamanho (a frente é maior)
   fundoCena(id) {
-    const nome = this.SALAS[id], P = this.prontos[nome], L = this.LISTA[nome].cena, pronto = {};
-    const parada = (k, w, h) => { // imagem já no tamanho da tela, refeita só quando a tela muda
-      const q = pronto[k], W = Math.round(w * RS), H = Math.round(h * RS); if (q && q.width === W && q.height === H) return q;
-      const [c, g] = makeCanvas(W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(P.cena[k], 0, 0, W, H); return pronto[k] = c;
+    const P = this.prontos[this.SALAS[id]], L = this.LISTA[this.SALAS[id]].cena, pronto = {}, r = P.cena[0].width / P.cena[0].height;
+    const parada = (n, w, h) => { // imagem já no tamanho da tela, refeita só quando a tela muda
+      const q = pronto[n], W = Math.round(w * RS), H = Math.round(h * RS); if (q && q.width === W && q.height === H) return q;
+      const [c, g] = makeCanvas(W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(P.cena[n], 0, 0, W, H); return pronto[n] = c;
     };
-    const desenha = (g, cx) => {
-      const r = P.cena[0].width / P.cena[0].height, w = Math.max(VIEW_H * r, VIEW_W + 24), h = w / r, y = (VIEW_H - h) * .3, sobra = (w - VIEW_W) / 2 - 3;
-      const anda = Math.max(-1, Math.min(1, cx / Math.max(1, World.w * T - VIEW_W) * 2 - 1)), x = v => (VIEW_W - w) / 2 - anda * Math.min(v, sobra);
-      const V = this.animado && this.vivos[id];
+    const desenha = (g, cx, cy) => {
+      const base = Math.max(VIEW_H * r, VIEW_W + 110), lado = Math.max(-1, Math.min(1, cx / Math.max(1, World.w * T - VIEW_W) * 2 - 1)), alto = Math.max(0, World.h * T - VIEW_H - cy);
+      const V = this.animado && this.vivos[id], vivo = V && this.quadroCena(V);
       g.save(); g.imageSmoothingEnabled = true;
-      g.drawImage(V ? this.quadro(V) : parada(0, w, h), x(48), y, w, h);
-      g.drawImage(parada(1, w, h), x(64), y, w, h);
+      L.camadas.forEach((d, n) => {
+        const w = base * d.k, h = w / r, x = (VIEW_W - w) / 2 - lado * Math.min(d.anda, (w - VIEW_W) / 2 - 3), y = (VIEW_H - h) * d.y + alto * d.sobe;
+        g.drawImage(vivo && vivo[n] || parada(n, w, h), x, y, w, h);
+      });
       if (L.luz) { g.fillStyle = `rgba(8,2,4,${L.luz})`; g.fillRect(0, 0, VIEW_W, VIEW_H); } // um pouco mais escuro: o herói se destaca
       g.restore();
     };
     return { desenha, style: Scenery.style(id), key: RefArt.bgKey(id) };
+  },
+  // Vídeo da cena: um arquivo só, com 3 faixas empilhadas (caverna; coração sobre preto; máscara do coração em meia escala).
+  // Assim as camadas nunca saem de sincronia e a transparência funciona em qualquer navegador. A placa de vídeo junta coração e máscara.
+  montaCena(V) {
+    const W = V.c.width, H = 720, [far, fg] = makeCanvas(W, H), c = document.createElement('canvas'); c.width = W; c.height = H;
+    const gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }); if (!gl) throw new Error('sem WebGL');
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; }, pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying highp vec2 u;uniform sampler2D t;const highp float H=${V.c.height}.;void main(){
+      highp vec2 m=vec2(clamp(u.x*.5,.0,.4995),(1440.5+u.y*359.)/H);float a=smoothstep(.05,.95,texture2D(t,m).g);
+      vec3 c=texture2D(t,vec2(u.x,(720.5+u.y*719.)/H)).rgb;gl_FragColor=vec4(min(c,vec3(a)),a);}`));
+    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('WebGL: ' + gl.getProgramInfoLog(pr));
+    gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const p = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    c.addEventListener('webglcontextlost', () => { V.falhou = true; });
+    V.cena = { far, fg, gl, mid: c, H };
+  },
+  // [caverna, coração] do quadro de agora; null = usa as imagens paradas
+  quadroCena(V) {
+    if (V.falhou) return null;
+    const toca = e => { if (e.paused) e.play().catch(() => {}); }, C = V.cena;
+    if (V.v[0].ended) { V.v[0].currentTime = 0; V.v.reverse(); }
+    const a = V.v[0]; toca(a);
+    if (a.currentTime !== V.t && !a.seeking && a.readyState >= 2) try {
+      V.t = a.currentTime; C.fg.drawImage(a, 0, 0, C.far.width, C.H, 0, 0, C.far.width, C.H);
+      C.gl.texImage2D(C.gl.TEXTURE_2D, 0, C.gl.RGBA, C.gl.RGBA, C.gl.UNSIGNED_BYTE, a); C.gl.drawArrays(C.gl.TRIANGLE_STRIP, 0, 4); C.ok = true;
+    } catch (e) { console.error('Cenarios: a cena animada parou', e); V.falhou = true; }
+    return C.ok ? [C.far, C.mid] : null;
   },
   // liga ou desliga na hora; ligando dentro da fase, baixa o vídeo e troca quando ele estiver pronto
   async ligaAnimado(v) {
@@ -429,10 +460,10 @@ const Cenarios = {
   carrega(nome) {
     if (this.prontos[nome]) return Promise.resolve(true);
     return this.baixando[nome] = this.baixando[nome] || (async () => {
-      const cena = !!this.LISTA[nome].cena, im = await Promise.all((cena ? ['fundo', 'fundo', 'perto', 'tiles', 'enfeites'] : ['longe', 'meio', 'perto', 'tiles', 'enfeites']).map(a => Loader.img(`img/cenarios/${nome}/${a}.webp?v=${this.V}`)));
+      const cena = !!this.LISTA[nome].cena, im = await Promise.all(['longe', 'meio', 'perto', 'tiles', 'enfeites'].map(a => Loader.img(`img/cenarios/${nome}/${a}.webp?v=${this.V}`)));
       if (im.some(i => !i)) { delete this.baixando[nome]; return false; }
       const D = this.LISTA[nome], P = { luz: D.luz, piso: [], alto: [] };
-      if (cena) P.cena = [im[0], im[2]]; else im.slice(0, 3).forEach((i, n) => { RefArt.img[`bgC_${nome}_p${n + 1}`] = i; });
+      if (cena) P.cena = im.slice(0, 3); else im.slice(0, 3).forEach((i, n) => { RefArt.img[`bgC_${nome}_p${n + 1}`] = i; });
       for (const k of ['chao', 'topo', 'lado', 'teto', 'plataforma', 'espinhos']) P[k] = this.peca(im[3], D[k], k === 'lado', D.suave);
       P.lado2 = this.espelho(P.lado);
       for (const g of ['piso', 'alto']) for (const [id, d] of Object.entries(D[g])) P[g].push({ ...d, id, im: this.recorta(im[4], d.b, d.h / (d.b[3] - d.b[1]), D.suave) });

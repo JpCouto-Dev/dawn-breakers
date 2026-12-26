@@ -1754,7 +1754,7 @@ const Game = {
       }
       for (let x = ox; x < VIEW_W; x += bg.LW) ctx.drawImage(img, x, oy);
     };
-    if (bg.desenha) bg.desenha(ctx, cx); // cena inteira (js/cenarios.js)
+    if (bg.desenha) bg.desenha(ctx, cx, cy); // cena inteira (js/cenarios.js)
     else {
     layer(bg.far, .2, .1);
     ctx.fillStyle = 'rgba(120,200,160,.04)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
