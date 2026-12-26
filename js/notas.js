@@ -29,12 +29,28 @@ const Notas = {
     return data || [];
   },
 
+  // ---------- fases em que este tester já entrou (guardado neste navegador) ----------
+  // guarda a versão das notas: se elas recomeçam por causa de arte nova, a fase volta a contar como não visitada
+  vistas() { try { return JSON.parse(Store.get('db_fases_vistas')) || {}; } catch (e) { return {}; } },
+  viu(id) {
+    const V = this.vistas(); if (!Cenarios.SALAS[id] || V[id] === this.versao(id)) return;
+    V[id] = this.versao(id); Store.set('db_fases_vistas', JSON.stringify(V)); this.marca();
+  },
+  marca() {
+    const V = this.vistas(), ids = Object.keys(Cenarios.SALAS), n = ids.filter(id => V[id] === this.versao(id)).length, c = document.getElementById('nf-conta'); if (!c) return;
+    document.querySelectorAll('#p-admin [data-fase]').forEach(b => {
+      const id = b.dataset.fase; if (!id) return;
+      const s = V[id] === this.versao(id); b.classList.toggle('gold', !s); b.textContent = (s ? '✓ ' : 'Entrar: ') + this.nome(id); b.title = s ? 'Você já entrou nesta fase. Clique para entrar de novo' : 'Você ainda não entrou nesta fase';
+    });
+    c.innerHTML = `<b>Você entrou em ${n} de ${ids.length} fases${n === ids.length ? '. Viu todas!' : ''}</b><i><u style="width:${n / ids.length * 100}%"></u></i><small>✓ já entrou · dourado: falta entrar</small>`;
+  },
+
   // ---------- botão dentro da fase ----------
   botao() {
     const b = document.createElement('button'); b.id = 'nf-abre'; b.className = 'hidden'; b.textContent = '★ Avaliar fase';
     b.addEventListener('click', () => { b.blur(); this.avaliar(World.id); });
     document.getElementById('stage').appendChild(b);
-    setInterval(() => b.classList.toggle('hidden', !(Game.mode === 'play' && Cenarios.emTeste())), 300);
+    setInterval(() => { const on = Game.mode === 'play' && Cenarios.emTeste(); b.classList.toggle('hidden', !on); if (on) this.viu(World.id); }, 300);
   },
 
   // ---------- janela ----------
@@ -95,6 +111,7 @@ const Notas = {
       const n = document.createElement('button'); n.className = 'ad-btn nf-media'; n.dataset.notas = b.dataset.fase; n.textContent = 'sem nota'; n.title = 'Ver as notas';
       b.after(n);
     });
+    const c = document.createElement('div'); c.id = 'nf-conta'; pg.querySelector('legend').after(c); this.marca();
     pg.addEventListener('click', e => { const b = e.target.closest('[data-notas]'); if (b) { b.blur(); this.lista(b.dataset.notas); } });
     document.querySelector('#p-admin .ad-tab[data-tab="fase"]').addEventListener('click', () => this.atualiza());
   },

@@ -1818,3 +1818,7 @@ body.small #p-hunts:not(.hidden) { top: 4px !important; max-height: calc(100% - 
 .nf-voto { padding: 7px 2px; border-top: 1px solid #3a2c18; text-align: left; overflow-wrap: anywhere; }
 .nf-voto span { color: #ffcf4a; } .nf-voto small { margin-left: 6px; color: var(--muted); } .nf-voto p { margin: 3px 0 0; }
 #p-admin .ad-btn.nf-media { flex: 0 0 84px; }
+#nf-conta { margin: 2px 0 8px; font-size: 12px; text-align: center; color: var(--gold-hi); }
+#nf-conta i { display: block; height: 6px; margin: 5px 0 3px; border-radius: 3px; background: #2a2015; overflow: hidden; }
+#nf-conta u { display: block; height: 100%; background: linear-gradient(#f2d08a, #c9a24a); }
+#nf-conta small { color: var(--muted); font-size: 10.5px; }
