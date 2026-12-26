@@ -75,7 +75,7 @@ const Cenarios = {
       luz: '#ffb060',
       pe: ['anfora', 'entulho'],     // encostados nos degraus
       piso: {
-        anfora: { b: [1682, 181, 1890, 351], h: 74, p: 2 },
+        anfora: { b: [1682, 181, 1890, 351], h: 74, p: 2, inteiro: 1 },
         cogumelo: { b: [177, 544, 332, 728], h: 76, p: 2 },
         entulho: { b: [616, 569, 923, 730], h: 78, p: 2 },
         braseiro: { b: [1200, 466, 1358, 731], h: 122, p: 2, g: [.5, .3] },
@@ -153,10 +153,10 @@ const Cenarios = {
       pe: ['arbusto', 'lapide'],     // encostados nos degraus
       piso: {
         cogumelo: { b: [80, 464, 336, 688], h: 92, p: 2, g: [.5, .4] },
-        lapide: { b: [456, 464, 728, 684], h: 98, p: 2 },
+        lapide: { b: [456, 464, 728, 684], h: 98, p: 2, inteiro: 1 },
         arbusto: { b: [808, 472, 1112, 676], h: 88, p: 2 },
         tora: { b: [40, 888, 512, 1132], h: 104, p: 2 },
-        bau: { b: [600, 888, 1000, 1134], h: 104, p: 1 },
+        bau: { b: [600, 888, 1000, 1134], h: 104, p: 1, inteiro: 1 },
         runas: { b: [1208, 400, 1496, 676], h: 144, p: 3, g: [.45, .5] },
         totem: { b: [1144, 720, 1440, 1134], h: 214, p: 3 },
         arvore: { b: [1576, 696, 2000, 1134], h: 220, p: 3 },
@@ -178,12 +178,12 @@ const Cenarios = {
       luz: '#ffa050',
       pe: ['ovos', 'bau'],           // encostados nos degraus
       piso: {
-        ovos: { b: [1632, 280, 1952, 434], h: 74, p: 3 },
+        ovos: { b: [1632, 280, 1952, 434], h: 74, p: 3, inteiro: 1 },
         cogumelo: { b: [152, 736, 360, 948], h: 88, p: 1 },
-        bau: { b: [616, 768, 928, 948], h: 84, p: 1 },
+        bau: { b: [616, 768, 928, 948], h: 84, p: 1, inteiro: 1 },
         barril: { b: [1672, 616, 1904, 948], h: 126, p: 2 },
         pira: { b: [1144, 568, 1416, 948], h: 152, p: 2, g: [.5, .3] },
-        lapide: { b: [128, 1160, 392, 1510], h: 160, p: 2 },
+        lapide: { b: [128, 1160, 392, 1510], h: 160, p: 2, inteiro: 1 },
         tocha: { b: [1208, 1048, 1352, 1514], h: 200, p: 2, g: [.5, .25] },
         totem: { b: [640, 1048, 888, 1514], h: 208, p: 3 },
         arvore: { b: [1600, 1048, 1984, 1516], h: 222, p: 5 },
@@ -204,7 +204,7 @@ const Cenarios = {
       luz: '#ffc078',
       pe: ['anfora', 'entulho'],     // encostados nos degraus
       piso: {
-        anfora: { b: [1736, 168, 1856, 358], h: 90, p: 2 },
+        anfora: { b: [1736, 168, 1856, 358], h: 90, p: 2, inteiro: 1 },
         entulho: { b: [608, 600, 920, 730], h: 80, p: 2 },
         altar: { b: [184, 552, 328, 730], h: 114, p: 1 },
         fonte: { b: [144, 944, 368, 1122], h: 120, p: 2 },
@@ -282,7 +282,7 @@ const Cenarios = {
       luz: '#ffa850',
       pe: ['entulho', 'vaso'],      // encostados nos degraus
       piso: {
-        vaso: { b: [1696, 136, 1880, 346], h: 96, p: 2 },
+        vaso: { b: [1696, 136, 1880, 346], h: 96, p: 2, inteiro: 1 },
         entulho: { b: [120, 528, 392, 704], h: 104, p: 2 },
         braseiro: { b: [664, 472, 872, 704], h: 124, p: 2, g: [.5, .4] },
         armas: { b: [1656, 408, 1928, 704], h: 150, p: 2 },
@@ -308,8 +308,8 @@ const Cenarios = {
       luz: '#b478ff',
       pe: ['gargula', 'vaso'],      // encostados nos degraus
       piso: {
-        vaso: { b: [736, 552, 872, 720], h: 92, p: 2 },
-        gargula: { b: [1592, 216, 1744, 352], h: 92, p: 0 },
+        vaso: { b: [736, 552, 872, 720], h: 92, p: 2, inteiro: 1 },
+        gargula: { b: [1592, 216, 1744, 352], h: 92, p: 0, inteiro: 1, vira: 1 },
         lanterna: { b: [328, 472, 432, 720], h: 134, p: 2, g: [.5, .48] },
         braseiro: { b: [1160, 432, 1320, 720], h: 150, p: 2, g: [.5, .4] },
         guardiao: { b: [1592, 448, 1752, 720], h: 172, p: 2 },
@@ -464,8 +464,10 @@ const Cenarios = {
       const chao = i => solid(x + d * i, y) && air(x + d * i, y - 1) && at(x + d * i, y - 1) !== '^';
       let alt = 0; while (alt < 6 && solid(x - d, y - 1 - alt)) alt++;
       if (!alt || alt > 4 || ![0, 1, 2].every(chao) || !air(x, y - 2)) continue;
-      const L = P.piso.filter(q => this.LISTA[nome].pe.includes(q.id)), q = L[Math.floor(hash(x, y, 733) * L.length)], w = q.im.width, X = Math.round((d > 0 ? x : x + 1) * TT + d * w * .22 - w / 2);
-      poe(q, X, y * TT - q.im.height + 8, d < 0); pes.push([X + w * .12, X + w * .88, y]);
+      const L = P.piso.filter(q => this.LISTA[nome].pe.includes(q.id)), q = L[Math.floor(hash(x, y, 733) * L.length)], w = q.im.width, X = Math.round((d > 0 ? x : x + 1) * TT + d * w * (q.inteiro ? .52 : .22) - w / 2);
+      // inteiro (estátua, vaso): fica todo à vista, ao lado do degrau, e não entra na frente de um enfeite marcado
+      if (q.inteiro && pes.some(([a, b, h]) => Math.abs(h - y) < 5 && X < b && X + w > a)) continue;
+      poe(q, X, y * TT - q.im.height + 8, d < 0 !== !!q.vira); pes.push([X + w * .12, X + w * .88, y]);
     }
     // o topo dos pendurados some dentro do teto, sem linha reta
     for (const d of P.alto) if (!d.macio) { d.macio = true; apaga(d.im.getContext('2d'), 0, 14, 0, 2, 0, 0, d.im.width, 14); }
@@ -837,7 +839,7 @@ ROOMS.teste_cidadela = {
 Scenery.ROOM_STYLE.teste_cidadela = 'citadel';
 // Trono: salão simétrico, com degraus subindo dos dois lados até o altar no centro
 ROOMS.teste_trono = {
-  name: 'Teste · Trono do Vazio', teste: true, enfeites: [['altar', 29, 13], ['cavaleiro', 21, 15], ['cavaleiro', 38, 15]], tier: 13, level: 1, spawn: [4, 16], doors: {},
+  name: 'Teste · Trono do Vazio', teste: true, enfeites: [['altar', 29, 13], ['cavaleiro', 22, 15], ['cavaleiro', 37, 15]], tier: 13, level: 1, spawn: [4, 16], doors: {},
   theme: { top: '#0a0612', bot: '#1e1432', tree: '#120a1e', far: '#22163a', dark: 0.24 },
   map: [
     row(['#', 60]),
