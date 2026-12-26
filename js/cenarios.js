@@ -9,7 +9,7 @@
 // ============================================================
 const Cenarios = {
   V: 1, // versão das imagens
-  SALAS: { teste_pantano: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas', teste_jardim: 'jardim', teste_ambar: 'ambar', teste_cidadela: 'cidadela', teste_trono: 'trono' },
+  SALAS: { teste_pantano: 'pantano', teste_pantano_vivo: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas', teste_jardim: 'jardim', teste_ambar: 'ambar', teste_cidadela: 'cidadela', teste_trono: 'trono' },
   LISTA: {
     pantano: {
       chao: { b: [64, 64, 512, 512], k: .5 },                                  // por dentro da terra (emenda nos 4 lados)
@@ -327,6 +327,44 @@ const Cenarios = {
   },
   prontos: {}, baixando: {},
 
+  // ---------- fundo em vídeo (teste pedido pelo Sato, 2026-12-25) ----------
+  // A cena inteira vem no vídeo, sem som, no lugar das 3 camadas. h = altura em px do jogo; cruza = segundos em que o
+  // fim se mistura com o começo, para a volta não dar um pulo.
+  VIDEOS: { teste_pantano_vivo: { src: 'img/cenarios/pantano/fundo.mp4?v=1', h: 290, cruza: 1.4 } },
+  vivos: {},
+  async carregaVideo(id) {
+    const D = this.VIDEOS[id]; if (!D || this.vivos[id]) return true;
+    try {
+      const r = await fetch(D.src); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const url = URL.createObjectURL(await r.blob());
+      const v = await Promise.all([0, 1].map(() => new Promise((ok, erro) => {
+        const e = document.createElement('video'); e.muted = true; e.playsInline = true; e.preload = 'auto';
+        const t = setTimeout(() => erro(new Error('o vídeo não abriu')), 15000);
+        e.onloadeddata = () => { clearTimeout(t); ok(e); }; e.onerror = () => { clearTimeout(t); erro(e.error || new Error('vídeo')); };
+        e.src = url; e.load();
+      })));
+      const [c, g] = makeCanvas(v[0].videoWidth, v[0].videoHeight);
+      g.drawImage(v[0], 0, 0);
+      this.vivos[id] = { v, c, g, cruza: D.cruza, t: -1 }; ROOMS[id]._bg = null; return true;
+    } catch (e) { console.error('Cenarios: fundo em vídeo não carregou', e); return false; }
+  },
+  // quadro de agora (chamado quando o fundo é desenhado); só redesenha se o vídeo andou
+  quadro(V) {
+    const toca = e => { if (e.paused) e.play().catch(() => {}); };
+    if (V.v[0].ended) { V.v[0].currentTime = 0; V.v.reverse(); }
+    const [a, b] = V.v, falta = a.duration - a.currentTime; toca(a);
+    if (a.currentTime === V.t || a.seeking) return V.c;
+    V.t = a.currentTime; V.g.globalAlpha = 1; V.g.drawImage(a, 0, 0);
+    if (falta < V.cruza) { toca(b); if (!b.seeking) { V.g.globalAlpha = 1 - falta / V.cruza; V.g.drawImage(b, 0, 0); V.g.globalAlpha = 1; } }
+    return V.c;
+  },
+  fundoVivo(id, bg) {
+    const V = this.vivos[id]; if (!V) return bg;
+    const h = this.VIDEOS[id].h, W = Math.round(V.c.width * h / V.c.height), nada = makeCanvas(1, 1)[0];
+    return { ...bg, far: { get img() { return Cenarios.quadro(V); }, y: 0, h }, mid: nada, near: null, rays: null, LW: W * 2, LH: h };
+  },
+  paraVideos(menos) { for (const id in this.vivos) if (id !== menos) this.vivos[id].v.forEach(e => e.pause()); },
+
   // baixa e recorta as peças; devolve true se deu certo
   carrega(nome) {
     if (this.prontos[nome]) return Promise.resolve(true);
@@ -503,6 +541,7 @@ const Cenarios = {
     if (World.id === id) return UI.toast('Você já está nesta fase', 'warn');
     UI.toast('Carregando a fase...', 'info');
     if (!await this.carrega(this.SALAS[id])) return UI.toast('Não deu para baixar a fase. Tente de novo.', 'warn');
+    if (!await this.carregaVideo(id)) UI.toast('O fundo animado não abriu. Entrando com o fundo parado.', 'warn');
     if (!this.livre()) return;
     Game.walk = null; Sfx.play('door');
     Game.transition(() => { Game.player.state = 'normal'; Game.enterRoom(id, { spawn: true }); });
@@ -872,12 +911,16 @@ Scenery.ROOM_STYLE.teste_copa = 'canopy'; Scenery.ROOM_STYLE.teste_ninhal = 'sky
 Scenery.ROOM_STYLE.teste_covil = 'lair';
 Scenery.ROOM_STYLE.teste_abismo = 'cave';
 Scenery.ROOM_STYLE.teste_santuario = 'ruins';
-Scenery.ROOM_STYLE.teste_pantano = 'swamp'; Scenery.ROOM_STYLE.teste_trilha = 'roots';
+// mesma sala, com o fundo em vídeo
+ROOMS.teste_pantano_vivo = { ...ROOMS.teste_pantano, name: 'Teste · Pântano Sombrio (animado)' };
+Scenery.ROOM_STYLE.teste_pantano = Scenery.ROOM_STYLE.teste_pantano_vivo = 'swamp'; Scenery.ROOM_STYLE.teste_trilha = 'roots';
 
 (() => {
-  const chave = RefArt.bgKey, tiles = RefArt.buildTiles;
+  const chave = RefArt.bgKey, tiles = RefArt.buildTiles, fundo = RefArt.buildBg, entraSala = Game.enterRoom;
   RefArt.bgKey = function (id) { const n = Cenarios.da(id); return n ? 'C_' + n : chave.call(this, id); }; // o fundo é montado por RefArt.buildBgM
   RefArt.buildTiles = function (room) { return Cenarios.da(room.id) ? Cenarios.tiles(room) : tiles.call(this, room); };
+  RefArt.buildBg = function (theme, seed, id) { return Cenarios.fundoVivo(id, fundo.apply(this, arguments)); };
+  Game.enterRoom = function (id) { Cenarios.paraVideos(id); return entraSala.apply(this, arguments); }; // vídeo só roda na sala dele
   // na fase de teste: monstros sem recompensa, o AUTO não vai embora e morrer não deixa eco
   const nasce = Game.spawnEnemy, avanca = Game.checkAdvance, morre = Game.die;
   Game.spawnEnemy = function (sp) { const r = nasce.call(this, sp); if (Cenarios.emTeste()) { sp.e.invocado = true; sp.e.xp = sp.e.loot = 0; } return r; };
