@@ -983,6 +983,7 @@ const PanelStack = {
     addEventListener('keydown', e => {
       if (e.code !== 'Escape' || e.repeat || Input.capture) return;
       if (typeof Game === 'undefined' || Game.mode !== 'play') return;
+      if (document.getElementById('notas')) return; // a janela de notas fecha primeiro (js/notas.js)
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       if (this.closeLast()) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);

@@ -1797,3 +1797,24 @@ body.small #p-hunts:not(.hidden) { top: 4px !important; max-height: calc(100% - 
 #bossbar.phx .bb-num, #bossbar.phx .bb-mk { display: block; }
 #bossbar .bb-bar { position: relative; }
 .bcard.teste { border-style: dashed; }
+
+/* notas das fases de teste (js/notas.js) */
+#nf-abre { position: absolute; white-space: nowrap; z-index: 12; left: calc(var(--gx, 0px) + var(--gw, 100vw) - 10px); top: calc(var(--gy, 0px) + 10px); transform: translateX(-100%); padding: 7px 12px; border-radius: 7px; border: 1px solid var(--gold); background: #17120ce6; color: var(--gold-hi); font-size: 12px; font-weight: 700; cursor: pointer; }
+#nf-abre:hover { background: #33261a; }
+#nf-abre.hidden { display: none; }
+.nf-box { width: min(440px, 94vw); min-width: 0; max-height: 92%; overflow: auto; box-sizing: border-box; outline: none; }
+.nf-nome { color: var(--gold-hi); font-size: 16px; font-weight: 700; }
+.nf-est { margin: 8px 0; }
+.nf-est button { width: 46px; height: 46px; border: 0; background: none; color: #57482f; font-size: 34px; line-height: 1; cursor: pointer; }
+.nf-est button.on { color: #ffcf4a; }
+.nf-est button:hover { color: #e0b04a; }
+.nf-sub { margin-bottom: 6px; font-size: 12px; }
+.nf-txt { display: block; width: 100%; box-sizing: border-box; margin: 10px 0 6px; padding: 8px; border-radius: 6px; border: 1px solid #5a4220; background: #17120c; color: var(--txt); font: 13px/1.35 inherit; font-family: inherit; resize: none; }
+.nf-msg { min-height: 17px; margin-bottom: 4px; font-size: 12px; color: #ffb08a; }
+.nf-pe { margin-top: 8px; font-size: 11px; color: var(--muted); }
+.nf-box .tc-btn { min-height: 32px; cursor: pointer; }
+.nf-lista { margin: 10px 0; font-size: 13px; }
+.nf-res { margin-bottom: 8px; } .nf-res b { color: #ffcf4a; font-size: 17px; }
+.nf-voto { padding: 7px 2px; border-top: 1px solid #3a2c18; text-align: left; overflow-wrap: anywhere; }
+.nf-voto span { color: #ffcf4a; } .nf-voto small { margin-left: 6px; color: var(--muted); } .nf-voto p { margin: 3px 0 0; }
+#p-admin .ad-btn.nf-media { flex: 0 0 84px; }
