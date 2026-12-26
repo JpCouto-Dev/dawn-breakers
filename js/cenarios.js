@@ -327,7 +327,7 @@ const Cenarios = {
     // Câmara do Coração: arte pintada em HD (não é pixel art), com a cena sempre inteira na tela.
     // cena = longe, meio e perto já sem o verde, cada um na sua velocidade; suave = recorte com borda macia
     coracao: {
-      cena: { luz: .1, camadas: [{ k: 1, y: .3, anda: 22, sobe: 0 }, { k: 1.03, y: 1, anda: 74, sobe: .1 }, { k: 1.4, y: .72, anda: 200, sobe: .4 }] }, suave: true,
+      v: 2, cena: { luz: .1, camadas: [{ k: 1, y: .3, anda: 22, sobe: 0 }, { k: 1.03, y: 1, anda: 74, sobe: .1 }, { k: 1.4, y: .72, anda: 200, sobe: .4 }] }, suave: true,
       chao: { b: [68, 68, 700, 700], k: .5 },
       topo: { b: [764, 64, 1980, 328], k: .42, linha: 74, grama: 80, some: [250, 326] },
       lado: { b: [1772, 452, 1984, 1084], k: .42, linha: 1976, some: [1776, 1862] },
@@ -360,7 +360,7 @@ const Cenarios = {
   // A cena inteira vem no vídeo, sem som, no lugar das 3 camadas. h = altura em px do jogo; cruza = segundos em que o
   // fim se mistura com o começo, para a volta não dar um pulo.
   // Na Câmara do Coração o vídeo traz as camadas separadas (montaCena) e emenda sozinho.
-  VIDEOS: { teste_pantano_vivo: { src: 'img/cenarios/pantano/fundo.mp4?v=1', h: 290, cruza: 1.4 }, teste_coracao: { src: 'img/cenarios/coracao/fundo.mp4?v=2' } },
+  VIDEOS: { teste_pantano_vivo: { src: 'img/cenarios/pantano/fundo.mp4?v=1', h: 290, cruza: 1.4 }, teste_coracao: { src: 'img/cenarios/coracao/fundo.mp4?v=3' } },
   animado: Store.get('db_fundo_animado') !== '0', // interruptor "Fundo animado" do Menu
   vivos: {},
   async carregaVideo(id) {
@@ -460,7 +460,7 @@ const Cenarios = {
   carrega(nome) {
     if (this.prontos[nome]) return Promise.resolve(true);
     return this.baixando[nome] = this.baixando[nome] || (async () => {
-      const cena = !!this.LISTA[nome].cena, im = await Promise.all(['longe', 'meio', 'perto', 'tiles', 'enfeites'].map(a => Loader.img(`img/cenarios/${nome}/${a}.webp?v=${this.V}`)));
+      const cena = !!this.LISTA[nome].cena, im = await Promise.all(['longe', 'meio', 'perto', 'tiles', 'enfeites'].map(a => Loader.img(`img/cenarios/${nome}/${a}.webp?v=${this.LISTA[nome].v || this.V}`)));
       if (im.some(i => !i)) { delete this.baixando[nome]; return false; }
       const D = this.LISTA[nome], P = { luz: D.luz, piso: [], alto: [] };
       if (cena) P.cena = im.slice(0, 3); else im.slice(0, 3).forEach((i, n) => { RefArt.img[`bgC_${nome}_p${n + 1}`] = i; });
