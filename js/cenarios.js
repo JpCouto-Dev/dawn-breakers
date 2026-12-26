@@ -9,7 +9,7 @@
 // ============================================================
 const Cenarios = {
   V: 1, // versão das imagens
-  SALAS: { teste_pantano: 'pantano', teste_pantano_vivo: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas', teste_jardim: 'jardim', teste_ambar: 'ambar', teste_cidadela: 'cidadela', teste_trono: 'trono' },
+  SALAS: { teste_pantano: 'pantano', teste_pantano_vivo: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas', teste_jardim: 'jardim', teste_ambar: 'ambar', teste_cidadela: 'cidadela', teste_trono: 'trono', teste_coracao: 'coracao' },
   LISTA: {
     pantano: {
       chao: { b: [64, 64, 512, 512], k: .5 },                                  // por dentro da terra (emenda nos 4 lados)
@@ -324,16 +324,47 @@ const Cenarios = {
         turibulo: { b: [1144, 0, 1336, 368], h: 164, p: 2, g: [.5, .62] },
       },
     },
+    // Câmara do Coração: arte pintada em HD (não é pixel art), com a cena sempre inteira na tela.
+    // cena = fundo.webp (longe + coração) e perto.webp, já sem o verde; suave = recorte com borda macia
+    coracao: {
+      cena: { luz: .1 }, suave: true,
+      chao: { b: [68, 68, 700, 700], k: .5 },
+      topo: { b: [764, 64, 1980, 328], k: .42, linha: 74, grama: 80, some: [250, 326] },
+      lado: { b: [1772, 452, 1984, 1084], k: .42, linha: 1976, some: [1776, 1862] },
+      teto: { b: [68, 768, 1020, 1088], k: .42, linha: 900, some: [768, 810] },
+      plataforma: { b: [760, 448, 1680, 704], k: .3, linha: 456, ponta: 160 },
+      espinhos: { b: [1084, 816, 1676, 1088], k: .24 },
+      luz: '#ff5a3c',
+      pe: ['correntes', 'entulho'],
+      piso: {
+        correntes: { b: [1576, 224, 2008, 488], h: 78, p: 2, inteiro: 1 },
+        entulho: { b: [1560, 680, 2020, 996], h: 96, p: 2, inteiro: 1 },
+        velas: { b: [560, 610, 968, 1006], h: 112, p: 2, g: [.5, .35] },
+        cristal: { b: [84, 1110, 430, 1510], h: 124, p: 2, g: [.5, .5] },
+        pedaco: { b: [72, 592, 440, 968], h: 128, p: 1 },
+        braseiro: { b: [1130, 30, 1430, 496], h: 164, p: 2, g: [.5, .35] },
+        gancheira: { b: [1136, 528, 1424, 1006], h: 196, p: 2 },
+        coluna: { b: [148, 72, 368, 494], h: 204, p: 3 },
+        estatua: { b: [660, 28, 876, 494], h: 214, p: 0 },
+      },
+      alto: {
+        gancho: { b: [704, 1048, 832, 1510], h: 160, p: 2 },
+        lanterna: { b: [1150, 1048, 1410, 1510], h: 164, p: 2, g: [.5, .66] },
+        estalactite: { b: [1636, 1054, 1940, 1494], h: 160, p: 2 },
+      },
+    },
   },
   prontos: {}, baixando: {},
 
   // ---------- fundo em vídeo (teste pedido pelo Sato, 2026-12-25) ----------
   // A cena inteira vem no vídeo, sem som, no lugar das 3 camadas. h = altura em px do jogo; cruza = segundos em que o
   // fim se mistura com o começo, para a volta não dar um pulo.
-  VIDEOS: { teste_pantano_vivo: { src: 'img/cenarios/pantano/fundo.mp4?v=1', h: 290, cruza: 1.4 } },
+  // Na Câmara do Coração o vídeo já vem montado (longe + coração, sem o verde) e emenda sozinho: cruza 0.
+  VIDEOS: { teste_pantano_vivo: { src: 'img/cenarios/pantano/fundo.mp4?v=1', h: 290, cruza: 1.4 }, teste_coracao: { src: 'img/cenarios/coracao/fundo.mp4?v=1', cruza: 0 } },
+  animado: Store.get('db_fundo_animado') !== '0', // interruptor "Fundo animado" do Menu
   vivos: {},
   async carregaVideo(id) {
-    const D = this.VIDEOS[id]; if (!D || this.vivos[id]) return true;
+    const D = this.VIDEOS[id]; if (!D || this.vivos[id] || !this.animado) return true;
     try {
       const r = await fetch(D.src); if (!r.ok) throw new Error('HTTP ' + r.status);
       const url = URL.createObjectURL(await r.blob());
@@ -359,35 +390,65 @@ const Cenarios = {
     return V.c;
   },
   fundoVivo(id, bg) {
-    const V = this.vivos[id]; if (!V) return bg;
+    const V = this.animado && this.vivos[id]; if (!V) return bg;
     const h = this.VIDEOS[id].h, W = Math.round(V.c.width * h / V.c.height), nada = makeCanvas(1, 1)[0];
     return { ...bg, far: { get img() { return Cenarios.quadro(V); }, y: 0, h }, mid: nada, near: null, rays: null, LW: W * 2, LH: h };
   },
+  // cena inteira na tela (Câmara do Coração): o fundo e a frente andam só um pouco, cada um dentro da sua sobra, então a
+  // borda nunca aparece e o coração fica centrado. Tela larga demais: a cena cresce junto
+  fundoCena(id) {
+    const nome = this.SALAS[id], P = this.prontos[nome], L = this.LISTA[nome].cena, pronto = {};
+    const parada = (k, w, h) => { // imagem já no tamanho da tela, refeita só quando a tela muda
+      const q = pronto[k], W = Math.round(w * RS), H = Math.round(h * RS); if (q && q.width === W && q.height === H) return q;
+      const [c, g] = makeCanvas(W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(P.cena[k], 0, 0, W, H); return pronto[k] = c;
+    };
+    const desenha = (g, cx) => {
+      const r = P.cena[0].width / P.cena[0].height, w = Math.max(VIEW_H * r, VIEW_W + 24), h = w / r, y = (VIEW_H - h) * .3, sobra = (w - VIEW_W) / 2 - 3;
+      const anda = Math.max(-1, Math.min(1, cx / Math.max(1, World.w * T - VIEW_W) * 2 - 1)), x = v => (VIEW_W - w) / 2 - anda * Math.min(v, sobra);
+      const V = this.animado && this.vivos[id];
+      g.save(); g.imageSmoothingEnabled = true;
+      g.drawImage(V ? this.quadro(V) : parada(0, w, h), x(48), y, w, h);
+      g.drawImage(parada(1, w, h), x(64), y, w, h);
+      if (L.luz) { g.fillStyle = `rgba(8,2,4,${L.luz})`; g.fillRect(0, 0, VIEW_W, VIEW_H); } // um pouco mais escuro: o herói se destaca
+      g.restore();
+    };
+    return { desenha, style: Scenery.style(id), key: RefArt.bgKey(id) };
+  },
+  // liga ou desliga na hora; ligando dentro da fase, baixa o vídeo e troca quando ele estiver pronto
+  async ligaAnimado(v) {
+    this.animado = v; Store.set('db_fundo_animado', v ? '1' : '0'); this.botao();
+    const id = World.id; if (!this.VIDEOS[id]) return;
+    if (!v) this.paraVideos(); else if (!await this.carregaVideo(id)) UI.toast('O fundo animado não abriu. Fica o fundo parado.', 'warn');
+    if (World.id !== id || this.LISTA[this.SALAS[id]].cena) return;
+    const def = ROOMS[id]; World.bg = def._bg = RefArt.buildBg(def.theme, World.room.seed, id);
+  },
+  botao() { const b = document.getElementById('m-fundo'); if (b) { b.textContent = 'Fundo animado: ' + (this.animado ? 'ligado' : 'desligado'); b.setAttribute('aria-pressed', this.animado); } },
   paraVideos(menos) { for (const id in this.vivos) if (id !== menos) this.vivos[id].v.forEach(e => e.pause()); },
 
   // baixa e recorta as peças; devolve true se deu certo
   carrega(nome) {
     if (this.prontos[nome]) return Promise.resolve(true);
     return this.baixando[nome] = this.baixando[nome] || (async () => {
-      const im = await Promise.all(['longe', 'meio', 'perto', 'tiles', 'enfeites'].map(a => Loader.img(`img/cenarios/${nome}/${a}.webp?v=${this.V}`)));
+      const cena = !!this.LISTA[nome].cena, im = await Promise.all((cena ? ['fundo', 'fundo', 'perto', 'tiles', 'enfeites'] : ['longe', 'meio', 'perto', 'tiles', 'enfeites']).map(a => Loader.img(`img/cenarios/${nome}/${a}.webp?v=${this.V}`)));
       if (im.some(i => !i)) { delete this.baixando[nome]; return false; }
       const D = this.LISTA[nome], P = { luz: D.luz, piso: [], alto: [] };
-      im.slice(0, 3).forEach((i, n) => { RefArt.img[`bgC_${nome}_p${n + 1}`] = i; });
-      for (const k of ['chao', 'topo', 'lado', 'teto', 'plataforma', 'espinhos']) P[k] = this.peca(im[3], D[k], k === 'lado');
+      if (cena) P.cena = [im[0], im[2]]; else im.slice(0, 3).forEach((i, n) => { RefArt.img[`bgC_${nome}_p${n + 1}`] = i; });
+      for (const k of ['chao', 'topo', 'lado', 'teto', 'plataforma', 'espinhos']) P[k] = this.peca(im[3], D[k], k === 'lado', D.suave);
       P.lado2 = this.espelho(P.lado);
-      for (const g of ['piso', 'alto']) for (const [id, d] of Object.entries(D[g])) P[g].push({ ...d, id, im: this.recorta(im[4], d.b, d.h / (d.b[3] - d.b[1])) });
+      for (const g of ['piso', 'alto']) for (const [id, d] of Object.entries(D[g])) P[g].push({ ...d, id, im: this.recorta(im[4], d.b, d.h / (d.b[3] - d.b[1]), D.suave) });
       this.prontos[nome] = P; return true;
     })();
   },
-  recorta(im, [x0, y0, x1, y1], k) {
+  recorta(im, [x0, y0, x1, y1], k, suave) {
     const w = Math.max(1, Math.round((x1 - x0) * k)), h = Math.max(1, Math.round((y1 - y0) * k)), [c, g] = makeCanvas(w, h);
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, x0, y0, x1 - x0, y1 - y0, 0, 0, w, h);
+    if (suave) return c;
     const d = g.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] >= 110 ? 255 : 0; // borda nítida
     g.putImageData(d, 0, 0); return c;
   },
   // peça dos tiles já reduzida, sumindo para dentro da terra; linha = distância até a borda, em meio-pixel
-  peca(im, d, vert) {
-    const c = this.recorta(im, d.b, d.k), g = c.getContext('2d'), o = d.b[vert ? 0 : 1];
+  peca(im, d, vert, suave) {
+    const c = this.recorta(im, d.b, d.k, suave), g = c.getContext('2d'), o = d.b[vert ? 0 : 1];
     if (d.some) {
       const [a, b] = d.some.map(v => (v - o) * d.k), gr = vert ? g.createLinearGradient(a, 0, b, 0) : g.createLinearGradient(0, a, 0, b), dentro = d.some[0] > d.linha;
       gr.addColorStop(0, `rgba(0,0,0,${dentro ? 0 : 1})`); gr.addColorStop(1, `rgba(0,0,0,${dentro ? 1 : 0})`);
@@ -905,6 +966,37 @@ ROOMS.teste_trono = {
   ],
 };
 Scenery.ROOM_STYLE.teste_trono = 'void';
+// Câmara do Coração: chão baixo e meio da sala livre, para o coração aparecer inteiro
+ROOMS.teste_coracao = {
+  name: 'Teste · Câmara do Coração do Mundo', teste: true, enfeites: [['braseiro', 3, 16], ['estatua', 21, 18], ['velas', 25, 18], ['cristal', 34, 18], ['estatua', 38, 18], ['braseiro', 56, 16]], tier: 13, level: 1, spawn: [6, 17], doors: {},
+  theme: { top: '#0c0406', bot: '#2a1014', tree: '#160a0c', far: '#34161a', dark: 0.16 },
+  map: [
+    row(['#', 60]),
+    row(['#', 7], ['.', 46], ['#', 7]),
+    row('###', ['.', 54], '###'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 14], 'f', ['.', 26], 'f', ['.', 14], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 6], ['=', 8], ['.', 28], ['=', 8], ['.', 6], '##'),
+    row('##', ['.', 56], '##'),
+    row('#####', ['.', 50], '#####'),
+    row('#####', ['.', 8], 'c', ['.', 11], 's', ['.', 8], 's', ['.', 11], 'c', ['.', 8], '#####'),
+    row(['#', 17], '...', ['#', 20], '...', ['#', 17]),
+    row(['#', 17], '^^^', ['#', 20], '^^^', ['#', 17]),
+    row(['#', 60]),
+  ],
+};
+Scenery.STYLES.coracao = { flora: 'ruins', stone: true, grass: ['#2a2220', '#4a3c38', '#6a5a54', '#a08c80'], dirt: ['#241c1c', '#171112', '#3a2e2c', '#0a0708'], wood: ['#3a2c20', '#5a4630', '#7a6242'], light: '#ffb8a0', mist: '#a05858', decor: 'ruins', glow: '#ff5a3c' };
+Ambience.KINDS.coracao = [{ k: 'leaf', rate: .12, cols: ['#5e5654', '#4a4240', '#786c68'] }, { k: 'ember', max: 10, col: '#ff7a3a' }]; // cinza caindo e brasas
+Scenery.ROOM_STYLE.teste_coracao = 'coracao';
 Scenery.ROOM_STYLE.teste_ambar = 'amber';
 Scenery.ROOM_STYLE.teste_jardim = 'crystal';
 Scenery.ROOM_STYLE.teste_copa = 'canopy'; Scenery.ROOM_STYLE.teste_ninhal = 'sky'; Scenery.ROOM_STYLE.teste_ruinas = 'ruins';
@@ -919,7 +1011,7 @@ Scenery.ROOM_STYLE.teste_pantano = Scenery.ROOM_STYLE.teste_pantano_vivo = 'swam
   const chave = RefArt.bgKey, tiles = RefArt.buildTiles, fundo = RefArt.buildBg, entraSala = Game.enterRoom;
   RefArt.bgKey = function (id) { const n = Cenarios.da(id); return n ? 'C_' + n : chave.call(this, id); }; // o fundo é montado por RefArt.buildBgM
   RefArt.buildTiles = function (room) { return Cenarios.da(room.id) ? Cenarios.tiles(room) : tiles.call(this, room); };
-  RefArt.buildBg = function (theme, seed, id) { return Cenarios.fundoVivo(id, fundo.apply(this, arguments)); };
+  RefArt.buildBg = function (theme, seed, id) { const n = Cenarios.da(id); return n && Cenarios.LISTA[n].cena ? Cenarios.fundoCena(id) : Cenarios.fundoVivo(id, fundo.apply(this, arguments)); };
   Game.enterRoom = function (id) { Cenarios.paraVideos(id); return entraSala.apply(this, arguments); }; // vídeo só roda na sala dele
   // na fase de teste: monstros sem recompensa, o AUTO não vai embora e morrer não deixa eco
   const nasce = Game.spawnEnemy, avanca = Game.checkAdvance, morre = Game.die;
@@ -930,4 +1022,6 @@ Scenery.ROOM_STYLE.teste_pantano = Scenery.ROOM_STYLE.teste_pantano_vivo = 'swam
     const f = S.frags; S.frags = 0; morre.call(this); S.frags = f; writeSave();
   };
 })();
-Cenarios.build();
+Cenarios.build(); Cenarios.botao();
+document.getElementById('m-fundo').addEventListener('click', () => Cenarios.ligaAnimado(!Cenarios.animado));
+document.addEventListener('visibilitychange', () => { if (document.hidden) Cenarios.paraVideos(); }); // volta sozinho no próximo quadro

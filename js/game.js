@@ -1754,11 +1754,14 @@ const Game = {
       }
       for (let x = ox; x < VIEW_W; x += bg.LW) ctx.drawImage(img, x, oy);
     };
+    if (bg.desenha) bg.desenha(ctx, cx); // cena inteira (js/cenarios.js)
+    else {
     layer(bg.far, .2, .1);
     ctx.fillStyle = 'rgba(120,200,160,.04)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     if (bg.rays) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .75 + Math.sin(f * .012) * .25; layer(bg.rays, .3, .15); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     if (bg.front) { layer(bg.mid, .35, .15); layer(bg.near, .55, .25); layer(bg.front, .75, .35); } // Médio: 4 planos
     else { layer(bg.mid, .45, .2); if (bg.near) layer(bg.near, .7, .35); }
+    }
 
     // chão em meio-pixel (k = 2, js/refart.js) desenha só o pedaço da tela
     const tk = World.tiles.k || 1;
