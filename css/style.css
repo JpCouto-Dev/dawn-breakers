@@ -16,6 +16,9 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* a Georgia desenha os números com alturas diferentes (0, 1 e 2 baixos): aqui ficam todos da mesma altura (pedido do Sato, 2026-12-27).
+   O !important é porque todo "font:" volta isto ao normal */
+*, ::before, ::after { font-variant-numeric: lining-nums !important; }
 html, body { height: 100%; background: #050605; overflow: hidden; }
 body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--txt); font-size: 12px; user-select: none; }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
