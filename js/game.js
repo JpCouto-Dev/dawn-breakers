@@ -91,6 +91,7 @@ function readSave(id = SLOT) {
       // armas de antes de 2026-12-27 não tinham classe: ficam com a do personagem
       if (sl && o.gear) for (const it of [...Object.values(o.gear.equip || {}), ...(o.gear.bag || [])]) if (it && it.slot === 'arma' && !it.cls) it.cls = sl.cls;
       if (o.gear) for (const it of [...Object.values(o.gear.equip || {}), ...(o.gear.bag || [])]) Gear.converte(it);
+      if (o.gear) Gear.guardaFuturo(o.gear);
       if (sl && sl.cls === 'arqueiro' && !o.flags.giftLegendRings && typeof RING_ELEMENTS !== 'undefined') {
         const R = o.rings = (o.rings && typeof o.rings === 'object') ? o.rings : {};
         R.list = R.list || []; R.seq = R.seq || 1; if (R.eq === undefined) R.eq = null; R.last = R.last || [];
@@ -131,6 +132,10 @@ const Stats = {
   dmg() { return Math.floor((6 + this.attr('for') * 2 + Math.floor(S.level * 0.8) + Gear.sum('dmg')) * (S.items.ambar ? 1.1 : 1) * (1 + Rings.dmgBonus()) * Transform.mult() * (typeof Skills !== 'undefined' ? Skills.dmgMult() : 1)); },
   crit() { return Math.min(.75, this.attr('pre') * .01 + (S.items.ferrao ? .05 : 0) + Gear.sum('crit') / 100); },
   block() { return Math.min(.5, Gear.sum('block') / 100); },
+  // multiplicador do golpe comum (espada, flecha e orbe); as habilidades usam Skills.forca
+  golpe() { return 1 + Gear.sum('golpe') / 100; },
+  // parte do dano recebido que a Defesa tira: pontos / (pontos + valor do nível de quem ataca)
+  defesa(lv = Game.areaLevel()) { const d = Gear.sum('def'); return d / (d + 20 + 4 * lv); },
   // recarga do golpe em quadros; x2 = metade da velocidade de ataque nas 3 classes (pedido do usuário)
   atkCD() { return Math.max(8, 19 - this.attr('agi')) * 2; },
   fragMult() { return (1 + this.attr('frt') * .1) * (S.items.po ? 1.25 : 1) * (S.items.escama ? 1.15 : 1) * (1 + Gear.sum('frag') / 100); },
@@ -1383,7 +1388,7 @@ const Game = {
     if (e.imune) { if (!(e.imuneT > this.frame)) { e.imuneT = this.frame + 12; FX.num(e.cx, e.y - 2, 'IMUNE', '#ffd27a'); FX.burst(e.cx, e.cy, 6, ['#ffd27a', '#ffffff'], { speed: 2, life: 14 }); } return; }
     const base = Stats.dmg();
     const crit = Math.random() < Stats.crit() + (o.critAdd || 0); // critAdd: Chuva de Flechas
-    const mult = o.mult !== undefined ? o.mult : (p.meleeMult || 1);
+    const mult = o.mult !== undefined ? o.mult : (p.meleeMult || 1) * Stats.golpe();
     const dmg = Math.max(1, Math.round((base + Math.floor(Math.random() * 3) - 1) * mult)) * (crit ? 2 : 1);
     const dir = o.dir !== undefined ? o.dir : p.atkDir === 'fwd' ? p.facing : Math.sign(e.cx - p.cx) || p.facing;
     e.hurt(dmg, dir);
@@ -1427,6 +1432,7 @@ const Game = {
     p.state = 'normal';
     if (this.arena && !this.arena.over) dmg *= arenaDiff().dmg;
     dmg = Math.round(dmg * HP_UNIT * this.dmgScale()); // 1, 2, 3 "máscaras" em vida, crescendo com o nível da área
+    dmg = Math.round(dmg * (1 - Stats.defesa()));
     if (typeof Skills !== 'undefined') dmg = Math.round(dmg * (1 - Skills.defense())); // Corte Giratório: defesa
     p.hp = Math.max(0, p.hp - dmg); FX.num(p.cx, p.y - 10, '-' + fmt(dmg), '#ff4a4a'); p.inv = 75; p.kbT = 14; p.dashT = 0; p.healT = 0;
     if (this.arena && !this.arena.over) this.arena.hurt = (this.arena.hurt || 0) + dmg;

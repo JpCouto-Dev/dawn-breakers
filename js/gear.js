@@ -24,10 +24,12 @@ const GEAR_STATS = {
   soul: { name: 'Mana', fmt: v => `+${v}% de Mana por golpe`, v: (t, R) => Math.round((3 + t * .8) * R), w: .4 },
   heal: { name: 'Cura', fmt: v => `cura ${v}% mais rápida`, v: (t, R) => Math.round((2 + t * .5) * R), w: .5 },
   luck: { name: 'Sorte', fmt: v => `+${v}% de Gold em dobro`, v: (t, R) => Math.round((1 + t * .3) * R), w: 1 },
-  // força das habilidades Q e E (pedido do Sato, 2026-12-27); a soma dos itens para em HAB_MAX
+  // pedidos do Sato (2026-12-27), sem teto para não travar tiers futuros: força das habilidades Q e E, dano do golpe
+  // comum e Defesa em pontos (a redução sai de Stats.defesa e nunca chega a 100%)
   hab: { name: 'Habilidade', fmt: v => `+${v}% de força nas habilidades`, v: (t, R) => Math.round((2 + t * .8) * R), w: 1 },
+  golpe: { name: 'Golpe', fmt: v => `+${v}% de dano no golpe comum`, v: (t, R) => Math.round((2 + t * .8) * R), w: 1 },
+  def: { name: 'Defesa', fmt: v => `+${v} de defesa`, v: (t, R) => Math.round((2 + t * .85) * R), w: 1.15 },
 };
-const HAB_MAX = 100;
 // bônus extras não repetem o atributo principal; o dano bônus vale metade
 const AFFIX_POOL = ['dmg', 'hp', 'block', 'xp', 'crit', 'frag', 'luck', 'hab']; // 'heal' saiu com a cura por Mana; 'soul' saiu com o ganho de Mana por golpe
 
@@ -37,10 +39,14 @@ const GEAR_SLOTS = {
   escudo: { name: 'Escudo', icon: '🛡️', main: 'block', bases: ['Broquel', 'Rodela', 'Escudo', 'Pavês', 'Baluarte', 'Muralha', 'Bastião'] },
   capa: { name: 'Capa', icon: '🧣', main: 'xp', bases: ['Manto', 'Capa', 'Xale', 'Véu', 'Mortalha', 'Asa', 'Sudário'] },
   // pedido do Sato (2026-12-27). peso: estas peças dão metade dos atributos, para nove peças não desequilibrarem o jogo
-  elmo: { name: 'Elmo', icon: '🪖', main: 'hp', peso: .5, bases: ['Capuz', 'Chapéu', 'Elmo', 'Tiara', 'Capacete', 'Máscara', 'Coroa'] },
+  elmo: { name: 'Elmo', icon: '🪖', main: 'def', peso: .5, bases: ['Capuz', 'Chapéu', 'Elmo', 'Tiara', 'Capacete', 'Máscara', 'Coroa'] },
   calca: { name: 'Calça', icon: '👖', main: 'hp', peso: .5, bases: ['Calça', 'Calção', 'Perneiras', 'Grevas', 'Saiote', 'Coxotes', 'Calça de Guerra'] },
-  bota: { name: 'Bota', icon: '🥾', main: 'frag', peso: .5, bases: ['Botina', 'Bota', 'Coturno', 'Borzeguim', 'Greva', 'Sabatão', 'Escarpe'] },
-  luva: { name: 'Luva', icon: '🧤', main: 'hab', peso: .5, bases: ['Luva', 'Braçadeira', 'Munhequeira', 'Manopla', 'Punho', 'Garra', 'Guante'] },
+  bota: { name: 'Bota', icon: '🥾', main: 'hab', peso: .5, bases: ['Botina', 'Bota', 'Coturno', 'Borzeguim', 'Greva', 'Sabatão', 'Escarpe'] },
+  luva: { name: 'Luva', icon: '🧤', main: 'golpe', peso: .5, bases: ['Luva', 'Braçadeira', 'Munhequeira', 'Manopla', 'Punho', 'Garra', 'Guante'] },
+};
+// peças para depois do lançamento (pedido do Sato, 2026-12-27): não caem e o espaço fica "Em breve". Para ligar: passar a
+// linha para GEAR_SLOTS, tirar o soon em js/corpo.js, devolver gear.guardado à mochila e pôr a peça no sorteio do servidor
+const GEAR_FUTURO = {
   amuleto: { name: 'Amuleto', icon: '📿', main: 'crit', peso: .5, bases: ['Colar', 'Cordão', 'Corrente', 'Pingente', 'Medalhão', 'Talismã', 'Amuleto'] },
 };
 const GEAR_MATERIALS = ['de Musgo', 'de Raiz', 'de Casco', 'de Pedra', 'de Seiva', 'dos Ventos', 'Celeste', 'de Cristal', 'do Pântano', 'de Âmbar', 'da Cidadela', 'do Vazio', 'do Vazio'];
@@ -89,8 +95,21 @@ const Gear = {
     if (slot === 'arma') { const C = Object.keys(CLASSES); it.cls = cls || C[Math.floor(Math.random() * C.length)]; }
     return it;
   },
-  // as primeiras luvas (2026-12-27) tinham Dano como principal: passam a ter Habilidade
-  converte(it) { if (it && it.slot === 'luva' && it.main.k === 'dmg') it.main = { k: 'hab', v: Math.max(1, GEAR_STATS.hab.v(it.t, RARITIES[it.r].mult * GEAR_SLOTS.luva.peso)) }; },
+  // tira do uso as peças de GEAR_FUTURO que já tinham caído; ficam no save, em gear.guardado, para quando voltarem
+  guardaFuturo(g) {
+    const fora = it => it && GEAR_FUTURO[it.slot], L = [...Object.values(g.equip || {}), ...(g.bag || [])].filter(fora);
+    for (const k in GEAR_FUTURO) if (g.equip) delete g.equip[k];
+    if (!L.length) return;
+    g.bag = (g.bag || []).filter(it => !fora(it)); g.guardado = (g.guardado || []).concat(L);
+  },
+  // o atributo principal de algumas peças mudou em 2026-12-27: a peça antiga ganha o de hoje, com o valor do tier e da raridade.
+  // Se o novo principal já era um bônus dela, o bônus passa a ser o principal antigo, para não repetir
+  converte(it) {
+    const d = it && GEAR_SLOTS[it.slot]; if (!d || !it.main || it.main.k === d.main) return;
+    const era = it.main.k;
+    for (const a of it.aff || []) if (a.k === d.main) a.k = era;
+    it.main = { k: d.main, v: Math.max(1, GEAR_STATS[d.main].v(it.t, RARITIES[it.r].mult * (d.peso || 1))) };
+  },
   // arma só serve na própria classe; armadura, escudo e capa servem em todas (arma antiga sem classe = a do personagem)
   serve(it) { return !it.cls || it.cls === CLS; },
 

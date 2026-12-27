@@ -984,8 +984,7 @@ const Skills = {
   rain: [],        // Chuva de Flechas: flechas que ainda vão cair
   def() { return SKILLS[CLS] || SKILLS.andarilho; },
   // Espírito (pedido do Sato, 2026-12-27), por ponto: +2% no dano e na cura das habilidades e -1% no custo de Mana
-  // os itens com Habilidade somam até HAB_MAX%
-  forcaItens() { return Math.min(HAB_MAX, Gear.sum('hab')); },
+  forcaItens() { return Gear.sum('hab'); },
   forca() { return 1 + Stats.attr('esp') * .02 + this.forcaItens() / 100; },
   custo(d) { return Math.max(1, Math.round(d.cost * (1 - Stats.attr('esp') * .01))); },
   ready() { return this.cdT <= 0 && S.essence >= this.custo(this.def()); },

@@ -11,7 +11,7 @@ const Status = {
   MAIS: 5,
   ICONE: { for: 'arm', agi: 'swirl', pre: 'target', vit: 'heart', esp: 'spark', frt: 'clover', sab: 'bookblue' },
 
-  // os 7 valores do rodapé antigo e a força das habilidades
+  // os 7 valores do rodapé antigo e os que vieram com as peças novas
   BUILD: [
     ['Dano', () => Stats.dmg(), v => fmt(v)],
     ['Crítico', () => Stats.crit(), v => (v * 100).toFixed(1).replace('.', ',') + '%'],
@@ -20,13 +20,15 @@ const Status = {
     ['Vida', () => Stats.maxHp(), v => fmt(v)],
     ['Gold', () => Stats.fragMult(), v => 'x' + v.toFixed(2).replace('.', ',')],
     ['XP', () => Stats.xpMult(), v => 'x' + v.toFixed(2).replace('.', ',')],
+    ['Golpe comum', () => Stats.golpe(), v => 'x' + v.toFixed(2).replace('.', ',')],
+    ['Defesa', () => Stats.defesa(), v => '-' + (v * 100).toFixed(1).replace('.', ',') + '% de dano'],
     ['Habilidades', () => Skills.forca(), v => 'x' + v.toFixed(2).replace('.', ',')],
   ],
   // valor real que cada atributo muda: linha do BUILD, como escrever a diferença
   EFEITO: {
     for: [0, d => `${fmt(d)} de dano`], agi: [3, d => `${fmt(d)} de recarga`], pre: [1, d => (d * 100).toFixed(1).replace('.', ',') + '% de crítico'],
     vit: [4, d => `${fmt(d)} de vida`], frt: [5, d => d.toFixed(2).replace('.', ',') + ' em Gold'], sab: [6, d => d.toFixed(2).replace('.', ',') + ' em XP'],
-    esp: [7, d => (d * 100).toFixed(0) + '% de força nas habilidades'],
+    esp: [9, d => (d * 100).toFixed(0) + '% de força nas habilidades'],
   },
 
   // ---------- contas ----------

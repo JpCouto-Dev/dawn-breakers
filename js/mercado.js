@@ -3,11 +3,11 @@
 //  Mercado entre jogadores, em teste (pedido do Sato, 2026-12-27). Abre em ADMIN > Recursos.
 //  - Com conta: online. Um jogador anuncia e outro compra, em Gold ou Rubi. Saldo e itens são os do servidor
 //    (funções mercado_* em supabase/migrations), que hoje vêm de um kit de teste.
-//  - Sem conta: demonstração, com vendedores inventados, guardada neste navegador (db_mercado_teste2).
+//  - Sem conta: demonstração, com vendedores inventados, guardada neste navegador (db_mercado_teste3).
 //  Nos dois casos não lê nem muda o Gold e os itens do personagem: eles ainda ficam no navegador.
 // ============================================================
 const Mercado = {
-  KEY: 'db_mercado_teste2', TAXA: 10, GOLD: 1000000, RUBI: 500, MIN: 2,
+  KEY: 'db_mercado_teste3', TAXA: 10, GOLD: 1000000, RUBI: 500, MIN: 2,
   MOEDA: { gold: { nome: 'Gold', ic: 'frag' }, rubi: { nome: 'Rubis', ic: 'ruby' } },
   VEND: ['Vendedor A', 'Vendedor B', 'Vendedor C', 'Vendedor D', 'Vendedor E'],
   ABAS: [['comprar', 'Comprar'], ['vender', 'Vender'], ['meus', 'Meus anúncios'], ['hist', 'Histórico']],
@@ -37,7 +37,7 @@ const Mercado = {
   anota(tx) { this.d.hist.unshift({ em: Date.now(), tx }); this.d.hist.length = Math.min(40, this.d.hist.length); },
 
   // ---------- online (com conta) ----------
-  peca2(i) { const [main, ...aff] = i.atributos; return { id: i.id, slot: i.peca, cls: i.classe || undefined, r: i.r, t: i.t, main, aff, up: i.forja, spent: i.gasto, name: GEAR_SLOTS[i.peca].name }; },
+  peca2(i) { const [main, ...aff] = i.atributos; return { id: i.id, slot: i.peca, cls: i.classe || undefined, r: i.r, t: i.t, main, aff, up: i.forja, spent: i.gasto, name: (GEAR_SLOTS[i.peca] || GEAR_FUTURO[i.peca]).name }; },
   async rpc(fn, args) {
     const { data, error } = await Nuvem.cliente.rpc(fn, { p_slot: SLOT, ...args });
     if (error) throw new Error(/fetch|network/i.test(error.message) ? 'Sem conexão com o servidor' : error.message);
@@ -50,8 +50,8 @@ const Mercado = {
     if (this.box !== cx || !cx) return;
     const antes = this.ultima, v = j.vendas.filter(x => x.vendi);
     this.d = {
-      gold: j.gold, rubi: j.rubi, bag: j.itens.map(i => this.peca2(i)),
-      an: j.anuncios.map(a => ({ id: a.id, it: this.peca2(a.item), m: a.moeda, preco: a.preco, vend: a.vend, meu: a.meu, minha: a.minha, em: 1 })),
+      gold: j.gold, rubi: j.rubi, bag: j.itens.filter(i => GEAR_SLOTS[i.peca]).map(i => this.peca2(i)),
+      an: j.anuncios.filter(a => GEAR_SLOTS[a.item.peca]).map(a => ({ id: a.id, it: this.peca2(a.item), m: a.moeda, preco: a.preco, vend: a.vend, meu: a.meu, minha: a.minha, em: 1 })),
       hist: j.vendas.map(x => { const n = Gear.title(this.peca2(x.item)); return { em: x.em, tx: x.vendi ? `Vendeu ${n}: recebeu ${this.valor(x.preco - x.taxa, x.moeda)} (taxa ${fmtTudo(x.taxa)})` : `Comprou ${n} por ${this.valor(x.preco, x.moeda)}` }; }),
     };
     this.falhou = this.carrega = false; this.ultima = v.length ? v[0].id : 0;

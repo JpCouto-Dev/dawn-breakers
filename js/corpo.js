@@ -2,13 +2,13 @@
 // ============================================================
 //  Janela Equipamentos (pedido do Sato em 2026-12-19; antes "Inventário", de 2026-12-14).
 //  Mostra só o que está equipado, em volta de um manequim neutro, com o detalhe do slot à direita.
-//  A Mochila (js/inventory.js) guarda o resto. Todos os slots funcionam desde 2026-12-27 (soon: true
-//  deixa um apagado, "Em breve"). Os nomes internos (corpo, p-corpo, tecla 'gear') continuam os antigos.
+//  A Mochila (js/inventory.js) guarda o resto. O Amuleto fica apagado, "Em breve" (soon: true),
+//  até depois do lançamento. Os nomes internos (corpo, p-corpo, tecla 'gear') continuam os antigos.
 // ============================================================
 
 // na ordem do teclado; o lugar de cada um na tela está no CSS (.cp-slot.s-...)
 const CORPO_SLOTS = {
-  amuleto: { n: 'Amuleto', ic: 'amulet', gear: true },
+  amuleto: { n: 'Amuleto', ic: 'amulet', soon: true },
   elmo: { n: 'Elmo', ic: 'helmet', gear: true },
   capa: { n: 'Capa', ic: 'cape', gear: true },
   arma: { n: 'Arma', ic: 'sword', gear: true },
@@ -19,7 +19,7 @@ const CORPO_SLOTS = {
   luva: { n: 'Luva', ic: 'glove', gear: true },
   anel: { n: 'Anel', ic: 'ring' },
 };
-const CORPO_TOTAL = ['dmg', 'hp', 'block', 'crit', 'xp', 'frag', 'luck', 'hab'];
+const CORPO_TOTAL = ['dmg', 'hp', 'block', 'crit', 'xp', 'frag', 'luck', 'hab', 'golpe', 'def'];
 
 const Corpo = {
   sel: 'arma', _html: null,
@@ -162,7 +162,7 @@ const Corpo = {
     let rows, desc = '';
     if (s.it) {
       const it = s.it, st = Gear.stats(it), n = Inv.nota(it);
-      rows = Object.entries(st).map(([q, v]) => l(INV_STAT_ICON[q], GEAR_STATS[q].name, q === 'hp' ? '+' + fmt(v * HP_UNIT) : q === 'dmg' ? '+' + fmt(v) : `+${v}%`)).join('') +
+      rows = Object.entries(st).map(([q, v]) => l(INV_STAT_ICON[q], GEAR_STATS[q].name, q === 'hp' ? '+' + fmt(v * HP_UNIT) : q === 'dmg' || q === 'def' ? '+' + fmt(v) : `+${v}%`)).join('') +
         (it.up ? l('hammer', 'Forja', `+${it.up} de ${Gear.upMax(it)}`) : '') + l('star', 'Nota', `${n.toFixed(1).replace('.', ',')} · ${Inv.grade(n)}`);
     } else {
       const R = RING_RARITIES[s.ring.r];

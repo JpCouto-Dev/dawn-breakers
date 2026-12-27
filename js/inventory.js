@@ -13,10 +13,10 @@ const INV_TABS = [['all', 'Todos'], ['cons', 'Consumíveis'], ['equip', 'Equipam
 // aviso no meio da grade quando o filtro não tem nada
 const INV_VAZIO = { all: 'Sua mochila está vazia', cons: 'Nenhum consumível ainda', equip: 'Nenhum equipamento ainda', mat: 'Nenhum material ainda', fav: 'Nenhum favorito ainda' };
 const INV_SORTS = [['nota', 'Nota'], ['rar', 'Raridade'], ['nome', 'Nome'], ['qtd', 'Quantidade']];
-// os 7 eixos do gráfico (atributos que os equipamentos dão)
-const INV_AXES = [['dmg', 'Dano', '#ff9a6a'], ['hp', 'Vida', '#ff6a7a'], ['block', 'Bloqueio', '#6ab8ff'], ['crit', 'Crítico', '#ffd060'], ['hab', 'Habilidade', '#7de0c8'], ['xp', 'XP', '#c08aff'], ['frag', 'Gold', '#9db2c2']];
-const INV_STAT_ICON = { dmg: 'sword', hp: 'heart', block: 'shield', xp: 'scroll', crit: 'target', frag: 'frag', soul: 'swirl', heal: 'hearth', luck: 'clover', hab: 'spark' };
-const INV_EQ_SLOTS = [['arma', 'ARMA'], ['armadura', 'ARMADURA'], ['escudo', 'ESCUDO'], ['capa', 'CAPA'], ['elmo', 'ELMO'], ['calca', 'CALÇA'], ['bota', 'BOTA'], ['luva', 'LUVA'], ['amuleto', 'AMULETO'], ['anel', 'ANEL']];
+// os 9 eixos do gráfico (atributos que os equipamentos dão)
+const INV_AXES = [['dmg', 'Dano', '#ff9a6a'], ['hp', 'Vida', '#ff6a7a'], ['block', 'Bloqueio', '#6ab8ff'], ['crit', 'Crítico', '#ffd060'], ['hab', 'Habilidade', '#7de0c8'], ['golpe', 'Golpe', '#ffb27a'], ['def', 'Defesa', '#a9c4d8'], ['xp', 'XP', '#c08aff'], ['frag', 'Gold', '#9db2c2']];
+const INV_STAT_ICON = { dmg: 'sword', hp: 'heart', block: 'shield', xp: 'scroll', crit: 'target', frag: 'frag', soul: 'swirl', heal: 'hearth', luck: 'clover', hab: 'spark', golpe: 'arm', def: 'armor' };
+const INV_EQ_SLOTS = [['arma', 'ARMA'], ['armadura', 'ARMADURA'], ['escudo', 'ESCUDO'], ['capa', 'CAPA'], ['elmo', 'ELMO'], ['calca', 'CALÇA'], ['bota', 'BOTA'], ['luva', 'LUVA'], ['anel', 'ANEL']];
 const INV_SLOT_ICON = { arma: 'sword', armadura: 'armor', escudo: 'shield', capa: 'cape', elmo: 'helmet', calca: 'pants', bota: 'boot', luva: 'glove', amuleto: 'amulet', anel: 'ring' };
 
 const Inv = {
@@ -337,7 +337,7 @@ const Inv = {
     const st = Gear.stats(it);
     return Object.keys(st).map(k => {
       const v = st[k], S2 = GEAR_STATS[k];
-      const big = k === 'hp' ? '+' + fmt(v * HP_UNIT) : k === 'dmg' ? '+' + v : '+' + v + '%';
+      const big = k === 'hp' ? '+' + fmt(v * HP_UNIT) : k === 'dmg' || k === 'def' ? '+' + v : '+' + v + '%';
       return `<div class="inv-st"><span class="inv-sti">${this.ic(INV_STAT_ICON[k] || 'spark')}</span><div><b>${S2.name}</b><i class="${k === 'hp' || k === 'dmg' ? 'red' : 'green'}">${big}</i><small>(${S2.fmt(v).replace(/^\+?\S+ (de )?/, '')})</small></div></div>`;
     }).join('');
   },

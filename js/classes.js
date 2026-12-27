@@ -93,7 +93,7 @@ const Cls = {
   // já há tiros no ar que bastam para matar este inimigo? (não gasta outro tiro nele)
   doomed(e) {
     if (e.isBoss || e.hp === undefined) return false;
-    const per = Stats.dmg() * (this.caster() ? ORB_MULT : ARROW_MULT) * .9;
+    const per = Stats.dmg() * (this.caster() ? ORB_MULT : ARROW_MULT) * Stats.golpe() * .9;
     let dmg = 0; for (const s of Game.shots) if (!s.dead && s.target === e) dmg += per;
     return dmg > 0 && dmg >= e.hp;
   },
@@ -190,7 +190,7 @@ class Shot {
     this.dead = true;
     const dir = Math.sign(this.vx) || Game.player.facing;
     if (this.kind === 'arrow') {
-      if (e) Game.hitEnemy(e, { mult: this.mult || ARROW_MULT, critAdd: this.critAdd || 0, dir, ranged: true, angle: Math.atan2(this.vy, this.vx) });
+      if (e) Game.hitEnemy(e, { mult: this.mult || ARROW_MULT * Stats.golpe(), critAdd: this.critAdd || 0, dir, ranged: true, angle: Math.atan2(this.vy, this.vx) });
       else FX.burst(this.x, this.y, 4, Rings.equipped() ? ['#8a6a48', '#c8b090'] : ['#7ec8ff', '#dff4ff'], { speed: 1.2, life: 12, glow: !Rings.equipped() });
       return;
     }
@@ -202,7 +202,7 @@ class Shot {
       if (en.dead || en.untargetable) continue;
       const main = en === e;
       if (!main && Math.hypot(en.cx - this.x, en.cy - this.y) > ORB_RADIUS + en.w / 2) continue;
-      Game.hitEnemy(en, { mult: main ? ORB_MULT : ORB_MULT * ORB_SPLASH, dir: Math.sign(en.cx - this.x) || dir, ranged: true, noSoul: !first, angle: Math.atan2(en.cy - this.y, en.cx - this.x) });
+      Game.hitEnemy(en, { mult: ORB_MULT * (main ? 1 : ORB_SPLASH) * Stats.golpe(), dir: Math.sign(en.cx - this.x) || dir, ranged: true, noSoul: !first, angle: Math.atan2(en.cy - this.y, en.cx - this.x) });
       first = false;
     }
   }

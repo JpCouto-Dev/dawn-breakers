@@ -569,6 +569,7 @@ const Pvp = (() => {
     if (!dmg || p.state === 'dead' || D.fase !== 'luta') return;
     const src = de !== undefined ? de : D.r ? D.r.cx : p.cx;
     if (Math.random() < Stats.block()) { FX.num(p.cx, p.y - 10, 'BLOQUEIO', '#bfe8ff'); Sfx.play('hit'); return; }
+    dmg = Math.round(dmg * (1 - Stats.defesa((D && D.rival && D.rival.nivel) || S.level)));
     if (typeof Skills !== 'undefined') dmg = Math.round(dmg * (1 - Skills.defense()));
     p.hp = Math.max(0, p.hp - dmg);
     FX.num(p.cx, p.y - 10, '-' + fmt(dmg), '#ff4a4a');
