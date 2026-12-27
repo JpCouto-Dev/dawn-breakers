@@ -1848,3 +1848,5 @@ body.small #p-hunts:not(.hidden) { top: 4px !important; max-height: calc(100% - 
 #mk-msg { flex: 1; min-height: 17px; font-size: 13px; color: #8fdc7a; } #mk-msg.ruim { color: #ffb08a; }
 @media (max-width: 720px) { .mk-li { flex-wrap: wrap; gap: 6px 10px; } .mk-nm { flex: 1 1 calc(100% - 70px); } .mk-vd { width: auto; flex: 1; } .mk-pr { width: auto; } }
 @media (max-height: 480px) { .mk-box { height: 98%; gap: 5px; padding: 6px 12px; } .mk-box h2 { font-size: 18px; } .mk-box nav .lj-btn { min-height: 28px; padding: 2px 12px; } }
+.mk-moeda { display: flex; align-items: center; gap: 6px; } .mk-moeda .lj-btn { display: flex; align-items: center; gap: 6px; padding: 4px 10px; } .mk-moeda .pxi { width: 18px; height: 18px; }
+.mk-gold > div + .pxi { margin-left: 12px; } .mk-pr.rubi b { color: #f08a84; }

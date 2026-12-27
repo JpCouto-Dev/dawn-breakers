@@ -1,12 +1,13 @@
 'use strict';
 // ============================================================
 //  Mercado entre jogadores: SÓ A JANELA, para teste (pedido do Sato, 2026-12-27). Abre em ADMIN > Recursos.
-//  Tudo aqui é de mentira: Gold de teste, mochila de teste e vendedores inventados, guardados neste navegador
-//  (db_mercado_teste). Não lê nem muda o Gold e os itens do personagem. O mercado de verdade depende de os
+//  Quem vende escolhe a moeda: Gold ou Rubi (pedido do Sato). Tudo aqui é de mentira: Gold e Rubis de teste, mochila de teste e vendedores inventados, guardados neste navegador
+//  (db_mercado_teste2). Não lê nem muda o Gold e os itens do personagem. O mercado de verdade depende de os
 //  itens e o Gold passarem para o servidor.
 // ============================================================
 const Mercado = {
-  KEY: 'db_mercado_teste', TAXA: 10, GOLD: 1000000,
+  KEY: 'db_mercado_teste2', TAXA: 10, GOLD: 1000000, RUBI: 500, MIN: 2,
+  MOEDA: { gold: { nome: 'Gold', ic: 'frag' }, rubi: { nome: 'Rubis', ic: 'ruby' } },
   VEND: ['Vendedor A', 'Vendedor B', 'Vendedor C', 'Vendedor D', 'Vendedor E'],
   ABAS: [['comprar', 'Comprar'], ['vender', 'Vender'], ['meus', 'Meus anúncios'], ['hist', 'Histórico']],
   box: null, aba: 'comprar', f: null, sel: null, conf: null, _t: 0,
@@ -15,38 +16,39 @@ const Mercado = {
   // cria a peça sem gastar o número de série dos itens do personagem
   peca(t, r) { const g = Gear.ensure(), q = g.seq, it = Gear.make(t, r); g.seq = q; it.id = 'm' + Math.random().toString(36).slice(2, 10); return it; },
   novo() {
-    const rar = () => Gear.rollRarity(0, 2), t = () => 1 + Math.floor(Math.random() * 13), d = { gold: this.GOLD, bag: [], an: [], hist: [] };
-    for (let i = 0; i < 48; i++) { const it = this.peca(t(), rar()); d.an.push({ id: it.id, it, preco: this.arred(this.ref(it) * (.6 + Math.random() * .9)), vend: this.VEND[i % this.VEND.length] }); }
+    const rar = () => Gear.rollRarity(0, 2), t = () => 1 + Math.floor(Math.random() * 13), d = { gold: this.GOLD, rubi: this.RUBI, bag: [], an: [], hist: [] };
+    for (let i = 0; i < 48; i++) { const it = this.peca(t(), rar()); const m = i % 3 ? 'gold' : 'rubi'; d.an.push({ id: it.id, it, m, preco: Math.max(this.MIN, this.arred(this.ref(it, m) * (.6 + Math.random() * .9))), vend: this.VEND[i % this.VEND.length] }); }
     for (let i = 0; i < 8; i++) d.bag.push(this.peca(t(), rar()));
     return d;
   },
   ler() {
     if (this.d) return this.d;
-    try { const d = JSON.parse(Store.get(this.KEY)); if (d && Array.isArray(d.an) && Array.isArray(d.bag) && Array.isArray(d.hist) && Number.isFinite(d.gold)) this.d = d; } catch (e) { }
+    try { const d = JSON.parse(Store.get(this.KEY)); if (d && Array.isArray(d.an) && Array.isArray(d.bag) && Array.isArray(d.hist) && Number.isFinite(d.gold) && Number.isFinite(d.rubi)) this.d = d; } catch (e) { }
     if (!this.d) { this.d = this.novo(); this.grava(); }
     return this.d;
   },
   grava() { Store.set(this.KEY, JSON.stringify(this.d)); },
   arred(n) { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, n))) - 1)); return Math.max(1, Math.round(n / p) * p); },
-  // preço de referência: 5 vezes o que o jogo paga pela peça
-  ref(it) { return this.arred(Gear.sellValue(it) * 5); },
+  // preço de referência. Gold: 5 vezes o que o jogo paga pela peça. Rubi: número inventado só para o teste
+  ref(it, m = 'gold') { return Math.max(this.MIN, m === 'rubi' ? Math.round([2, 5, 12, 40, 120][it.r] * (1 + it.t / 13)) : this.arred(Gear.sellValue(it) * 5)); },
+  valor(p, m) { return `${fmtTudo(p)} ${m === 'rubi' ? (p === 1 ? 'Rubi' : 'Rubis') : 'de Gold'}`; },
   taxa(p) { return Math.ceil(p * this.TAXA / 100); },
   anota(tx) { this.d.hist.unshift({ em: Date.now(), tx }); this.d.hist.length = Math.min(40, this.d.hist.length); },
 
   // ---------- ações (tudo na carteira de teste) ----------
   compra(id) {
     const d = this.d, i = d.an.findIndex(a => a.id === id && !a.meu), a = d.an[i]; if (!a) return;
-    if (d.gold < a.preco) return this.diz('Gold de teste insuficiente', 1);
-    d.gold -= a.preco; d.an.splice(i, 1); d.bag.push(a.it);
-    this.anota(`Comprou ${Gear.title(a.it)} por ${fmtTudo(a.preco)} de Gold`); this.grava(); this.diz(`${Gear.title(a.it)} foi para a sua mochila de teste`);
+    if (d[a.m] < a.preco) return this.diz(`${this.MOEDA[a.m].nome} de teste insuficiente${a.m === 'rubi' ? 's' : ''}`, 1);
+    d[a.m] -= a.preco; d.an.splice(i, 1); d.bag.push(a.it);
+    this.anota(`Comprou ${Gear.title(a.it)} por ${this.valor(a.preco, a.m)}`); this.grava(); this.diz(`${Gear.title(a.it)} foi para a sua mochila de teste`);
   },
   anuncia() {
-    const d = this.d, i = d.bag.findIndex(x => x.id === this.sel), it = d.bag[i], p = Math.floor(+this.box.querySelector('#mk-preco').value); if (!it) return;
-    if (!(p >= 1 && p <= 1e12)) return this.diz('Escreva um preço a partir de 1', 1);
+    const d = this.d, i = d.bag.findIndex(x => x.id === this.sel), it = d.bag[i], p = Math.floor(+this.box.querySelector('#mk-preco').value), m = this.moeda; if (!it) return;
+    if (!(p >= this.MIN && p <= 1e12)) return this.diz(`Escreva um preço a partir de ${this.MIN}`, 1);
     d.bag.splice(i, 1);
     // comprador de mentira: aparece entre 15 e 45 s se o preço for até o dobro da referência
-    d.an.push({ id: it.id, it, preco: p, meu: 1, em: p <= this.ref(it) * 2 ? Date.now() + 15000 + Math.random() * 30000 : 0 });
-    this.sel = null; this.anota(`Anunciou ${Gear.title(it)} por ${fmtTudo(p)} de Gold`); this.grava(); this.aba = 'meus'; this.diz('Anúncio criado');
+    d.an.push({ id: it.id, it, m, preco: p, meu: 1, em: p <= this.ref(it, m) * 2 ? Date.now() + 15000 + Math.random() * 30000 : 0 });
+    this.sel = null; this.anota(`Anunciou ${Gear.title(it)} por ${this.valor(p, m)}`); this.grava(); this.aba = 'meus'; this.diz('Anúncio criado');
   },
   cancela(id) {
     const d = this.d, i = d.an.findIndex(a => a.id === id && a.meu); if (i < 0) return;
@@ -55,19 +57,20 @@ const Mercado = {
   // compradores de mentira; true = vendeu algo
   vendas() {
     const d = this.d, v = d.an.filter(a => a.meu && a.em && a.em <= Date.now()); if (!v.length) return false;
-    for (const a of v) { const g = a.preco - this.taxa(a.preco); d.gold += g; d.an.splice(d.an.indexOf(a), 1); this.anota(`Vendeu ${Gear.title(a.it)}: recebeu ${fmtTudo(g)} de Gold (taxa ${fmtTudo(a.preco - g)})`); }
+    for (const a of v) { const g = a.preco - this.taxa(a.preco); d[a.m] += g; d.an.splice(d.an.indexOf(a), 1); this.anota(`Vendeu ${Gear.title(a.it)}: recebeu ${this.valor(g, a.m)} (taxa ${fmtTudo(a.preco - g)})`); }
     this.grava(); this.diz(v.length > 1 ? `${v.length} itens vendidos` : `Vendido: ${Gear.title(v[0].it)}`); return true;
   },
 
   // ---------- janela ----------
   abre() {
     if (Game.mode !== 'play') return UI.toast('Entre no jogo primeiro', 'warn');
-    this.fecha(); this.ler(); this.aba = 'comprar'; this.sel = this.conf = null; this.f = { q: '', cls: '', slot: '', r: '', ord: 'preco' };
+    this.fecha(); this.ler(); this.aba = 'comprar'; this.sel = this.conf = null; this.moeda = 'gold'; this.f = { q: '', m: '', cls: '', slot: '', r: '', ord: 'preco' };
     const op = L => L.map(([v, n]) => `<option value="${v}">${n}</option>`).join(''), o = this.box = document.createElement('div'); o.id = 'mercado'; o.className = 'overlay';
     o.innerHTML = `<div class="rk-box mk-box" role="dialog" aria-modal="true" aria-label="Mercado" tabindex="-1">
-      <header><h2>Mercado</h2><span class="lj-teste">TESTE: Gold e vendedores de mentira</span><div class="mk-gold">${Inv.ic('frag')}<div><small>Gold de teste</small><b id="mk-g"></b></div></div><button class="tc-btn" data-m="x" aria-label="Fechar">✕</button></header>
+      <header><h2>Mercado</h2><span class="lj-teste">TESTE: tudo de mentira</span><div class="mk-gold">${Object.entries(this.MOEDA).map(([k, m]) => `${Inv.ic(m.ic)}<div><small>${m.nome} de teste</small><b id="mk-${k}"></b></div>`).join('')}</div><button class="tc-btn" data-m="x" aria-label="Fechar">✕</button></header>
       <nav>${this.ABAS.map(([k, n]) => `<button class="lj-btn" data-m="aba" data-v="${k}">${n}</button>`).join('')}</nav>
       <div class="mk-filtros"><input data-f="q" type="search" placeholder="Buscar item..." aria-label="Buscar item">
+        <select data-f="m" aria-label="Moeda">${op([['', 'Rubi e Gold'], ['rubi', 'Só em Rubi'], ['gold', 'Só em Gold']])}</select>
         <select data-f="cls" aria-label="Classe">${op([['', 'Todas as classes'], ['minha', 'Só o que eu posso usar'], ...Object.entries(CLASSES).map(([k, c]) => [k, 'Arma: ' + c.name])])}</select>
         <select data-f="slot" aria-label="Peça">${op([['', 'Todas as peças'], ...Object.entries(GEAR_SLOTS).map(([k, s]) => [k, s.name])])}</select>
         <select data-f="r" aria-label="Raridade">${op([['', 'Todas as raridades'], ...RARITIES.map((r, i) => [i, r.name])])}</select>
@@ -88,6 +91,7 @@ const Mercado = {
     if (a === 'x') return this.fecha();
     if (a === 'aba') { this.aba = v; this.sel = null; this.diz(''); }
     if (a === 'sel') this.sel = v;
+    if (a === 'moeda') this.moeda = v;
     if (a === 'anuncia') this.anuncia();
     // comprar, cancelar e recomeçar pedem um segundo clique
     if (a === 'compra' || a === 'cancela' || a === 'zera') {
@@ -97,7 +101,7 @@ const Mercado = {
     }
     this.conf = null; this.pinta();
   },
-  saldo() { this.box.querySelector('#mk-g').textContent = fmt(this.d.gold); },
+  saldo() { for (const k in this.MOEDA) this.box.querySelector('#mk-' + k).textContent = fmt(this.d[k]); },
   pinta() {
     if (!this.box) return; this.saldo();
     this.box.querySelectorAll('nav button').forEach(b => { const on = b.dataset.v === this.aba; b.classList.toggle('verde', on); b.setAttribute('aria-pressed', on); });
@@ -109,30 +113,32 @@ const Mercado = {
       <small>${c.name} · ${GEAR_SLOTS[it.slot].name}${it.cls ? ` · <span class="${ok ? '' : 'nao'}">${CLASSES[it.cls].name}</span>` : ''} · Tier ${it.t}</small>
       <small>${Object.entries(Gear.stats(it)).map(([k, v]) => GEAR_STATS[k].fmt(v)).join(' · ')}</small></div>`;
   },
-  preco(p) { return `<div class="mk-pr" title="${fmtTudo(p)} de Gold">${Inv.ic('frag')}<b>${fmt(p)}</b></div>`; },
+  preco(a) { return `<div class="mk-pr ${a.m}" title="${this.valor(a.preco, a.m)}">${Inv.ic(this.MOEDA[a.m].ic)}<b>${fmt(a.preco)}</b></div>`; },
   lista() {
     const el = this.box.querySelector('.mk-lista'), d = this.d, vazio = t => `<p class="mk-vazio">${t}</p>`;
     if (this.aba === 'comprar') {
       const f = this.f, q = f.q.trim().toLowerCase();
-      const L = d.an.filter(a => !a.meu && (!q || Gear.title(a.it).toLowerCase().includes(q)) && (!f.cls || (f.cls === 'minha' ? Gear.serve(a.it) : a.it.cls === f.cls)) && (!f.slot || a.it.slot === f.slot) && (f.r === '' || a.it.r === +f.r));
-      L.sort({ preco: (a, b) => a.preco - b.preco, caro: (a, b) => b.preco - a.preco, forte: (a, b) => Gear.score(b.it) - Gear.score(a.it), nivel: (a, b) => b.it.t - a.it.t }[f.ord]);
-      el.innerHTML = L.map(a => { const c = this.conf === 'compra' + a.id, tem = d.gold >= a.preco; return `<div class="mk-li">${this.item(a.it)}<small class="mk-vd">${a.vend}</small>${this.preco(a.preco)}<button class="lj-btn ${c ? 'verde' : ''}" data-m="compra" data-v="${a.id}" ${tem ? '' : 'disabled'}>${!tem ? 'Sem Gold' : c ? 'Confirmar' : 'Comprar'}</button></div>`; }).join('') || vazio('Nenhum anúncio com esses filtros.');
+      const L = d.an.filter(a => !a.meu && (!f.m || a.m === f.m) && (!q || Gear.title(a.it).toLowerCase().includes(q)) && (!f.cls || (f.cls === 'minha' ? Gear.serve(a.it) : a.it.cls === f.cls)) && (!f.slot || a.it.slot === f.slot) && (f.r === '' || a.it.r === +f.r));
+      // por preço, as moedas não se misturam: primeiro os anúncios em Rubi, depois os em Gold
+      const mo = (a, b) => (a.m === 'rubi' ? 0 : 1) - (b.m === 'rubi' ? 0 : 1);
+      L.sort({ preco: (a, b) => mo(a, b) || a.preco - b.preco, caro: (a, b) => mo(a, b) || b.preco - a.preco, forte: (a, b) => Gear.score(b.it) - Gear.score(a.it), nivel: (a, b) => b.it.t - a.it.t }[f.ord]);
+      el.innerHTML = L.map(a => { const c = this.conf === 'compra' + a.id, tem = d[a.m] >= a.preco; return `<div class="mk-li">${this.item(a.it)}<small class="mk-vd">${a.vend}</small>${this.preco(a)}<button class="lj-btn ${c ? 'verde' : ''}" data-m="compra" data-v="${a.id}" ${tem ? '' : 'disabled'}>${!tem ? 'Sem saldo' : c ? 'Confirmar' : 'Comprar'}</button></div>`; }).join('') || vazio('Nenhum anúncio com esses filtros.');
     } else if (this.aba === 'vender') {
       const it = d.bag.find(x => x.id === this.sel);
-      el.innerHTML = (it ? `<div class="mk-venda"><div class="mk-li">${this.item(it)}</div><label>Preço em Gold <input id="mk-preco" type="number" min="1" max="1000000000000" value="${this.ref(it)}"></label><span id="mk-liq"></span><button class="lj-btn verde" data-m="anuncia">Anunciar</button></div>` : '') +
+      el.innerHTML = (it ? `<div class="mk-venda"><div class="mk-li">${this.item(it)}</div><div class="mk-moeda"><small>Receber em</small>${Object.entries(this.MOEDA).map(([k, m]) => `<button class="lj-btn ${k === this.moeda ? 'verde' : ''}" data-m="moeda" data-v="${k}" aria-pressed="${k === this.moeda}">${Inv.ic(m.ic)}${m.nome}</button>`).join('')}</div><label>Preço em ${this.MOEDA[this.moeda].nome} <input id="mk-preco" type="number" min="${this.MIN}" max="1000000000000" value="${this.ref(it, this.moeda)}"></label><span id="mk-liq"></span><button class="lj-btn verde" data-m="anuncia">Anunciar</button></div>` : '') +
         (d.bag.map(x => `<div class="mk-li">${this.item(x)}<button class="lj-btn" data-m="sel" data-v="${x.id}" ${x === it ? 'disabled' : ''}>${x === it ? 'Escolhido' : 'Vender'}</button></div>`).join('') || vazio('Sua mochila de teste está vazia. Compre algo ou recomece o teste.'));
       if (it) this.liquido();
     } else if (this.aba === 'meus') {
-      el.innerHTML = d.an.filter(a => a.meu).map(a => { const c = this.conf === 'cancela' + a.id; return `<div class="mk-li">${this.item(a.it)}<small class="mk-vd">${a.em ? 'À venda' : 'Caro demais: ninguém compra'}</small>${this.preco(a.preco)}<button class="lj-btn" data-m="cancela" data-v="${a.id}">${c ? 'Confirmar' : 'Cancelar'}</button></div>`; }).join('') || vazio('Você não tem anúncios. Use a aba Vender.');
+      el.innerHTML = d.an.filter(a => a.meu).map(a => { const c = this.conf === 'cancela' + a.id; return `<div class="mk-li">${this.item(a.it)}<small class="mk-vd">${a.em ? 'À venda' : 'Caro demais: ninguém compra'}</small>${this.preco(a)}<button class="lj-btn" data-m="cancela" data-v="${a.id}">${c ? 'Confirmar' : 'Cancelar'}</button></div>`; }).join('') || vazio('Você não tem anúncios. Use a aba Vender.');
     } else el.innerHTML = d.hist.map(h => `<div class="mk-h"><small>${new Date(h.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small> ${h.tx}</div>`).join('') || vazio('Nada comprado nem vendido ainda.');
   },
   liquido() {
     const p = Math.floor(+this.box.querySelector('#mk-preco').value) || 0, t = this.taxa(p);
-    this.box.querySelector('#mk-liq').innerHTML = p >= 1 ? `Taxa de ${this.TAXA}%: ${fmtTudo(t)}<br><b>Você recebe ${fmtTudo(p - t)}</b>` : 'Escreva um preço';
+    this.box.querySelector('#mk-liq').innerHTML = p >= this.MIN ? `Taxa de ${this.TAXA}%: ${fmtTudo(t)}<br><b>Você recebe ${this.valor(p - t, this.moeda)}</b>` : `Preço a partir de ${this.MIN}`;
   },
   build() {
     const pg = document.querySelector('#p-admin [data-page="rec"]'); if (!pg) return;
-    const f = document.createElement('fieldset'); f.innerHTML = '<legend>Mercado (teste)</legend><div class="ad-row"><button class="ad-btn gold">Abrir o Mercado</button></div><div class="ad-note">Gold, itens e vendedores de mentira. Não mexe no seu personagem.</div>';
+    const f = document.createElement('fieldset'); f.innerHTML = '<legend>Mercado (teste)</legend><div class="ad-row"><button class="ad-btn gold">Abrir o Mercado</button></div><div class="ad-note">Rubis, Gold, itens e vendedores de mentira. Não mexe no seu personagem.</div>';
     f.querySelector('button').addEventListener('click', e => { e.currentTarget.blur(); this.abre(); }); pg.prepend(f);
   },
 };
