@@ -1853,3 +1853,10 @@ body.small #p-hunts:not(.hidden) { top: 4px !important; max-height: calc(100% - 
 
 /* ---------- caçada no servidor (teste, js/caca-servidor.js) ---------- */
 #elite-hud { position: absolute; left: 50%; top: 14px; z-index: 6; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 14px; border: 2px solid #ff5a48; border-radius: 6px; background: rgba(28, 10, 8, .92); color: #ffe3c0; font-weight: 700; font-size: 16px; white-space: nowrap; pointer-events: none; } #elite-hud[hidden] { display: none; } #elite-hud b { color: #ffd23a; font-size: 20px; line-height: 1; } #elite-hud span { min-width: 34px; color: #ff9a8a; } #elite-hud small { font-weight: 600; font-size: 13px; }
+/* Carteira (teste), no ADMIN: etapa 1 do Gold no servidor */
+#carteira { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.ct-linha { display: flex; align-items: center; gap: 8px 14px; flex: none; flex-wrap: wrap; font-size: 13px; } .ct-linha span { display: flex; gap: 6px; }
+.ct-linha input, .ct-linha select { height: 32px; padding: 0 8px; box-sizing: border-box; border: 1px solid #5a4220; border-radius: 4px; background: #14100b; color: var(--gold-hi); font-size: 14px; } .ct-linha input { width: 130px; }
+.ct-linha .lj-btn { padding: 5px 12px; font-size: 14px; }
+.ct-p b { display: block; color: #8fdc7a; } .ct-p.nao b { color: #ff8a7a; } .ct-t { margin: 12px 0 2px; font-size: 14px; color: var(--gold-hi); }
+.ct-m { display: grid; grid-template-columns: 70px 1fr 110px 130px; gap: 8px; } .ct-m b { text-align: right; color: #8fdc7a; } .ct-m b.sai { color: #ffb08a; } .ct-m > span:last-child { text-align: right; color: var(--muted); }
