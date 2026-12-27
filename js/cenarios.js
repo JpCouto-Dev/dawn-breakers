@@ -9,7 +9,7 @@
 // ============================================================
 const Cenarios = {
   V: 1, // versão das imagens
-  SALAS: { teste_pantano: 'pantano', teste_pantano_vivo: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas', teste_jardim: 'jardim', teste_ambar: 'ambar', teste_cidadela: 'cidadela', teste_trono: 'trono', teste_coracao: 'coracao' },
+  SALAS: { teste_pantano: 'pantano', teste_pantano_vivo: 'pantano', teste_trilha: 'trilha', teste_santuario: 'santuario', teste_abismo: 'abismo', teste_covil: 'covil', teste_copa: 'copa', teste_ninhal: 'ninhal', teste_ruinas: 'ruinas', teste_jardim: 'jardim', teste_ambar: 'ambar', teste_cidadela: 'cidadela', teste_trono: 'trono', teste_coracao: 'coracao', teste_abismo_hq: 'abismo_hq' },
   LISTA: {
     pantano: {
       chao: { b: [64, 64, 512, 512], k: .5 },                                  // por dentro da terra (emenda nos 4 lados)
@@ -353,6 +353,39 @@ const Cenarios = {
         estalactite: { b: [1636, 1054, 1940, 1494], h: 160, p: 2 },
       },
     },
+    // Abismo Verde 2.0: arte pintada em HD, com as 3 camadas em vídeo (grade: longe | meio / perto | máscaras).
+    // hd = chão e enfeites com o dobro da resolução nas telas grandes. A prancha não tem espinhos, então a sala não tem fosso
+    abismo_hq: {
+      cena: { grade: true, luz: .12, camadas: [{ k: 1, y: .3, anda: 22, sobe: 0 }, { k: 1.03, y: 1, anda: 74, sobe: .1 }, { k: 1.4, y: .72, anda: 200, sobe: .4 }] }, suave: true, hd: true,
+      chao: { b: [0, 450, 306, 755], k: .49 },
+      topo: { b: [0, 0, 1386, 242], k: .49, linha: 52, grama: 36, some: [170, 238] },
+      lado: { b: [400, 450, 552, 656], k: .49, linha: 541, some: [402, 450] },
+      teto: { b: [0, 260, 1250, 431], k: .49, linha: 342, some: [262, 300] },
+      plataforma: { b: [700, 450, 1094, 694], k: .4873, linha: 496, ponta: 197 }, // peça inteira = 6 blocos
+      luz: '#4fe8d8',
+      pe: ['flores', 'brotos'],     // encostados nos degraus
+      piso: {
+        tufo: { b: [2320, 1320, 2624, 1480], h: 58, p: 1 },
+        flores: { b: [1704, 1216, 1992, 1480], h: 104, p: 2, g: [.5, .35] },
+        brotos: { b: [2016, 1240, 2288, 1480], h: 96, p: 2, g: [.5, .4] },
+        samambaia: { b: [1320, 1208, 1688, 1496], h: 110, p: 1 },
+        cogumelos: { b: [1192, 544, 1568, 856], h: 126, p: 2, g: [.5, .3] },
+        cogumelos2: { b: [1696, 544, 2048, 856], h: 126, p: 2, g: [.5, .3] },
+        cogumelao: { b: [136, 504, 448, 856], h: 172, p: 2, g: [.5, .25] },
+        tronco: { b: [560, 536, 1112, 856], h: 128, p: 1, g: [.4, .4] },
+        rochedo: { b: [40, 856, 576, 1176], h: 128, p: 1 },
+        pedras: { b: [1696, 872, 2240, 1192], h: 136, p: 1 },
+        menir: { b: [2256, 816, 2640, 1192], h: 186, p: 2 },
+        poste: { b: [2008, 40, 2368, 512], h: 204, p: 2, g: [.5, .34] },
+        santuario: { b: [1512, 56, 1936, 520], h: 196, p: 0, g: [.45, .66] },
+        arco: { b: [112, 32, 1400, 512], h: 236, p: 0 },
+      },
+      alto: {
+        raizes: { b: [104, 1232, 400, 1496], h: 128, p: 2 },
+        cipo: { b: [448, 1200, 896, 1488], h: 124, p: 2 },
+        cipo2: { b: [936, 1208, 1304, 1472], h: 126, p: 2 },
+      },
+    },
   },
   prontos: {}, baixando: {},
 
@@ -360,7 +393,7 @@ const Cenarios = {
   // A cena inteira vem no vídeo, sem som, no lugar das 3 camadas. h = altura em px do jogo; cruza = segundos em que o
   // fim se mistura com o começo, para a volta não dar um pulo.
   // Na Câmara do Coração o vídeo traz as camadas separadas (montaCena) e emenda sozinho.
-  VIDEOS: { teste_pantano_vivo: { src: 'img/cenarios/pantano/fundo.mp4?v=1', h: 290, cruza: 1.4 }, teste_coracao: { src: 'img/cenarios/coracao/fundo.mp4?v=3' } },
+  VIDEOS: { teste_pantano_vivo: { src: 'img/cenarios/pantano/fundo.mp4?v=1', h: 290, cruza: 1.4 }, teste_coracao: { src: 'img/cenarios/coracao/fundo.mp4?v=3' }, teste_abismo_hq: { src: 'img/cenarios/abismo_hq/fundo.mp4?v=1' } },
   animado: Store.get('db_fundo_animado') !== '0', // interruptor "Fundo animado" do Menu
   vivos: {},
   async carregaVideo(id) {
@@ -375,7 +408,7 @@ const Cenarios = {
         e.src = url; e.load();
       })));
       const cena = this.LISTA[this.SALAS[id]].cena, [c, g] = cena ? [{ width: v[0].videoWidth, height: v[0].videoHeight }] : makeCanvas(v[0].videoWidth, v[0].videoHeight), V = { v, c, g, cruza: D.cruza, t: -1 };
-      if (cena) this.montaCena(V); else g.drawImage(v[0], 0, 0);
+      if (cena) this.montaCena(V, cena.grade); else g.drawImage(v[0], 0, 0);
       this.vivos[id] = V; ROOMS[id]._bg = null; return true;
     } catch (e) { console.error('Cenarios: fundo em vídeo não carregou', e); return false; }
   },
@@ -408,42 +441,46 @@ const Cenarios = {
       g.save(); g.imageSmoothingEnabled = true;
       L.camadas.forEach((d, n) => {
         const w = base * d.k, h = w / r, x = (VIEW_W - w) / 2 - lado * Math.min(d.anda, (w - VIEW_W) / 2 - 3), y = (VIEW_H - h) * d.y + alto * d.sobe;
-        g.drawImage(vivo && vivo[n] || parada(n, w, h), x, y, w, h);
+        const q = vivo && vivo[n]; if (q) g.drawImage(q.c, 0, q.y, q.c.width, 720, x, y, w, h); else g.drawImage(parada(n, w, h), x, y, w, h);
       });
       if (L.luz) { g.fillStyle = `rgba(8,2,4,${L.luz})`; g.fillRect(0, 0, VIEW_W, VIEW_H); } // um pouco mais escuro: o herói se destaca
       g.restore();
     };
     return { desenha, style: Scenery.style(id), key: RefArt.bgKey(id) };
   },
-  // Vídeo da cena: um arquivo só, com 3 faixas empilhadas (caverna; coração sobre preto; máscara do coração em meia escala).
-  // Assim as camadas nunca saem de sincronia e a transparência funciona em qualquer navegador. A placa de vídeo junta coração e máscara.
-  montaCena(V) {
-    const W = V.c.width, H = 720, [far, fg] = makeCanvas(W, H), c = document.createElement('canvas'); c.width = W; c.height = H;
+  // Vídeo da cena: um arquivo só, com a caverna, as camadas transparentes sobre preto e a máscara de cada uma em meia largura.
+  // Assim as camadas nunca saem de sincronia e a transparência funciona em qualquer navegador. A placa de vídeo junta cor e máscara.
+  // Câmara do Coração: 3 faixas empilhadas (só o meio se mexe). grade: longe | meio em cima, perto | máscaras embaixo (as 3 se mexem)
+  montaCena(V, grade) {
+    const H = 720, W = grade ? V.c.width / 2 : V.c.width, partes = grade ? [[[W, 0, W, H], [W, H, W / 2, H]], [[0, H, W, H], [W * 1.5, H, W / 2, H]]] : [[[0, H, W, H], [0, H * 2, W / 2, H / 2]]];
+    const [far, fg] = makeCanvas(W, H), c = document.createElement('canvas'); c.width = W; c.height = H * partes.length;
     const gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }); if (!gl) throw new Error('sem WebGL');
     const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; }, pr = gl.createProgram();
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
-    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying highp vec2 u;uniform sampler2D t;const highp float H=${V.c.height}.;void main(){
-      highp vec2 m=vec2(clamp(u.x*.5,.0,.4995),(1440.5+u.y*359.)/H);float a=smoothstep(.05,.95,texture2D(t,m).g);
-      vec3 c=texture2D(t,vec2(u.x,(720.5+u.y*719.)/H)).rgb;gl_FragColor=vec4(min(c,vec3(a)),a);}`));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying highp vec2 u;uniform sampler2D t;uniform highp vec4 cor,mas;void main(){
+      float a=smoothstep(.05,.95,texture2D(t,mas.xy+u*mas.zw).g);vec3 c=texture2D(t,cor.xy+u*cor.zw).rgb;gl_FragColor=vec4(min(c,vec3(a)),a);}`));
     gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('WebGL: ' + gl.getProgramInfoLog(pr));
     gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const p = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     c.addEventListener('webglcontextlost', () => { V.falhou = true; });
-    V.cena = { far, fg, gl, mid: c, H };
+    const uc = gl.getUniformLocation(pr, 'cor'), um = gl.getUniformLocation(pr, 'mas'), vw = V.c.width, vh = V.c.height;
+    const caixa = ([x, y, w, h]) => [(x + .5) / vw, (y + .5) / vh, (w - 1) / vw, (h - 1) / vh]; // meio ponto para dentro: uma parte não vaza na outra
+    const pinta = () => partes.forEach(([cor, mas], n) => { gl.viewport(0, H * (partes.length - 1 - n), W, H); gl.uniform4fv(uc, caixa(cor)); gl.uniform4fv(um, caixa(mas)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
+    V.cena = { far, fg, gl, pinta, H, W, vivo: [{ c: far, y: 0 }, ...partes.map((_, n) => ({ c, y: H * n }))] };
   },
-  // [caverna, coração] do quadro de agora; null = usa as imagens paradas
+  // camadas do quadro de agora, de trás para a frente; null = usa as imagens paradas
   quadroCena(V) {
     if (V.falhou) return null;
     const toca = e => { if (e.paused) e.play().catch(() => {}); }, C = V.cena;
     if (V.v[0].ended) { V.v[0].currentTime = 0; V.v.reverse(); }
     const a = V.v[0]; toca(a);
     if (a.currentTime !== V.t && !a.seeking && a.readyState >= 2) try {
-      V.t = a.currentTime; C.fg.drawImage(a, 0, 0, C.far.width, C.H, 0, 0, C.far.width, C.H);
-      C.gl.texImage2D(C.gl.TEXTURE_2D, 0, C.gl.RGBA, C.gl.RGBA, C.gl.UNSIGNED_BYTE, a); C.gl.drawArrays(C.gl.TRIANGLE_STRIP, 0, 4); C.ok = true;
+      V.t = a.currentTime; C.fg.drawImage(a, 0, 0, C.W, C.H, 0, 0, C.W, C.H);
+      C.gl.texImage2D(C.gl.TEXTURE_2D, 0, C.gl.RGBA, C.gl.RGBA, C.gl.UNSIGNED_BYTE, a); C.pinta(); C.ok = true;
     } catch (e) { console.error('Cenarios: a cena animada parou', e); V.falhou = true; }
-    return C.ok ? [C.far, C.mid] : null;
+    return C.ok ? C.vivo : null;
   },
   // liga ou desliga na hora; ligando dentro da fase, baixa o vídeo e troca quando ele estiver pronto
   async ligaAnimado(v) {
@@ -464,30 +501,32 @@ const Cenarios = {
       if (im.some(i => !i)) { delete this.baixando[nome]; return false; }
       const D = this.LISTA[nome], P = { luz: D.luz, piso: [], alto: [] };
       if (cena) P.cena = im.slice(0, 3); else im.slice(0, 3).forEach((i, n) => { RefArt.img[`bgC_${nome}_p${n + 1}`] = i; });
-      for (const k of ['chao', 'topo', 'lado', 'teto', 'plataforma', 'espinhos']) P[k] = this.peca(im[3], D[k], k === 'lado', D.suave);
+      const q = D.hd ? 2 : 1;
+      for (const k of ['chao', 'topo', 'lado', 'teto', 'plataforma', 'espinhos']) if (D[k]) P[k] = this.peca(im[3], D[k], k === 'lado', D.suave, q);
       P.lado2 = this.espelho(P.lado);
-      for (const g of ['piso', 'alto']) for (const [id, d] of Object.entries(D[g])) P[g].push({ ...d, id, im: this.recorta(im[4], d.b, d.h / (d.b[3] - d.b[1]), D.suave) });
+      for (const g of ['piso', 'alto']) for (const [id, d] of Object.entries(D[g])) P[g].push({ ...d, id, im: this.recorta(im[4], d.b, d.h / (d.b[3] - d.b[1]), D.suave, q) });
       this.prontos[nome] = P; return true;
     })();
   },
-  recorta(im, [x0, y0, x1, y1], k, suave) {
-    const w = Math.max(1, Math.round((x1 - x0) * k)), h = Math.max(1, Math.round((y1 - y0) * k)), [c, g] = makeCanvas(w, h);
+  // lw e lh = tamanho em meio-pixel; o desenho tem q vezes isso (q = 2 nas fases hd)
+  recorta(im, [x0, y0, x1, y1], k, suave, q = 1) {
+    const lw = Math.max(1, Math.round((x1 - x0) * k)), lh = Math.max(1, Math.round((y1 - y0) * k)), w = lw * q, h = lh * q, [c, g] = makeCanvas(w, h); Object.assign(c, { q, lw, lh });
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, x0, y0, x1 - x0, y1 - y0, 0, 0, w, h);
     if (suave) return c;
     const d = g.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] >= 110 ? 255 : 0; // borda nítida
     g.putImageData(d, 0, 0); return c;
   },
   // peça dos tiles já reduzida, sumindo para dentro da terra; linha = distância até a borda, em meio-pixel
-  peca(im, d, vert, suave) {
-    const c = this.recorta(im, d.b, d.k, suave), g = c.getContext('2d'), o = d.b[vert ? 0 : 1];
+  peca(im, d, vert, suave, q = 1) {
+    const c = this.recorta(im, d.b, d.k, suave, q), g = c.getContext('2d'), o = d.b[vert ? 0 : 1];
     if (d.some) {
-      const [a, b] = d.some.map(v => (v - o) * d.k), gr = vert ? g.createLinearGradient(a, 0, b, 0) : g.createLinearGradient(0, a, 0, b), dentro = d.some[0] > d.linha;
+      const [a, b] = d.some.map(v => (v - o) * d.k * q), gr = vert ? g.createLinearGradient(a, 0, b, 0) : g.createLinearGradient(0, a, 0, b), dentro = d.some[0] > d.linha;
       gr.addColorStop(0, `rgba(0,0,0,${dentro ? 0 : 1})`); gr.addColorStop(1, `rgba(0,0,0,${dentro ? 1 : 0})`);
       g.globalCompositeOperation = 'destination-out'; g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
     }
-    return { im: c, w: c.width, h: c.height, linha: d.linha ? Math.round((d.linha - o) * d.k) : 0, ponta: d.ponta ? Math.round(d.ponta * d.k) : 0, grama: d.grama };
+    return { im: c, w: c.lw, h: c.lh, linha: d.linha ? Math.round((d.linha - o) * d.k) : 0, ponta: d.ponta ? Math.round(d.ponta * d.k) : 0, grama: d.grama };
   },
-  espelho(p) { const [c, g] = makeCanvas(p.w, p.h); g.translate(p.w, 0); g.scale(-1, 1); g.drawImage(p.im, 0, 0); return { ...p, im: c, linha: p.w - p.linha }; },
+  espelho(p) { const { q, width, height } = p.im, [c, g] = makeCanvas(width, height); Object.assign(c, { q, lw: p.w, lh: p.h }); g.translate(width, 0); g.scale(-1, 1); g.drawImage(p.im, 0, 0); return { ...p, im: c, linha: p.w - p.linha }; },
   da(id) { const n = this.SALAS[id]; return n && this.prontos[n] ? n : ''; },
   // sorteio com peso
   sorteia(L, r) { r *= L.reduce((s, d) => s + d.p, 0); for (const d of L) { r -= d.p; if (r <= 0) return d; } return L[0]; },
@@ -497,12 +536,15 @@ const Cenarios = {
     const nome = this.da(room.id), P = this.prontos[nome], K = 2, TT = T * K, W = room.w, H = room.h, seed = room.seed, lights = [];
     const velha = RefArt._tilesId; if (velha && velha !== room.id && ROOMS[velha]) delete ROOMS[velha]._tiles; // só a sala atual fica na memória
     RefArt._tilesId = room.id;
-    const [c, g] = makeCanvas(W * TT, H * TT); g.imageSmoothingEnabled = false;
+    // tudo abaixo é medido em meio-pixel; numa fase hd cada meio-pixel tem Q = 2 pontos
+    const Q = this.LISTA[nome].hd ? 2 : 1, tela = (w, h) => { const [c, g] = makeCanvas(w * Q, h * Q); g.scale(Q, Q); c.q = Q; return [c, g]; };
+    const des = (g, im, ...a) => { const q = im.q || 1; if (a.length > 2) g.drawImage(im, a[0] * q, a[1] * q, a[2] * q, a[3] * q, ...a.slice(4)); else g.drawImage(im, ...a, im.width / q, im.height / q); };
+    let [c, g] = tela(W * TT, H * TT); g.imageSmoothingEnabled = false;
     const dentro = (x, y) => x >= 0 && y >= 0 && x < W && y < H, at = (x, y) => dentro(x, y) ? room.grid[y][x] : '#';
     const solid = (x, y) => at(x, y) === '#', air = (x, y) => !solid(x, y) && at(x, y) !== '=';
     const rep = (p, vert, ini, L) => { // faixa que se repete, alinhada ao mundo, a partir do ponto ini
-      const n = vert ? p.h : p.w, [t, q] = makeCanvas(vert ? p.w : L, vert ? L : p.h);
-      for (let i = -(((ini % n) + n) % n); i < L; i += n) q.drawImage(p.im, vert ? 0 : i, vert ? i : 0);
+      const n = vert ? p.h : p.w, [t, q] = tela(vert ? p.w : L, vert ? L : p.h);
+      for (let i = -(((ini % n) + n) % n); i < L; i += n) des(q, p.im, vert ? 0 : i, vert ? i : 0);
       return [t, q];
     };
     const apaga = (q, x0, y0, x1, y1, x, y, w, h) => { // some aos poucos de (x0, y0) até (x1, y1)
@@ -511,7 +553,7 @@ const Cenarios = {
     };
     // sequência de chão (s = 1) ou teto (s = -1). Ponta que encosta numa parede entra nela e some; ponta solta vira quina
     // arredondada, com a grama descendo pela curva, e a terra some para a lateral aparecer (sem corte reto)
-    const E = 48, R = 26, FORA = 8;
+    const E = 48, R = 26, FORA = 8, col = Q > 1 ? .5 : 2; // col = largura de cada passo da curva
     const borda = (p, X, Y, L, soltaE, soltaD, s) => {
       const [t, q] = rep(p, false, X - E, L + 2 * E), y0 = Y - p.linha, terra = p.linha + s * (p.grama || 26);
       for (const [solta, d] of [[soltaE, 0], [soltaD, 1]]) {
@@ -522,14 +564,14 @@ const Cenarios = {
         q.clearRect(d ? ponta + FORA : 0, 0, E - FORA, p.h);
       }
       const dentroD = soltaD ? E + L - R + FORA : L + 2 * E, a = soltaE ? E + R - FORA : 0;
-      g.drawImage(t, a, 0, dentroD - a, p.h, X - E + a, y0, dentroD - a, p.h);
-      for (const [solta, d] of [[soltaE, 0], [soltaD, 1]]) if (solta) for (let i = 0; i < R; i += 2) {
-        const c0 = d ? E + L - R + FORA + i : E + R - FORA - 2 - i, cx = X - E + c0, dy = Math.round((R - Math.sqrt(R * R - i * i)) * .85 / 2) * 2;
-        if (s > 0) g.clearRect(cx, Y - 2, 2, dy + 4); else g.clearRect(cx, Y - dy - 2, 2, dy + 4);
+      des(g, t, a, 0, dentroD - a, p.h, X - E + a, y0, dentroD - a, p.h);
+      for (const [solta, d] of [[soltaE, 0], [soltaD, 1]]) if (solta) for (let i = 0; i < R; i += col) {
+        const c0 = d ? E + L - R + FORA + i : E + R - FORA - col - i, cx = X - E + c0, dy = Math.round((R - Math.sqrt(R * R - i * i)) * .85 / col) * col;
+        if (s > 0) g.clearRect(cx, Y - 2, col, dy + 4); else g.clearRect(cx, Y - dy - 2, col, dy + 4);
         // na quina só vai a grama, com a ponta desfiada; a terra da faixa não desce reto pela lateral
         const fio = Math.round((hash(cx >> 2, Y, 731) * 8 - 2 + Math.max(0, i - 14) * 2) / 2) * 2, a0 = s > 0 ? 0 : terra + fio, 
           h = s > 0 ? terra - fio : Math.min(p.h, Math.round(p.linha + 6 + (1 - i / R) * (p.h - p.linha) + hash(cx >> 1, Y, 737) * 10)) - a0; // no teto, o que pende encurta até a ponta
-        g.drawImage(t, c0, a0, 2, h, cx, y0 + s * dy + a0, 2, h);
+        des(g, t, c0, a0, col, h, cx, y0 + s * dy + a0, col, h);
       }
     };
     // lateral: come 8 px da terra e deixa a arte (irregular) fazer o contorno; entra no chão e no teto sumindo aos poucos
@@ -538,12 +580,13 @@ const Cenarios = {
       const [t, q] = rep(p, true, Y - E, L + 2 * E);
       if (cimaSolta) q.clearRect(0, 0, p.w, E + 12); else apaga(q, 0, E, 0, 0, 0, 0, p.w, E);
       if (baixoSolta) q.clearRect(0, E + L - 12, p.w, E + 12); else apaga(q, 0, E + L, 0, 2 * E + L, 0, E + L, p.w, E);
-      g.drawImage(t, X - p.linha, Y - E);
+      des(g, t, X - p.linha, Y - E);
     };
     const cada = fn => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) fn(x, y, x * TT, y * TT); };
     const prof = (x, y) => { for (let r = 1; r <= 3; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (dentro(x + i, y + j) && !solid(x + i, y + j)) return r - 1; return 3; };
     // 1) terra por dentro, escurecendo longe da borda
-    g.fillStyle = g.createPattern(P.chao.im, 'repeat'); cada((x, y, X, Y) => { if (solid(x, y)) g.fillRect(X, Y, TT, TT); });
+    const terra = g.createPattern(P.chao.im, 'repeat'); if (Q > 1) terra.setTransform(new DOMMatrix([1 / Q, 0, 0, 1 / Q, 0, 0]));
+    g.fillStyle = terra; cada((x, y, X, Y) => { if (solid(x, y)) g.fillRect(X, Y, TT, TT); });
     const [e, eg] = makeCanvas(W, H); // 1 ponto por bloco, ampliado com suavização: sem degraus quadrados
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { eg.fillStyle = `rgba(10,11,10,${solid(x, y) ? [0, .3, .55, .75][prof(x, y)] : 0})`; eg.fillRect(x, y, 1, 1); }
     g.globalCompositeOperation = 'source-atop'; g.imageSmoothingEnabled = true; g.drawImage(e, 0, 0, W * TT, H * TT); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over';
@@ -561,24 +604,24 @@ const Cenarios = {
     bordas(P.teto, -1);
     // 3) espinhos e plataformas: cada sequência de blocos vira uma peça só
     const seq = (ch, fn) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === ch) { let n = 1; while (at(x + n, y) === ch) n++; fn(x * TT, y * TT, n * TT); x += n; } };
-    seq('^', (X, Y, L) => { const p = P.espinhos; for (let i = 0; i < L;) { const n = Math.min(p.w, L - i); g.drawImage(p.im, 0, 0, n, p.h, X + i, Y + TT - p.h, n, p.h); i += n; } });
+    if (P.espinhos) seq('^', (X, Y, L) => { const p = P.espinhos; for (let i = 0; i < L;) { const n = Math.min(p.w, L - i); des(g, p.im, 0, 0, n, p.h, X + i, Y + TT - p.h, n, p.h); i += n; } });
     seq('=', (X, Y, L) => {
       const p = P.plataforma, e = Math.min(p.ponta, L / 2), m = p.w - 2 * p.ponta, y0 = Y - p.linha;
       for (let i = e, n = 0; i < L - e; n++) { // meio: uma peça normal, uma espelhada, para a emenda casar
         const w = Math.min(m, L - e - i);
-        if (n % 2) { g.save(); g.translate(X + i + w, y0); g.scale(-1, 1); g.drawImage(p.im, p.ponta + m - w, 0, w, p.h, 0, 0, w, p.h); g.restore(); } else g.drawImage(p.im, p.ponta, 0, w, p.h, X + i, y0, w, p.h);
+        if (n % 2) { g.save(); g.translate(X + i + w, y0); g.scale(-1, 1); des(g, p.im, p.ponta + m - w, 0, w, p.h, 0, 0, w, p.h); g.restore(); } else des(g, p.im, p.ponta, 0, w, p.h, X + i, y0, w, p.h);
         i += w;
       }
-      g.drawImage(p.im, 0, 0, e, p.h, X, y0, e, p.h); g.drawImage(p.im, p.w - e, 0, e, p.h, X + L - e, y0, e, p.h);
+      des(g, p.im, 0, 0, e, p.h, X, y0, e, p.h); des(g, p.im, p.w - e, 0, e, p.h, X + L - e, y0, e, p.h);
     });
     // 4) enfeites: atrás da grama no chão, pendurados no teto
     const poe = (d, X, Y, flip) => {
-      if (flip) { g.save(); g.translate(X + d.im.width, Y); g.scale(-1, 1); g.drawImage(d.im, 0, 0); g.restore(); } else g.drawImage(d.im, X, Y);
-      if (d.g) lights.push({ x: (X + d.im.width * (flip ? 1 - d.g[0] : d.g[0])) / K, y: (Y + d.im.height * d.g[1]) / K, r: 30 + d.im.height / 6, col: P.luz });
+      if (flip) { g.save(); g.translate(X + d.im.lw, Y); g.scale(-1, 1); des(g, d.im, 0, 0); g.restore(); } else des(g, d.im, X, Y);
+      if (d.g) lights.push({ x: (X + d.im.lw * (flip ? 1 - d.g[0] : d.g[0])) / K, y: (Y + d.im.lh * d.g[1]) / K, r: 30 + d.im.lh / 6, col: P.luz });
     };
     // cabe: chão (ou teto) firme embaixo do pé e espaço livre em quase toda a largura; se o sorteado não cabe, tenta outro
     const livre = (x, y, d, s) => {
-      const w = d.im.width, pe = Math.max(0, Math.ceil((w * .22 - TT / 2) / TT)), lado = Math.max(0, Math.ceil((w * .4 - TT / 2) / TT)), alto = Math.ceil((d.im.height + 14) / TT);
+      const w = d.im.lw, pe = Math.max(0, Math.ceil((w * .22 - TT / 2) / TT)), lado = Math.max(0, Math.ceil((w * .4 - TT / 2) / TT)), alto = Math.ceil((d.im.lh + 14) / TT);
       for (let i = -pe; i <= pe; i++) if (!solid(x + i, y) || !air(x + i, y + s)) return false;
       for (let i = -lado; i <= lado; i++) for (let j = i < -pe || i > pe ? 2 : 1; j <= alto; j++) if (!dentro(x + i, y + s * j) || !air(x + i, y + s * j) || /[1-9^]/.test(at(x + i, y + s * j))) return false;
       return true;
@@ -587,20 +630,20 @@ const Cenarios = {
     const pes = [];
     // lugar marcado na sala (enfeites: [[id, coluna, linha do chão]]), antes do sorteio
     for (const [id, x, y] of ROOMS[room.id].enfeites || []) {
-      const q = P.piso.find(d => d.id === id), w = q.im.width, X = Math.round(x * TT + TT / 2 - w / 2);
-      poe(q, X, y * TT - q.im.height + 8, false); pes.push([X + w * .12, X + w * .88, y]);
+      const q = P.piso.find(d => d.id === id), w = q.im.lw, X = Math.round(x * TT + TT / 2 - w / 2);
+      poe(q, X, y * TT - q.im.lh + 8, false); pes.push([X + w * .12, X + w * .88, y]);
     }
     for (let y = 2; y < H - 1; y++) for (let x = 1; x < W - 1; x++) for (const d of [1, -1]) {
       const chao = i => solid(x + d * i, y) && air(x + d * i, y - 1) && at(x + d * i, y - 1) !== '^';
       let alt = 0; while (alt < 6 && solid(x - d, y - 1 - alt)) alt++;
       if (!alt || alt > 4 || ![0, 1, 2].every(chao) || !air(x, y - 2)) continue;
-      const L = P.piso.filter(q => this.LISTA[nome].pe.includes(q.id)), q = L[Math.floor(hash(x, y, 733) * L.length)], w = q.im.width, X = Math.round((d > 0 ? x : x + 1) * TT + d * w * (q.inteiro ? .52 : .22) - w / 2);
+      const L = P.piso.filter(q => this.LISTA[nome].pe.includes(q.id)), q = L[Math.floor(hash(x, y, 733) * L.length)], w = q.im.lw, X = Math.round((d > 0 ? x : x + 1) * TT + d * w * (q.inteiro ? .52 : .22) - w / 2);
       // inteiro (estátua, vaso): fica todo à vista, ao lado do degrau, e não entra na frente de um enfeite marcado
       if (q.inteiro && pes.some(([a, b, h]) => Math.abs(h - y) < 5 && X < b && X + w > a)) continue;
-      poe(q, X, y * TT - q.im.height + 8, d < 0 !== !!q.vira); pes.push([X + w * .12, X + w * .88, y]);
+      poe(q, X, y * TT - q.im.lh + 8, d < 0 !== !!q.vira); pes.push([X + w * .12, X + w * .88, y]);
     }
     // o topo dos pendurados some dentro do teto, sem linha reta
-    for (const d of P.alto) if (!d.macio) { d.macio = true; apaga(d.im.getContext('2d'), 0, 14, 0, 2, 0, 0, d.im.width, 14); }
+    for (const d of P.alto) if (!d.macio) { d.macio = true; apaga(d.im.getContext('2d'), 0, 14 * Q, 0, 2 * Q, 0, 0, d.im.width, 14 * Q); }
     for (const s of [-1, 1]) { // -1: em cima do chão; 1: pendurado no teto
       const fim = s < 0 ? pes : []; let ult = ''; // até onde já tem enfeite, em cada altura
       for (let y = 1; y < H - 1; y++) for (let x = 0; x < W; x++) {
@@ -608,14 +651,15 @@ const Cenarios = {
         let L = (s < 0 ? P.piso : P.alto).filter(d => d.id !== ult), d = null;
         for (let n = 0; n < 5 && L.length && !d; n++) { const q = this.sorteia(L, hash(x, y, 701 + seed + n)); if (livre(x, y, q, s)) d = q; else L = L.filter(o => o !== q); }
         if (!d) continue;
-        const X = Math.round(x * TT + TT / 2 - d.im.width / 2);
-        if (fim.some(([a, b, h]) => Math.abs(h - y) < 5 && X < b && X + d.im.width > a)) continue;
-        poe(d, X, s < 0 ? y * TT - d.im.height + 8 : y * TT + TT - 10, hash(x, y, 702) < .5); ult = d.id;
-        fim.push([X + d.im.width * .12, X + d.im.width * .88, y]);
+        const X = Math.round(x * TT + TT / 2 - d.im.lw / 2);
+        if (fim.some(([a, b, h]) => Math.abs(h - y) < 5 && X < b && X + d.im.lw > a)) continue;
+        poe(d, X, s < 0 ? y * TT - d.im.lh + 8 : y * TT + TT - 10, hash(x, y, 702) < .5); ult = d.id;
+        fim.push([X + d.im.lw * .12, X + d.im.lw * .88, y]);
       }
     }
     bordas(P.topo, 1);
-    c.k = K; c.lights = lights; c.key = RefArt.bgKey(room.id);
+    if (Q > 1 && RS < 4) { const [m, n] = makeCanvas(W * TT, H * TT); n.imageSmoothingEnabled = true; n.imageSmoothingQuality = 'high'; n.drawImage(c, 0, 0, W * TT, H * TT); c = m; } // tela pequena: metade basta
+    c.k = c.width / (W * T); c.lights = lights; c.key = RefArt.bgKey(room.id);
     return c;
   },
 
@@ -635,6 +679,7 @@ const Cenarios = {
     if (!await this.carrega(this.SALAS[id])) return UI.toast('Não deu para baixar a fase. Tente de novo.', 'warn');
     if (!await this.carregaVideo(id)) UI.toast('O fundo animado não abriu. Entrando com o fundo parado.', 'warn');
     if (!this.livre()) return;
+    if (this.LISTA[this.SALAS[id]].hd && ROOMS[id]._tiles && ROOMS[id]._tiles.k !== (RS < 4 ? 2 : 4)) ROOMS[id]._tiles = null; // a tela mudou de tamanho
     Game.walk = null; Sfx.play('door');
     Game.transition(() => { Game.player.state = 'normal'; Game.enterRoom(id, { spawn: true }); });
     UI.toast('Fase de teste: os monstros não dão recompensa', 'gold');
@@ -1025,6 +1070,35 @@ ROOMS.teste_coracao = {
     row(['#', 60]),
   ],
 };
+// Abismo Verde 2.0: vale aberto com o arco de raízes no meio, uma beirada de cada lado e pontes de pedra flutuantes. Sem fosso
+ROOMS.teste_abismo_hq = {
+  name: 'Teste · Abismo Verde 2.0 HQ', teste: true, enfeites: [['arco', 29, 18], ['santuario', 53, 15], ['poste', 4, 16], ['cogumelao', 43, 18]], tier: 4, level: 1, spawn: [6, 15], doors: {},
+  theme: { top: '#08141a', bot: '#1c3a38', tree: '#0d2226', far: '#163236', dark: 0.16 },
+  map: [
+    row(['#', 60]),
+    row(['#', 8], ['.', 44], ['#', 8]),
+    row('###', ['.', 54], '###'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 16], 'f', ['.', 22], 'f', ['.', 16], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 17], ['=', 6], ['.', 10], ['=', 6], ['.', 17], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 56], '##'),
+    row('##', ['.', 9], ['=', 6], ['.', 41], '##'),
+    row('##', ['.', 46], ['#', 12]),
+    row(['#', 10], ['.', 38], ['#', 12]),
+    row(['#', 10], ['.', 9], 'c', ['.', 6], 's', ['.', 9], 's', ['.', 7], 'c...', ['#', 12]),
+    row(['#', 60]),
+    row(['#', 60]),
+    row(['#', 60]),
+  ],
+};
+Scenery.ROOM_STYLE.teste_abismo_hq = 'cave';
 Scenery.STYLES.coracao = { flora: 'ruins', stone: true, grass: ['#2a2220', '#4a3c38', '#6a5a54', '#a08c80'], dirt: ['#241c1c', '#171112', '#3a2e2c', '#0a0708'], wood: ['#3a2c20', '#5a4630', '#7a6242'], light: '#ffb8a0', mist: '#a05858', decor: 'ruins', glow: '#ff5a3c' };
 Ambience.KINDS.coracao = [{ k: 'leaf', rate: .12, cols: ['#5e5654', '#4a4240', '#786c68'] }, { k: 'ember', max: 10, col: '#ff7a3a' }]; // cinza caindo e brasas
 Scenery.ROOM_STYLE.teste_coracao = 'coracao';
