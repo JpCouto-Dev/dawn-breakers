@@ -40,15 +40,18 @@ const CacaServidor = {
     try {
       const d = await this.rpc('relogio_cacar', { p_slot: slot, p_sala: sala, p_dif: +dif, p_sessao: this.sessao || (this.sessao = this.numero()), p_mortes: j.m, p_segundos: Math.round(j.s) });
       if (Nuvem.uid !== uid) return; // trocou de conta enquanto esperava
-      const v = this.r, meu = v && v.slot === slot && v.uid === uid, na = new Set(d.mochila.map(i => i.id));
-      // item que já era hora de cair e ainda não apareceu: cai no próximo monstro
-      if (meu) { this.pend.push(...v.agenda.filter(a => !a.caiu && na.has(a.item.id)).map(a => a.item)); this.soma.m += j.m; this.soma.s += j.s; }
-      else { this.pend = []; this.soma = { m: 0, s: 0 }; }
-      this.jogo.m -= j.m; this.jogo.s -= j.s; if (!meu) this.jogo = { m: 0, s: 0 };
-      this.caiu = []; this.r = { k, uid, slot, t0: performance.now(), ritmo: d.ritmo, goldMin: d.gold_min, xpMin: d.xp_min, dura: d.dura, agenda: d.agenda }; this.d = d; this.falha = '';
+      this.aplica(d, k, j);
     } catch (e) { this.falha = e.recusou ? 'O servidor não aceitou: ' + e.message : 'Sem resposta do servidor. Tentando de novo em 30 s.'; this.espera = e.recusou ? 300 : 30; }
     finally { this.ocupado = false; }
     if (this.box) this.pinta();
+  },
+  // agenda nova do servidor. j: o que já foi contado e enviado; mostrados: itens que não precisam cair de novo
+  aplica(d, k, j, mostrados = []) {
+    const [uid, slot] = k.split('|'), v = this.r, meu = v && v.slot === slot && v.uid === uid, na = new Set(d.mochila.map(i => i.id));
+    // item que já era hora de cair e ainda não apareceu: cai no próximo monstro
+    if (meu) { this.pend.push(...v.agenda.filter(a => !a.caiu && na.has(a.item.id) && !mostrados.includes(a.item.id)).map(a => a.item)); this.soma.m += j.m; this.soma.s += j.s; this.jogo.m -= j.m; this.jogo.s -= j.s; }
+    else { this.pend = []; this.soma = { m: 0, s: 0 }; this.jogo = { m: 0, s: 0 }; }
+    this.caiu = []; this.r = { k, uid, slot, t0: performance.now(), ritmo: d.ritmo, goldMin: d.gold_min, xpMin: d.xp_min, dura: d.dura, agenda: d.agenda, elites: d.elites }; this.d = d; this.falha = '';
   },
   async parar(fechou) {
     const r = this.r, j = this.jogo; this.ocupado = true;
@@ -74,12 +77,14 @@ const CacaServidor = {
     if (this.justo()) this.jogo.m++;
     const t = this.passou(), a = this.r.agenda.find(x => !x.caiu && x.em <= t), it = this.pend.shift() || (a && a.item); if (!it) return;
     if (a && a.item === it) { a.caiu = true; this.caiu.unshift(it); }
-    if (this.naTela()) {
-      const p = Mercado.peca2(it), R = RARITIES[p.r];
-      FX.num(e.cx, e.y - 44, 'SERVIDOR: ' + R.name.toUpperCase() + '!', R.color);
-      UI.toast(`${GEAR_SLOTS[p.slot].icon} Teste do servidor: ${ITENS_ARTE.nome(p)} · ${R.name}`, p.r >= 3 ? 'gold' : 'info', R.color);
-    }
+    this.mostra(it, e);
     if (this.box) this.pinta();
+  },
+  mostra(it, e) {
+    if (!this.naTela()) return;
+    const p = Mercado.peca2(it), R = RARITIES[p.r];
+    FX.num(e.cx, e.y - 44, 'SERVIDOR: ' + R.name.toUpperCase() + '!', R.color);
+    UI.toast(`${GEAR_SLOTS[p.slot].icon} Teste do servidor: ${ITENS_ARTE.nome(p)} · ${R.name}`, p.r >= 3 ? 'gold' : 'info', R.color);
   },
   async item(id, mercado) {
     if (this.ocupado) return; this.ocupado = true; const b = this.box, slot = SLOT;
@@ -101,7 +106,7 @@ const CacaServidor = {
     o.innerHTML = `<div class="rk-box mk-box" role="dialog" aria-modal="true" aria-label="Caçada no servidor" tabindex="-1">
       <header><h2>Caçada no servidor</h2><span class="lj-teste">TESTE: não muda o seu personagem</span><button class="tc-btn cs-x" aria-label="Fechar">✕</button></header>
       <div class="cs-cx"></div><div class="cs-rel" role="status"></div><div class="mk-lista"></div>
-      <footer><label class="cs-op"><input type="checkbox" ${this.naTela() ? 'checked' : ''}> Mostrar na tela quando um item do servidor cair</label><span class="cs-nota">Gold e XP ainda sem os bônus do personagem.</span></footer></div>`;
+      <footer><label class="cs-op"><input type="checkbox" ${this.naTela() ? 'checked' : ''}> Mostrar na tela os itens do servidor e o Elite marcado</label><span class="cs-nota">Gold e XP ainda sem os bônus do personagem.</span></footer></div>`;
     o.addEventListener('click', e => {
       if (e.target === o || e.target.closest('.cs-x')) return this.sai();
       const b = e.target.closest('[data-it]'); if (b) this.item(b.dataset.it, b.dataset.a === 'mk');
@@ -137,6 +142,7 @@ const CacaServidor = {
     const s = this.soma.s + this.jogo.s, m = this.soma.m + this.jogo.m, y = el.scrollTop, vistos = new Set(this.pend.map(i => i.id));
     const L = [...this.caiu.filter(i => !d.mochila.some(x => x.id === i.id)), ...d.mochila.filter(i => !vistos.has(i.id))];
     el.innerHTML = `<table class="cs-tab"><tr><th>Monstros por minuto</th><th>No jogo</th><th>No servidor</th></tr><tr><td>Nesta caçada</td><td>${s >= 60 ? (m * 60 / s).toFixed(1).replace('.', ',') : 'medindo...'}</td><td>${r ? r.ritmo.toFixed(1).replace('.', ',') : '-'}</td></tr></table>
+      <p class="cs-nota">Elite marcado: aparece a cada 4 a 6 minutos e fica 40 s. Só dá para derrotar na mão, e vale até +15% de Gold, XP e chance de item. Derrotados agora: ${Elite.n}.</p>
       <h3 class="cs-h">Itens do servidor</h3>${L.map(i => `<div class="mk-li">${Mercado.item(Mercado.peca2(i))}<div class="cs-bt"><button class="lj-btn" data-it="${i.id}" data-a="v">Vender</button><button class="lj-btn verde" data-it="${i.id}" data-a="mk">Levar ao Mercado</button></div></div>`).join('') || '<p class="mk-vazio">Nenhum ainda. Cai, em média, 1 item a cada 67 monstros.</p>'}`;
     el.scrollTop = y;
   },
