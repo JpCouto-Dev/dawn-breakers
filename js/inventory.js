@@ -2,7 +2,7 @@
 // ============================================================
 //  Inventário (pedido do usuário em 2026-12-09, a partir de uma imagem de referência):
 //  uma mochila só, sem limite, com tudo o que o jogador tem: Fragmentos, Fragmentos
-//  Dourados, Eco perdido, habilidades, relíquias, poções, flechas/cargas, anéis e
+//  Dourados, Eco perdido, habilidades, relíquias, poções, anéis e
 //  equipamentos. Abas, busca, ordenação, páginas de 16 itens e o detalhe do item
 //  com o gráfico de atributos. Substitui a Mochila antiga e a lista do painel
 //  Equipamento. Algumas partes da imagem ainda não existem no jogo (o espaço da
@@ -63,8 +63,6 @@ const Inv = {
     // Fragmentos e Frag. Dourados não ocupam slot (pedido do Sato em 2026-12-19): ficam só no rodapé
     if (S.echo) add({ key: 'echo', kind: 'echo', cat: 'mat', icon: 'ghost', name: 'Eco perdido', qty: 1, score: 1001, desc: `Ficou onde você caiu, guardando ◆ ${fmt(S.echo.frags)}. Volte lá e derrote-o para recuperar.` });
     for (const pt of POTIONS) { const n = (S.potions && S.potions[pt.id]) || 0; if (n > 0) add({ key: 'pot:' + pt.id, kind: 'pot', cat: 'cons', icon: pt.id === 'vida' ? 'potion' : 'potblue', name: pt.id === 'vida' ? 'Poção de Vida' : 'Poção de Mana', qty: n, score: 950, desc: `${pt.name}: ${pt.desc}`, ref: pt }); }
-    const sp = Cls.supply();
-    if (sp && S.ammo > 0) add({ key: 'ammo', kind: 'ammo', cat: 'cons', icon: CLS === 'arqueiro' ? 'quiver' : 'crystal', name: sp.name, qty: S.ammo, score: 940, desc: sp.desc });
     for (const [k, a] of Object.entries(ABILITIES)) if (S.abilities[k]) add({ key: 'ab:' + k, kind: 'ab', cat: 'mat', icon: k === 'dash' ? 'cape' : 'leaf', name: a.name, qty: 1, score: 900, desc: a.desc });
     for (const [k, it] of Object.entries(ITEMS)) if (S.items[k]) add({ key: 'rel:' + k, kind: 'rel', cat: 'mat', icon: 'chest', name: it.name, qty: 1, score: 890, desc: it.desc });
     for (const r of RG.list) add({ key: 'ring:' + r.id, kind: 'ring', cat: 'equip', icon: 'ring', name: Rings.name(r), qty: 1, r: r.r, rc: RING_RARITIES[r.r].color, score: 10 + r.r * 20, eq: r.id === ringEq, desc: Rings.desc(r), ref: r });
@@ -316,7 +314,7 @@ const Inv = {
     } else if (e.kind === 'ringslot') {
       h += `<div class="inv-meta">Nenhum anel equipado</div><div class="inv-desc">Cada anel tem um elemento (Fogo, Gelo, Elétrico ou Sombrio) que muda o efeito dos seus golpes. A raridade deixa o efeito mais forte.</div>${this.summonBox()}`;
     } else {
-      const type = { pot: 'Consumível', ammo: 'Consumível', echo: 'Material', ab: 'Habilidade', rel: 'Relíquia' }[e.kind];
+      const type = { pot: 'Consumível', echo: 'Material', ab: 'Habilidade', rel: 'Relíquia' }[e.kind];
       h += `<div class="inv-meta"><span class="inv-tag">${type}</span>Quantidade: ${fmt(e.qty || 1)}</div><div class="inv-desc">${e.desc}</div>`;
     }
     return h;

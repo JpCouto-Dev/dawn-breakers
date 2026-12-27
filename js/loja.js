@@ -73,10 +73,6 @@ const Loja = {
     });
     p.addEventListener('input', e => { const id = e.target.dataset.qtd; if (id) { this.qtd[id] = Math.max(1, Math.min(LOJA.SUP_MAX, Math.floor(+e.target.value || 1))); this.vivo(); } });
     p.addEventListener('focusout', e => { if (e.target.dataset.qtd) setTimeout(() => this.vivo(), 0); });
-    p.addEventListener('change', e => {
-      if (e.target.id !== 'autoammo') return;
-      S.autoAmmo = e.target.checked; if (S.autoAmmo && S.ammo < 40) Cls.autoAmmo(); writeSave(); UI.full = UI.dirty = true;
-    });
     // prévia correndo: um cartão por vez (mouse, foco do teclado ou toque)
     const cartao = e => { const c = e.target.closest && e.target.closest('[data-skin]'); return c ? c.dataset.skin : ''; };
     p.addEventListener('pointerover', e => { const id = cartao(e); if (id !== this.foco && (id || e.pointerType === 'mouse')) this.focar(id); });
@@ -250,7 +246,7 @@ const Loja = {
       b.disabled = falta > 0;
       poe('[data-n="falta"]', falta > 0 ? `Faltam ${fmt(falta)} Fragmentos` : '', c);
       if (rapido) continue;
-      poe('[data-n="total"]', fmt(tot), c); poe('[data-n="recebe"]', '+' + fmt(q * s.por), c);
+      poe('[data-n="total"]', fmt(tot), c); poe('[data-n="recebe"]', '+' + fmt(q), c);
       for (const x of c.querySelectorAll('[data-a="q"]')) x.classList.toggle('on', x.dataset.q === String(this.qtd[s.id] || 1));
       const inp = c.querySelector('[data-qtd]'); if (document.activeElement !== inp && inp.value !== String(q)) inp.value = q;
       const u = c.querySelector('[data-a="usa"]');
@@ -275,9 +271,9 @@ const Loja = {
       ${this.sec('shirt', 'Outfits')}${out.length ? `<div class="lj-grade g3">${out.map(s => this.cOutfit(s)).join('')}</div>` : '<div class="lj-vazio">Nenhum outfit cadastrado ainda.</div>'}
       ${this.sec('potion', 'Suprimentos')}<div class="lj-faixa">${LOJA.suprimentos.map(c => {
         const s = LOJA.sup(c.id);
-        return `<div class="lj-rap ${s.usa ? '' : 'fora'}" data-sup="${s.id}" data-rapido="1">${this.ic(s.icone, 2.4)}<div><b>${s.nome}</b><span>${this.ic('frag', 1.2)}<i data-n="preco"></i>${s.por > 1 ? ` por ${s.por}` : ''}</span>
-          ${s.usa ? '<small>Você tem <i data-n="tem"></i></small><small class="lj-falta" data-n="falta"></small>' : `<small>${s.so}</small>`}</div>
-          ${s.usa ? `<button class="lj-btn verde mais" data-a="comprasup" data-v="${s.id}" data-q="1" data-k="rap-${s.id}" aria-label="Comprar ${s.por} de ${s.nome}">+</button>` : ''}</div>`;
+        return `<div class="lj-rap" data-sup="${s.id}" data-rapido="1">${this.ic(s.icone, 2.4)}<div><b>${s.nome}</b><span>${this.ic('frag', 1.2)}<i data-n="preco"></i></span>
+          <small>Você tem <i data-n="tem"></i></small><small class="lj-falta" data-n="falta"></small></div>
+          <button class="lj-btn verde mais" data-a="comprasup" data-v="${s.id}" data-q="1" data-k="rap-${s.id}" aria-label="Comprar 1 de ${s.nome}">+</button></div>`;
       }).join('')}</div>`;
   },
   textoPreco(s, st) { const p = LOJA.precoOutfit(s); return st === 'bloqueada' ? (p ? this.rubi(p) : 'Preço indisponível') : st === 'equipada' ? 'Equipada' : 'Possuída'; },
@@ -314,14 +310,12 @@ const Loja = {
   t_suprimentos() {
     return `${this.sec('potion', 'Suprimentos')}<div class="lj-grade g2">${LOJA.suprimentos.map(c => {
       const s = LOJA.sup(c.id);
-      return `<div class="lj-sup ${s.usa ? '' : 'fora'}" data-sup="${s.id}"><div class="lj-st">${this.ic(s.icone, 3)}<div><b>${s.nome}</b><p>${s.desc}</p>
-          <span>${s.usa ? 'Você tem <i data-n="tem"></i> · ' : ''}${this.ic('frag', 1.2)}<i data-n="preco"></i> ${s.por > 1 ? `por pacote de ${s.por}` : 'cada'}</span></div>
-          ${s.pocao ? `<button class="lj-btn" data-a="usa" data-v="${s.id}" data-k="usa-${s.id}">Usar</button>` : ''}</div>
-        ${s.usa ? `<div class="lj-q">${[1, 10, 100, 'max'].map(q => `<button data-a="q" data-v="${s.id}" data-q="${q}" data-k="q-${s.id}-${q}">${q === 'max' ? 'Máx.' : q}</button>`).join('')}<label>${s.por > 1 ? 'Pacotes' : 'Quantidade'} <input type="number" min="1" max="${LOJA.SUP_MAX}" step="1" inputmode="numeric" data-qtd="${s.id}" data-k="n-${s.id}" value="1"></label></div>
-        <div class="lj-tot"><span>Total: ${this.ic('frag', 1.2)}<b data-n="total"></b><small>Recebe <i data-n="recebe"></i></small><small class="lj-falta" data-n="falta"></small></span><button class="lj-btn verde" data-a="comprasup" data-v="${s.id}" data-k="buy-${s.id}">Comprar</button></div>`
-        : `<div class="lj-nao">${s.so}. ${CLASSES[CLS].name} não precisa.</div>`}
-        ${s.usa && !s.pocao ? `<label class="check"><input type="checkbox" id="autoammo" ${S.autoAmmo ? 'checked' : ''}> Comprar automaticamente quando estiver acabando</label>` : ''}</div>`;
-    }).join('')}</div><p class="lj-txt">O preço das flechas e cargas acompanha a melhor área liberada. A compra automática das poções fica no painel Automação.</p>`;
+      return `<div class="lj-sup" data-sup="${s.id}"><div class="lj-st">${this.ic(s.icone, 3)}<div><b>${s.nome}</b><p>${s.desc}</p>
+          <span>Você tem <i data-n="tem"></i> · ${this.ic('frag', 1.2)}<i data-n="preco"></i> cada</span></div>
+          <button class="lj-btn" data-a="usa" data-v="${s.id}" data-k="usa-${s.id}">Usar</button></div>
+        <div class="lj-q">${[1, 10, 100, 'max'].map(q => `<button data-a="q" data-v="${s.id}" data-q="${q}" data-k="q-${s.id}-${q}">${q === 'max' ? 'Máx.' : q}</button>`).join('')}<label>Quantidade <input type="number" min="1" max="${LOJA.SUP_MAX}" step="1" inputmode="numeric" data-qtd="${s.id}" data-k="n-${s.id}" value="1"></label></div>
+        <div class="lj-tot"><span>Total: ${this.ic('frag', 1.2)}<b data-n="total"></b><small>Recebe <i data-n="recebe"></i></small><small class="lj-falta" data-n="falta"></small></span><button class="lj-btn verde" data-a="comprasup" data-v="${s.id}" data-k="buy-${s.id}">Comprar</button></div></div>`;
+    }).join('')}</div><p class="lj-txt">A compra automática das poções fica no painel Automação.</p>`;
   },
 
   // ---------- detalhe e confirmação ----------

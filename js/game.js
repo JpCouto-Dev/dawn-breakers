@@ -26,7 +26,7 @@ function defaultSave() {
     abilities: { dash: false, double: false },
     auto: true, autoBuy: false, hunt: 'clareira', huntD: 0, huntTab: 0, autoAdvance: true, huntPinned: false, speed: 1,
     attr: {}, attrAuto: false, econ: 2,
-    cls: CLS, ammo: ARROW_START, autoAmmo: true, spellAcc: 0,
+    cls: CLS, spellAcc: 0,
     gold: 0, daily: { key: '', tasks: [], bonus: false, huntT: 0 }, challenges: {}, autoClaim: false,
     gear: { equip: { arma: null, armadura: null, escudo: null, capa: null }, bag: [], autoEquip: true, seq: 1 },
     weekly: { key: '', done: {} }, bossKills: {},
@@ -51,9 +51,9 @@ let S = defaultSave();
 function writeSave() {
   S.lastSeen = Date.now();
   if (!SLOT) return;
-  // PVP: flechas e Mana ficam cheias só durante o duelo; o save guarda os valores de antes
+  // PVP: a Mana fica cheia só durante o duelo; o save guarda o valor de antes
   const pv = typeof Game !== 'undefined' && Game.pvp && Game.pvp.antes;
-  try { localStorage.setItem(saveKey(), JSON.stringify(pv ? Object.assign({}, S, { ammo: pv.ammo, essence: pv.essence, auto: pv.auto }) : S)); } catch (e) { }
+  try { localStorage.setItem(saveKey(), JSON.stringify(pv ? Object.assign({}, S, { essence: pv.essence, auto: pv.auto }) : S)); } catch (e) { }
   if (typeof Nuvem !== 'undefined') Nuvem.salvou(SLOT); // com conta: sobe para a nuvem (no máximo a cada 20 s)
 }
 // saves antigos: pontos de Status (por nível) e melhorias da Forja viram
@@ -211,18 +211,17 @@ function addAttr(id, n = 1) {
 // próxima compra automática (Status e/ou Forja): a mais barata que couber no bolso
 function autoSpend() {
   let n = 0;
-  const res = Cls.reserve();
   while (n < 50) {
     let best = null, bv = 1e30;
     if (S.attrAuto) for (const a of ATTRS) {
       if (Stats.attrMaxed(a)) continue;
       const c = Stats.attrCost(a);
-      if (c <= S.frags - res && c / ATTR_AUTO[a.id] < bv) { bv = c / ATTR_AUTO[a.id]; best = () => addAttr(a.id); }
+      if (c <= S.frags && c / ATTR_AUTO[a.id] < bv) { bv = c / ATTR_AUTO[a.id]; best = () => addAttr(a.id); }
     }
     if (S.autoBuy) for (const it of Object.values(S.gear.equip)) {
       if (!it || Gear.upMaxed(it)) continue;
       const c = Gear.upCost(it);
-      if (c <= S.frags - res && c / 2 < bv) { bv = c / 2; best = () => Gear.upgrade(it, true); }
+      if (c <= S.frags && c / 2 < bv) { bv = c / 2; best = () => Gear.upgrade(it, true); }
     }
     if (!best) break;
     best(); n++;
@@ -551,7 +550,7 @@ class Player {
       this.atkT = 12; this.atkCD = Stats.atkCD() + Cls.cdExtra(); this.healT = 0;
       this.atkDir = U ? 'up' : (D && !this.onGround) ? 'down' : 'fwd';
       this.atkHit = new Set();
-      // Arqueiro/Mago atiram; sem flechas ou fragmentos, dão um golpe fraco de perto
+      // Arqueiro/Mago atiram; sem Mana, o Mago e o Sacerdote dão um golpe fraco de perto
       this.atkRanged = Cls.ranged() && Cls.canShoot();
       this.meleeMult = Cls.ranged() ? FALLBACK_MULT : 1;
       if (this.atkRanged) Cls.fire(this);
@@ -1532,7 +1531,7 @@ const Game = {
     if (this.pvp) Pvp.tick(); // PVP: manda a posição e os golpes, recebe os do outro jogador
     S.stats.time += 1 / 60; Session.time += 1 / 60;
     if (this.frame % 600 === 0) writeSave();
-    if (this.frame % 60 === 0) { ensureWeek(); Quests.ensure(); if (Cls.ranged() && S.autoAmmo && S.ammo < 40) Cls.autoAmmo(); if (S.autoBuy || S.attrAuto) autoSpend(); }
+    if (this.frame % 60 === 0) { ensureWeek(); Quests.ensure(); if (S.autoBuy || S.attrAuto) autoSpend(); }
     // cronômetro da luta (desafios) e minutos de caçada (tarefa diária)
     if (this.arena && !this.arena.over && this.boss && this.boss.state !== 'sleep' && this.boss.state !== 'roar') this.arena.fightT = (this.arena.fightT || 0) + 1;
     if (!this.arena && HUNTS.includes(World.id) && S.daily && this.player.state === 'normal') { S.daily.huntT = (S.daily.huntT || 0) + 1; if (S.daily.huntT % 3600 === 0) Quests.prog('hunt'); }

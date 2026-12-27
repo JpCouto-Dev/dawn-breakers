@@ -2,8 +2,8 @@
 // ============================================================
 //  Catálogo da Loja (pedido do Sato em 2026-12-19): ÚNICO lugar com pacotes, planos, preços padrão e textos.
 //  Nenhum valor em real aparece no jogo (Sato, 2026-12-19): tudo é em Rubi, e 1 Rubi = 1 real na página de fora.
-//  O preço próprio de cada outfit continua em SKINS (js/skins.js) e o dos
-//  suprimentos em POTIONS (js/ui.js) e SUPPLIES (js/classes.js): aqui só se lê de lá, sem copiar valor.
+//  O preço próprio de cada outfit continua em SKINS (js/skins.js) e o das
+//  poções em POTIONS (js/ui.js): aqui só se lê de lá, sem copiar valor.
 // ============================================================
 const LOJA = {
   // ---------- Rubis (Rubi da Aurora, a moeda cash) ----------
@@ -56,30 +56,22 @@ const LOJA = {
     return Number.isInteger(s.preco) && s.preco > 0 ? s.preco : null;
   },
 
-  // ---------- Suprimentos: preço e quantidade vêm da lógica que já existe ----------
-  // munição: 1 unidade da Loja = 1 pacote de ARROW_PACK
+  // ---------- Suprimentos: só as poções; flechas e cargas ficaram infinitas (Sato, 2026-12-27) ----------
   suprimentos: [
-    { id: 'vida', pocao: true, icone: 'potion' },
-    { id: 'essencia', pocao: true, icone: 'potblue' },
-    { id: 'flechas', icone: 'quiver', classes: ['arqueiro'], so: 'Só o Arqueiro usa' },
-    { id: 'cargas', icone: 'crystal', classes: ['mago', 'sacerdote'], so: 'Só o Mago e o Sacerdote usam' },
+    { id: 'vida', icone: 'potion' },
+    { id: 'essencia', icone: 'potblue' },
   ],
   SUP_MAX: 9999, // por compra, o mesmo limite que as poções já tinham
-  // situação de um suprimento para o personagem atual
+  // situação de um suprimento
   sup(id) {
-    const c = this.suprimentos.find(x => x.id === id);
-    if (c.pocao) {
-      const pt = POTIONS.find(x => x.id === id);
-      return { id, icone: c.icone, usa: true, nome: pt.name, desc: pt.desc, preco: pt.cost, por: 1, tem: (S.potions && S.potions[id]) || 0, pocao: true };
-    }
-    const usa = c.classes.includes(CLS), cls = usa ? CLS : c.classes[0], sp = SUPPLIES[cls];
-    return { id, icone: c.icone, usa, so: c.so, nome: sp.name, desc: sp.desc, preco: Cls.packCost(cls), por: ARROW_PACK, tem: usa ? S.ammo || 0 : 0 };
+    const pt = POTIONS.find(x => x.id === id);
+    return { id, icone: this.suprimentos.find(x => x.id === id).icone, nome: pt.name, desc: pt.desc, preco: pt.cost, tem: (S.potions && S.potions[id]) || 0 };
   },
-  // compra pela mesma função de antes (buyPotion / Cls.buyAmmo). true = comprou
+  // compra pela mesma função de antes (buyPotion). true = comprou
   compraSup(id, q) {
     const s = this.sup(id), f0 = S.frags;
-    if (!s.usa || !(q >= 1) || q > this.SUP_MAX || S.frags < s.preco * q) return false;
-    if (s.pocao) { potQty[id] = q; buyPotion(id); } else Cls.buyAmmo(q);
+    if (!(q >= 1) || q > this.SUP_MAX || S.frags < s.preco * q) return false;
+    potQty[id] = q; buyPotion(id);
     return S.frags < f0;
   },
 };

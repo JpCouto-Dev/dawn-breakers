@@ -653,17 +653,9 @@ const UI = {
     if (btns) html += `<div class="tf-btns">${btns}</div>`;
     if (this._tf !== html) { this._tf = html; $('pf-tf').innerHTML = html; }
   },
-  // suprimento no Perfil (Arqueiro/Mago)
+  // aviso no Perfil: Mago ou Sacerdote sem Mana para a magia
   renderRes() {
-    let html = '';
-    const sp = Cls.supply();
-    if (sp) {
-      const low = S.ammo <= 0;
-      html = `<span class="${low ? 'warn' : ''}" title="${sp.desc}">${sp.icon} ${sp.name} <b>${fmt(S.ammo)}</b></span><span class="grow"></span>
-        <button class="sbtn" data-shop>🛒 Loja</button>`;
-      if (low) html += `<small class="warn">Sem ${sp.name.toLowerCase()}: golpe 5x mais fraco</small>`;
-      else if (Cls.caster() && S.essence < SPELL_ESS) html += '<small class="warn">Sem Mana: golpe 5x mais fraco</small>';
-    }
+    const html = Cls.caster() && S.essence < SPELL_ESS ? '<small class="warn">Sem Mana: golpe 5x mais fraco</small>' : '';
     if (this._res !== html) { this._res = html; $('pf-res').innerHTML = html; $('pf-res').style.display = html ? '' : 'none'; }
   },
   renderShop() { if (typeof Loja !== 'undefined') Loja.vivo(); },

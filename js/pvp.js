@@ -5,8 +5,8 @@
 // Cada um controla o próprio boneco com os comandos e skills de sempre. O outro jogador aparece como um "fantasma":
 // a posição dele chega pela rede ~15 vezes por segundo, e os golpes, flechas e skills que acertam o fantasma viram dano
 // mandado para o dono, que aplica na própria vida (bloqueio e defesa dele valem). Quem zerar a vida perde.
-// Contagem 3, 2, 1 parados; depois de 60 s a fúria deixa os golpes 20% mais fortes a cada 10 s. Flechas e cargas de magia
-// não acabam no duelo (voltam ao valor de antes no fim). Acabou: volta para a caçada onde estava, com a vida cheia.
+// Contagem 3, 2, 1 parados; depois de 60 s a fúria deixa os golpes 20% mais fortes a cada 10 s. A Mana
+// não acaba no duelo (volta ao valor de antes no fim). Acabou: volta para a caçada onde estava, com a vida cheia.
 const Pvp = (() => {
   const LOBBY = 'pvp-lobby', ESPERA = 20000, ENVIO = 4; // estado a cada 4 quadros (~15 por segundo)
   const SALA = 'arena_guardiao', CONTAGEM = 3000, FURIA_T = 60 * 60, FURIA_PASSO = 10 * 60, FURIA_MAIS = .2, SUMIU = 15000;
@@ -485,7 +485,7 @@ const Pvp = (() => {
     const p = Game.player;
     D = {
       id, rival, lado, modo: modo === 'torre' ? 'torre' : 'duelo', fase: 'entrando', t: 0, t0: 0, visto: Date.now(), enviado: 0, atkN: 0, lastAtk: 0,
-      antes: { auto: S.auto, ammo: S.ammo, essence: S.essence, room: World.id, hunt: S.hunt, huntD: S.huntD, hp: p.hp },
+      antes: { auto: S.auto, essence: S.essence, room: World.id, hunt: S.hunt, huntD: S.huntD, hp: p.hp },
     };
     Game.pvp = D;
     for (const k of ['p-pvp', 'p-pvp2']) if ($(k) && UI.visible(k)) UI.togglePanel(k);
@@ -526,8 +526,7 @@ const Pvp = (() => {
     if (D.fase === 'luta') D.t++;
     if (!D.r) return; // ainda trocando de sala: nada de enviar posição da caçada
     rivalTick();
-    // flechas e cargas de magia não acabam no duelo; AUTO sempre desligado
-    if (S.ammo < 50) S.ammo = 50;
+    // AUTO sempre desligado no duelo
     S.essence = ESS_MAX; // skills gastam Mana, que só vem de poção: no duelo fica cheia (a recarga das skills vale)
     if (S.auto) S.auto = false;
     if (D.r) { if (D.modo !== 'torre') UI.bossHp(D.r.hp / D.r.maxHp); if (!Game.enemies.includes(D.r) && D.fase !== 'fim') Game.enemies.push(D.r); }
@@ -601,13 +600,13 @@ const Pvp = (() => {
     if (!D) return;
     if (D.fase === 'luta' || D.fase === 'contagem') { enviar({ t: 'desisto' }); fim(false, 'Você desistiu do duelo'); }
   }
-  // volta para a caçada de antes, com a vida cheia, AUTO e suprimentos como estavam
+  // volta para a caçada de antes, com a vida cheia, AUTO e Mana como estavam
   function sair(msg, voltar) {
     if (!D) return;
     const a = D.antes, canal = D.canal;
     D = null; Game.pvp = null; RS = null;
     if (canal && sb) setTimeout(() => sb.removeChannel(canal), 500);
-    S.auto = a.auto; S.ammo = a.ammo; S.essence = a.essence;
+    S.auto = a.auto; S.essence = a.essence;
     UI.bossBar(false); hudFechar();
     Game.enemies = Game.enemies.filter(e => !e.isRival);
     const vai = () => {

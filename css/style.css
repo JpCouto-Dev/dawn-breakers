@@ -1612,7 +1612,7 @@ body.small #p-loja .rz { display: none; }
 .lj-foto.falhou > img { visibility: hidden; }
 .lj-aviso { position: absolute; left: 6px; right: 6px; bottom: 6px; font-size: 12px; color: #e2d3ac; text-shadow: 0 1px 2px #000; }
 .lj-preco { display: flex; align-items: center; justify-content: center; gap: 6px; font: 700 15px Georgia, serif; color: #f0e2bd; }
-.lj-faixa { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid #4f3c20; border-radius: 4px; background: #14100b; }
+.lj-faixa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #4f3c20; border-radius: 4px; background: #14100b; }
 .lj-rap { display: flex; align-items: center; gap: 9px; padding: 10px; border-left: 1px solid #3d2f1a; min-width: 0; }
 .lj-rap:first-child { border-left: 0; }
 .lj-rap > div { flex: 1; min-width: 0; }
@@ -1623,8 +1623,6 @@ body.small #p-loja .rz { display: none; }
 .lj-rap .mais { min-width: 34px; padding: 0; font-size: 22px; line-height: 1; }
 #p-loja .lj-falta { color: #e0a088; }
 #p-loja .lj-falta:empty { display: none; }
-.lj-rap.fora > img, .lj-sup.fora .lj-st img { filter: grayscale(.8) brightness(.7); }
-.lj-rap.fora b, .lj-sup.fora b { color: #a2957a; }
 .lj-sup { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #4f3c20; border-radius: 4px; background: #16110c; min-width: 0; }
 .lj-st { display: flex; align-items: center; gap: 12px; }
 .lj-st > div { flex: 1; min-width: 0; }
@@ -1639,7 +1637,6 @@ body.small #p-loja .rz { display: none; }
 .lj-tot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lj-tot > span { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; font-size: 14px; color: #d6c69c; }
 .lj-tot b { font: 700 17px Georgia, serif; color: #f0e2bd; }
-.lj-nao { padding: 8px 10px; font-size: 13px; color: #c3b594; background: #0f0c08; border-radius: 4px; }
 .lj-sup .check { font-size: 13px; }
 .lj-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .lj-vazio { padding: 40px 16px; text-align: center; font-size: 15px; color: #b3a583; border: 1px dashed #4f3c20; border-radius: 4px; }
@@ -1663,9 +1660,6 @@ body.small #p-loja .rz { display: none; }
 .lj-bts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
 .lj-bts .lj-btn { min-height: 36px; }
 @container (max-width: 900px) {
-  .lj-faixa { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lj-rap:nth-child(3) { border-left: 0; }
-  .lj-rap:nth-child(n+3) { border-top: 1px solid #3d2f1a; }
   .lj-grade.g2 { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 760px) {
