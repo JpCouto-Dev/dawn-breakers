@@ -47,7 +47,7 @@ const CacaServidor = {
       const v = this.sv(); v.tem = v.tem.filter(n => !fora.includes(n));
       const novo = !meu; if (novo) this.jogo = { m: 0, s: 0 }; else { this.jogo.m -= j.m; this.jogo.s -= j.s; }
       const resto = this.acerta(d.ganho); this.aplica(d, k, novo);
-      this.credita(resto, d.ganho, novo);
+      this.credita(resto, d.ganho, novo); Mercado.sync();
       if (this.caiuRede) { this.caiuRede = false; UI.toast('Conexão de volta', 'info'); }
     } catch (e) {
       this.espera = e.recusou ? 60 : 30;
