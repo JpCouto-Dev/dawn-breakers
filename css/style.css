@@ -317,6 +317,7 @@ body.has-upd #bossbar { top: calc(var(--gy, 0px) + 180px); }
 .check input { accent-color: #d9b26a; }
 .up { display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin-bottom: 4px; border-radius: 7px; border: 1px solid #2a2116; background: #0e0b08; }
 .u-icon { width: 34px; height: 34px; display: grid; place-items: center; font-size: 18px; border-radius: 7px; border: 1px solid #5a4220; background: #1a140c; flex: none; }
+.u-icon .pxi { width: 28px; height: 28px; }
 .u-info { flex: 1; }
 .u-info b { font-size: 12.5px; }
 .u-info small { display: block; color: var(--muted); font-size: 10.5px; }
@@ -1169,6 +1170,7 @@ body.has-upd #toasts { top: calc(var(--gy, 0px) + 98px) !important; }
 #skillbar .tt-head { display: flex; align-items: center; gap: 10px; padding: 7px 9px; margin-bottom: 8px; border-radius: 6px; background: #1c2436; }
 #skillbar .tt-head img { width: 36px; height: 36px; flex: none; }
 #skillbar .tt-head img.px { image-rendering: pixelated; width: 30px; height: 30px; }
+#skillbar img.px.liso { image-rendering: auto; object-fit: contain; }
 #skillbar .tt-head img.lock { filter: grayscale(1) brightness(1.5); }
 #skillbar .tt-head h4 { margin: 0; font-size: 17px; font-weight: 700; color: #fff; line-height: 1.15; }
 #skillbar .tt-head small { display: block; margin-top: 1px; font-size: 10px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #6fdc7a; }

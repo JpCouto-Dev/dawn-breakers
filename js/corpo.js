@@ -49,14 +49,14 @@ const Corpo = {
     if (c && !Inv.multi) {
       const e = Inv.all().find(x => x.key === c.dataset.isel);
       if (e && e.kind === 'gear') return { kind: 'gear', ref: e.ref, slot: e.ref.slot, from: 'bag', icon: e.icon, color: e.rc };
-      if (e && e.kind === 'ring' && !e.eq) return { kind: 'ring', ref: e.ref, slot: 'anel', from: 'bag', icon: 'ring', over: Icons.GEM[e.ref.el], color: e.rc };
+      if (e && e.kind === 'ring' && !e.eq) return { kind: 'ring', ref: e.ref, slot: 'anel', from: 'bag', icon: e.icon, color: e.rc };
       return null;
     }
     const s = el.closest('#cp-grid [data-cslot]');
     if (s && s.dataset.cslot) {
       const k = s.dataset.cslot, v = this.slot(k);
-      if (v.it) return { kind: 'gear', ref: v.it, slot: k, from: 'body', icon: CORPO_SLOTS[k].ic, color: v.color };
-      if (v.ring) return { kind: 'ring', ref: v.ring, slot: 'anel', from: 'body', icon: 'ring', over: v.over, color: v.color };
+      if (v.it) return { kind: 'gear', ref: v.it, slot: k, from: 'body', icon: ITENS_ARTE.gear(v.it), color: v.color };
+      if (v.ring) return { kind: 'ring', ref: v.ring, slot: 'anel', from: 'body', icon: ITENS_ARTE.ring(v.ring), color: v.color };
     }
     return null;
   },
@@ -75,7 +75,7 @@ const Corpo = {
         if (d.from === 'bag' && !UI.visible('p-corpo')) UI.togglePanel('p-corpo');
         const g = d.ghost = document.createElement('div');
         g.className = 'cp-ghost'; g.style.setProperty('--rc', d.color || '#c9a25a');
-        g.innerHTML = Inv.ic(d.icon, '', d.over);
+        g.innerHTML = Inv.ic(d.icon);
         document.body.appendChild(g);
         document.body.classList.add('cp-dragging');
         const t = document.querySelector(`#cp-grid [data-cslot="${d.slot}"]`); if (t && d.from === 'bag') t.classList.add('cp-target');
@@ -131,14 +131,14 @@ const Corpo = {
 
   // ícone fantasma do slot vazio ou "em breve" (recortes da prancha do Sato)
   vazio(k) { return `img/equip/vazio-${k}.png?v=1`; },
-  arte(k, s) { return s.soon || s.empty ? `<img class="cp-fan" src="${Loader.fixo(this.vazio(k))}" alt="" draggable="false">` : Inv.ic(CORPO_SLOTS[k].ic, '', s.over); },
+  arte(k, s) { return s.soon || s.empty ? `<img class="cp-fan" src="${Loader.fixo(this.vazio(k))}" alt="" draggable="false">` : Inv.ic(s.it ? ITENS_ARTE.gear(s.it) : ITENS_ARTE.ring(s.ring)); },
 
-  // o que está num espaço: { name, color, icon, over, qty, empty, soon }
+  // o que está num espaço: { it ou ring, name, color, rar, empty, soon }
   slot(k) {
     const d = CORPO_SLOTS[k], g = Gear.ensure();
     if (d.soon) return { soon: true };
     if (d.gear) { const it = g.equip[k]; return it ? { it, name: Gear.title(it), color: RARITIES[it.r].color, rar: RARITIES[it.r].name } : { empty: true }; }
-    if (k === 'anel') { const r = Rings.equipped(); return r ? { ring: r, name: Rings.name(r), color: RING_RARITIES[r.r].color, rar: RING_RARITIES[r.r].name, over: Icons.GEM[r.el], badge: RING_ELEMENTS[r.el].icon } : { empty: true }; }
+    if (k === 'anel') { const r = Rings.equipped(); return r ? { ring: r, name: Rings.name(r), color: RING_RARITIES[r.r].color, rar: RING_RARITIES[r.r].name, badge: RING_ELEMENTS[r.el].icon } : { empty: true }; }
     return { empty: true };
   },
 

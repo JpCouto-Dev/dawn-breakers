@@ -721,7 +721,7 @@ const UI = {
       const rr = RARITIES[it.r], lv = it.up || 0, mx = Gear.upMax(it), max = lv >= mx, cost = Gear.upCost(it), ok = !max && S.frags >= cost;
       const m = it.main, now = Gear.val(it, m.v), nxt = Gear.val(it, m.v, lv + 1);
       html += `<div class="up">
-        <div class="u-icon">${sd.icon}</div>
+        <div class="u-icon">${Inv.ic(ITENS_ARTE.gear(it))}</div>
         <div class="u-info"><b style="color:${rr.color}">${Gear.title(it)}</b> <span class="muted">+${lv}/${mx}</span>
           <small>${GEAR_STATS[m.k].fmt(now)}${max ? '' : ` → <span class="g-up">${GEAR_STATS[m.k].fmt(nxt)}</span>`}${it.aff.length ? ' · e os bônus extras +12%' : ''}</small></div>
         <button class="sbtn ${ok ? 'gold' : ''}" data-forge="${k}" ${ok ? '' : 'disabled'} title="Shift+clique: até +5">${max ? 'Máx.' : '◆ ' + fmt(cost)}</button>

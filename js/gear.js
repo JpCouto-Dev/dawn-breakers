@@ -87,7 +87,7 @@ const Gear = {
     for (const it of Object.values(eq)) if (it) s += this.stats(it)[k] || 0;
     return s;
   },
-  title(it) { return it.up ? `${it.name} +${it.up}` : it.name; },
+  title(it) { const n = ITENS_ARTE.nome(it); return it.up ? `${n} +${it.up}` : n; },
   score(it, up) {
     if (!it) return 0;
     let s = 0; const st = this.stats(it, up);
@@ -138,7 +138,7 @@ const Gear = {
   },
   announce(it, src, extra) {
     const rr = RARITIES[it.r];
-    if (it.r >= 1 || extra) UI.toast(`${GEAR_SLOTS[it.slot].icon} ${it.name} · ${rr.name}${extra ? ' · ' + extra : ''}`, it.r >= 3 ? 'gold' : 'info', rr.color);
+    if (it.r >= 1 || extra) UI.toast(`${GEAR_SLOTS[it.slot].icon} ${ITENS_ARTE.nome(it)} · ${rr.name}${extra ? ' · ' + extra : ''}`, it.r >= 3 ? 'gold' : 'info', rr.color);
     if (src && src.cx !== undefined) FX.num(src.cx, src.y - 30, rr.name.toUpperCase() + '!', rr.color);
     if (it.r >= 3) Sfx.play('relic');
   },

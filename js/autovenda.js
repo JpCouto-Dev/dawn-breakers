@@ -138,7 +138,7 @@ const AutoVenda = {
       : !c.L.length ? '<div class="av-vazio">Nenhum item da mochila seria vendido com esta configuração.</div>'
       : c.L.map(({ e, t, v, prot }) => {
         const on = !prot && !D.fora.has(e.key), r = t.rars()[e.r];
-        return `<label class="av-item ${prot ? 'prot' : on ? 'on' : 'off'}"><input type="checkbox" data-avitem="${e.key}" ${on ? 'checked' : ''} ${prot ? 'disabled' : ''}>${Inv.ic(e.icon, '', e.kind === 'ring' && Icons.GEM[e.ref.el])}<b>${e.name}${e.qty > 1 ? ` x${fmt(e.qty)}` : ''}</b><span>${e.kind === 'gear' ? GEAR_SLOTS[e.ref.slot].name : 'Anel'}</span><span style="color:${r.color}">${r.name}</span><em>${prot || (v.gold ? `✦ ${fmt(v.gold)}` : `◆ ${fmt(v.frags)}`)}</em></label>`;
+        return `<label class="av-item ${prot ? 'prot' : on ? 'on' : 'off'}"><input type="checkbox" data-avitem="${e.key}" ${on ? 'checked' : ''} ${prot ? 'disabled' : ''}>${Inv.ic(e.icon)}<b>${e.name}${e.qty > 1 ? ` x${fmt(e.qty)}` : ''}</b><span>${e.kind === 'gear' ? GEAR_SLOTS[e.ref.slot].name : 'Anel'}</span><span style="color:${r.color}">${r.name}</span><em>${prot || (v.gold ? `✦ ${fmt(v.gold)}` : `◆ ${fmt(v.frags)}`)}</em></label>`;
       }).join('');
     if (!force && lista === this._lista) return;
     for (const t of AV_TIPOS) q(`[data-avexp="${t.k}"]`).textContent = this.explica(t, D.regras[t.k]);

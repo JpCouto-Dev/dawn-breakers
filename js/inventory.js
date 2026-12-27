@@ -33,7 +33,7 @@ const Inv = {
   },
   // over: troca de cores (ex.: a pedra do anel na cor do elemento, Icons.GEM)
   ic(name, cls = '', over) {
-    if (!Icons.ART[name]) return '';
+    if (!Icons.ART[name] && !name.startsWith('item:')) return '';
     const b = Icons.build(name, over || undefined);
     return `<img class="pxi ${cls}" src="${b.src}" style="--pw:${b.w};--ph:${b.h}" alt="" draggable="false">`;
   },
@@ -65,8 +65,8 @@ const Inv = {
     for (const pt of POTIONS) { const n = (S.potions && S.potions[pt.id]) || 0; if (n > 0) add({ key: 'pot:' + pt.id, kind: 'pot', cat: 'cons', icon: pt.id === 'vida' ? 'potion' : 'potblue', name: pt.id === 'vida' ? 'Poção de Vida' : 'Poção de Mana', qty: n, score: 950, desc: `${pt.name}: ${pt.desc}`, ref: pt }); }
     for (const [k, a] of Object.entries(ABILITIES)) if (S.abilities[k]) add({ key: 'ab:' + k, kind: 'ab', cat: 'mat', icon: k === 'dash' ? 'cape' : 'leaf', name: a.name, qty: 1, score: 900, desc: a.desc });
     for (const [k, it] of Object.entries(ITEMS)) if (S.items[k]) add({ key: 'rel:' + k, kind: 'rel', cat: 'mat', icon: 'chest', name: it.name, qty: 1, score: 890, desc: it.desc });
-    for (const r of RG.list) add({ key: 'ring:' + r.id, kind: 'ring', cat: 'equip', icon: 'ring', name: Rings.name(r), qty: 1, r: r.r, rc: RING_RARITIES[r.r].color, score: 10 + r.r * 20, eq: r.id === ringEq, desc: Rings.desc(r), ref: r });
-    for (const it of g.bag) add({ key: 'g:' + it.id, kind: 'gear', cat: 'equip', icon: INV_SLOT_ICON[it.slot], name: Gear.title(it), qty: 1, r: it.r, rc: RARITIES[it.r].color, score: 10 + this.nota(it), up: Gear.score(it) > Gear.score(g.equip[it.slot]), ref: it });
+    for (const r of RG.list) add({ key: 'ring:' + r.id, kind: 'ring', cat: 'equip', icon: ITENS_ARTE.ring(r), name: Rings.name(r), qty: 1, r: r.r, rc: RING_RARITIES[r.r].color, score: 10 + r.r * 20, eq: r.id === ringEq, desc: Rings.desc(r), ref: r });
+    for (const it of g.bag) add({ key: 'g:' + it.id, kind: 'gear', cat: 'equip', icon: ITENS_ARTE.gear(it), name: Gear.title(it), qty: 1, r: it.r, rc: RARITIES[it.r].color, score: 10 + this.nota(it), up: Gear.score(it) > Gear.score(g.equip[it.slot]), ref: it });
     const f = this.favs(); for (const e of L) e.fav = !!f[e.key];
     return L;
   },
@@ -93,12 +93,12 @@ const Inv = {
   selected(L) {
     if (this.sel === 'eq:anel') {
       const r = Rings.equipped();
-      return r ? { key: 'eq:anel', kind: 'ring', cat: 'equip', icon: 'ring', name: Rings.name(r), qty: 1, r: r.r, rc: RING_RARITIES[r.r].color, eq: true, slot: true, desc: Rings.desc(r), ref: r, fav: !!this.favs()['ring:' + r.id] }
+      return r ? { key: 'eq:anel', kind: 'ring', cat: 'equip', icon: ITENS_ARTE.ring(r), name: Rings.name(r), qty: 1, r: r.r, rc: RING_RARITIES[r.r].color, eq: true, slot: true, desc: Rings.desc(r), ref: r, fav: !!this.favs()['ring:' + r.id] }
         : { key: 'eq:anel', kind: 'ringslot', cat: 'equip', icon: 'ring', name: 'Anéis', r: -1, slot: true, fav: false };
     }
     if (this.sel && this.sel.startsWith('eq:')) {
       const it = Gear.ensure().equip[this.sel.slice(3)];
-      if (it) return { key: this.sel, kind: 'gear', cat: 'equip', icon: INV_SLOT_ICON[it.slot], name: Gear.title(it), qty: 1, r: it.r, rc: RARITIES[it.r].color, worn: true, ref: it, fav: !!this.favs()['g:' + it.id] };
+      if (it) return { key: this.sel, kind: 'gear', cat: 'equip', icon: ITENS_ARTE.gear(it), name: Gear.title(it), qty: 1, r: it.r, rc: RARITIES[it.r].color, worn: true, ref: it, fav: !!this.favs()['g:' + it.id] };
       this.sel = null;
     }
     return L.find(e => e.key === this.sel) || null;
@@ -222,12 +222,12 @@ const Inv = {
       if (k === 'anel') {
         const r = Rings.equipped();
         eq += `<div class="inv-eqc ${this.sel === 'eq:anel' ? 'sel' : ''}" data-ieq="anel" title="${r ? Rings.name(r) + ' · ' + RING_RARITIES[r.r].name : 'Anel: vazio'} · clique para invocar anéis">
-          <small>${n}</small><div class="inv-eqb" style="${r ? '--rc:' + RING_RARITIES[r.r].color : ''}">${this.ic('ring', r ? '' : 'ghosted', r && Icons.GEM[r.el])}${r ? `<i class="inv-el">${RING_ELEMENTS[r.el].icon}</i>` : ''}</div></div>`;
+          <small>${n}</small><div class="inv-eqb" style="${r ? '--rc:' + RING_RARITIES[r.r].color : ''}">${this.ic(ITENS_ARTE.ring(r), r ? '' : 'ghosted')}${r ? `<i class="inv-el">${RING_ELEMENTS[r.el].icon}</i>` : ''}</div></div>`;
         continue;
       }
       const it = k === 'bota' ? null : g.equip[k];
       eq += `<div class="inv-eqc ${k === 'bota' ? 'soon' : ''} ${this.sel === 'eq:' + k ? 'sel' : ''}" data-ieq="${k}" title="${k === 'bota' ? 'Bota: em breve' : it ? Gear.title(it) + ' · ' + RARITIES[it.r].name : n + ': vazio'}">
-        <small>${n}</small><div class="inv-eqb" style="${it ? '--rc:' + RARITIES[it.r].color : ''}">${it ? this.ic(INV_SLOT_ICON[k]) : this.ic(INV_SLOT_ICON[k], 'ghosted')}</div></div>`;
+        <small>${n}</small><div class="inv-eqb" style="${it ? '--rc:' + RARITIES[it.r].color : ''}">${it ? this.ic(ITENS_ARTE.gear(it)) : this.ic(INV_SLOT_ICON[k], 'ghosted')}</div></div>`;
     }
     // grade da página
     let grid = '';
@@ -237,7 +237,7 @@ const Inv = {
       grid += `<div class="inv-cell ${!this.multi && e.key === this.sel ? 'sel' : ''} ${e.r >= 0 ? 'rr' : ''} ${pk}" data-isel="${e.key}" style="${e.rc ? '--rc:' + e.rc : ''}" title="${e.name}">
         ${e.fav ? '<i class="inv-fav">★</i>' : ''}${e.eq ? '<i class="inv-badge">E</i>' : ''}${e.up ? '<i class="inv-up">▲</i>' : ''}
         ${this.multi && pk !== 'nopick' ? `<i class="inv-check">${pk === 'picked' ? '✔' : ''}</i>` : ''}
-        <div class="inv-ci">${this.ic(e.icon, '', e.kind === 'ring' && e.ref && Icons.GEM[e.ref.el])}</div>${e.kind === 'gear' || e.kind === 'ring' ? '' : `<em>x${fmt(e.qty || 1)}</em>`}</div>`;
+        <div class="inv-ci">${this.ic(e.icon)}</div>${e.kind === 'gear' || e.kind === 'ring' ? '' : `<em>x${fmt(e.qty || 1)}</em>`}</div>`;
     }
     if (pg.length) for (let i = pg.length; i < INV_PER; i++) grid += '<div class="inv-cell empty"></div>';
     else {
@@ -291,7 +291,7 @@ const Inv = {
   detail(e) {
     if (!e) return '<div class="inv-dh">Detalhe do Item</div><div class="inv-empty">Nenhum item selecionado.</div>';
     const fav = `<button class="inv-star ${e.fav ? 'on' : ''}" data-iact="fav" title="${e.fav ? 'Tirar dos Favoritos' : 'Pôr nos Favoritos'}">${this.ic('star')}</button>`;
-    const art = `<div class="inv-art" style="--rc:${e.rc || '#d9b26a'}"><div class="inv-glow"></div>${this.ic(e.icon, 'big', e.kind === 'ring' && e.ref && Icons.GEM[e.ref.el])}<span class="sp s1"></span><span class="sp s2"></span><span class="sp s3"></span><span class="sp s4"></span></div>`;
+    const art = `<div class="inv-art" style="--rc:${e.rc || '#d9b26a'}"><div class="inv-glow"></div>${this.ic(e.icon, 'big')}<span class="sp s1"></span><span class="sp s2"></span><span class="sp s3"></span><span class="sp s4"></span></div>`;
     let h = `<div class="inv-dh">Detalhe do Item</div>${fav}${art}<div class="inv-name" style="${e.rc ? 'color:' + e.rc : ''}">${e.name}</div>`;
     if (e.kind === 'gear') {
       const it = e.ref, rr = RARITIES[it.r], n = this.nota(it);
@@ -330,7 +330,7 @@ const Inv = {
         <button class="inv-btn gold" data-iact="summon10" ${g >= RING_COST10 ? '' : 'disabled'}><span>10x · ${RING_COST10} ✦</span></button>
       </div>
       <div class="inv-odds">${RING_RARITIES.map(r => `<span style="color:${r.color}">${r.name} ${(r.chance / tot * 100).toFixed(1).replace('.0', '').replace('.', ',')}%</span>`).join(' · ')}<br>10x garante uma Rara ou melhor</div>
-      ${last.length ? `<div class="inv-last"><small>Última invocação</small><div>${last.map(r => `<button class="inv-pull" data-isel="ring:${r.id}" style="--rc:${RING_RARITIES[r.r].color}" title="${Rings.name(r)} · ${RING_RARITIES[r.r].name}">${this.ic('ring', '', Icons.GEM[r.el])}<i>${RING_ELEMENTS[r.el].icon}</i></button>`).join('')}</div></div>` : ''}
+      ${last.length ? `<div class="inv-last"><small>Última invocação</small><div>${last.map(r => `<button class="inv-pull" data-isel="ring:${r.id}" style="--rc:${RING_RARITIES[r.r].color}" title="${Rings.name(r)} · ${RING_RARITIES[r.r].name}">${this.ic(ITENS_ARTE.ring(r))}<i>${RING_ELEMENTS[r.el].icon}</i></button>`).join('')}</div></div>` : ''}
     </div>`;
   },
   statsGrid(it) {

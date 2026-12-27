@@ -118,6 +118,8 @@ const Icons = {
   },
   ARTE_V: 1,
   arte(name, over) {
+    // desenho próprio do item (js/itens-arte.js): 'item:a7'. Baixa só o que o jogador tem e fica na memória
+    if (name.startsWith('item:')) { const f = ITENS_ARTE.arq(name.slice(5)); Loader.guarda(f, u => { if (this.url[name]) this.url[name].src = u; }); return { src: Loader.fixo(f), w: 14, h: 14 }; }
     if (name === 'ring') name += ':' + (Object.keys(this.GEM).find(k => this.GEM[k] === over) || 'gelo');
     const a = this.ARTE[name];
     return a && { src: Loader.fixo(this.arq(a[0])), w: a[1], h: a[2] };
