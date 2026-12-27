@@ -1,6 +1,6 @@
 'use strict';
 // ============================================================
-//  Equipamentos: armas, armaduras, escudos e capas
+//  Equipamentos: armas, armaduras, escudos, capas, elmos, calças, botas, luvas e amuletos
 //  5 raridades; cada uma multiplica o atributo principal e
 //  traz mais atributos bônus. O nível do item segue o tier da área.
 // ============================================================
@@ -33,6 +33,12 @@ const GEAR_SLOTS = {
   armadura: { name: 'Armadura', icon: '🥋', main: 'hp', bases: ['Gibão', 'Couraça', 'Carapaça', 'Cota', 'Peitoral', 'Armadura', 'Égide'] },
   escudo: { name: 'Escudo', icon: '🛡️', main: 'block', bases: ['Broquel', 'Rodela', 'Escudo', 'Pavês', 'Baluarte', 'Muralha', 'Bastião'] },
   capa: { name: 'Capa', icon: '🧣', main: 'xp', bases: ['Manto', 'Capa', 'Xale', 'Véu', 'Mortalha', 'Asa', 'Sudário'] },
+  // pedido do Sato (2026-12-27). peso: estas peças dão metade dos atributos, para nove peças não desequilibrarem o jogo
+  elmo: { name: 'Elmo', icon: '🪖', main: 'hp', peso: .5, bases: ['Capuz', 'Chapéu', 'Elmo', 'Tiara', 'Capacete', 'Máscara', 'Coroa'] },
+  calca: { name: 'Calça', icon: '👖', main: 'hp', peso: .5, bases: ['Calça', 'Calção', 'Perneiras', 'Grevas', 'Saiote', 'Coxotes', 'Calça de Guerra'] },
+  bota: { name: 'Bota', icon: '🥾', main: 'frag', peso: .5, bases: ['Botina', 'Bota', 'Coturno', 'Borzeguim', 'Greva', 'Sabatão', 'Escarpe'] },
+  luva: { name: 'Luva', icon: '🧤', main: 'dmg', peso: .5, bases: ['Luva', 'Braçadeira', 'Munhequeira', 'Manopla', 'Punho', 'Garra', 'Guante'] },
+  amuleto: { name: 'Amuleto', icon: '📿', main: 'crit', peso: .5, bases: ['Colar', 'Cordão', 'Corrente', 'Pingente', 'Medalhão', 'Talismã', 'Amuleto'] },
 };
 const GEAR_MATERIALS = ['de Musgo', 'de Raiz', 'de Casco', 'de Pedra', 'de Seiva', 'dos Ventos', 'Celeste', 'de Cristal', 'do Pântano', 'de Âmbar', 'da Cidadela', 'do Vazio', 'do Vazio'];
 const LEGEND_TITLES = ['do Guerreiro', 'do Rei Esquecido', 'da Última Luz', 'do Musgo Eterno', 'das Mil Asas'];
@@ -44,7 +50,8 @@ const Gear = {
   ensure() {
     if (!S.gear || typeof S.gear !== 'object') S.gear = {};
     const g = S.gear;
-    g.equip = g.equip || { arma: null, armadura: null, escudo: null, capa: null };
+    g.equip = g.equip || {};
+    for (const k in GEAR_SLOTS) if (g.equip[k] === undefined) g.equip[k] = null; // saves de antes das peças novas
     g.bag = g.bag || [];
     if (g.autoEquip === undefined) g.autoEquip = true;
     g.seq = g.seq || 1;
@@ -62,10 +69,10 @@ const Gear = {
   // cls: classe da arma. Sem ela, sorteia entre todas (pedido do Sato, 2026-12-27: cai arma de qualquer classe)
   make(t, r, slot, cls) {
     const g = this.ensure();
-    slot = slot || Object.keys(GEAR_SLOTS)[Math.floor(Math.random() * 4)];
-    const def = GEAR_SLOTS[slot], R = RARITIES[r].mult;
+    slot = slot || Object.keys(GEAR_SLOTS)[Math.floor(Math.random() * Object.keys(GEAR_SLOTS).length)];
+    const def = GEAR_SLOTS[slot], R = RARITIES[r].mult * (def.peso || 1);
     t = Math.max(1, Math.min(13, t));
-    const main = { k: def.main, v: GEAR_STATS[def.main].v(t, R) };
+    const main = { k: def.main, v: Math.max(1, GEAR_STATS[def.main].v(t, R)) };
     const pool = AFFIX_POOL.filter(k => k !== def.main).sort(() => Math.random() - .5);
     const aff = pool.slice(0, RARITIES[r].affixes).map(k => {
       let v = GEAR_STATS[k].v(t, R * (.55 + Math.random() * .3));

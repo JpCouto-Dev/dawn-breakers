@@ -2,20 +2,21 @@
 // ============================================================
 //  Janela Equipamentos (pedido do Sato em 2026-12-19; antes "Inventário", de 2026-12-14).
 //  Mostra só o que está equipado, em volta de um manequim neutro, com o detalhe do slot à direita.
-//  A Mochila (js/inventory.js) guarda o resto. Slots que o jogo ainda não tem (Elmo, Amuleto, Calça, Bota)
-//  aparecem apagados, "Em breve". Os nomes internos (corpo, p-corpo, tecla 'gear') continuam os antigos.
+//  A Mochila (js/inventory.js) guarda o resto. Todos os slots funcionam desde 2026-12-27 (soon: true
+//  deixa um apagado, "Em breve"). Os nomes internos (corpo, p-corpo, tecla 'gear') continuam os antigos.
 // ============================================================
 
 // na ordem do teclado; o lugar de cada um na tela está no CSS (.cp-slot.s-...)
 const CORPO_SLOTS = {
-  amuleto: { n: 'Amuleto', ic: 'amulet', soon: true },
-  elmo: { n: 'Elmo', ic: 'helmet', soon: true },
+  amuleto: { n: 'Amuleto', ic: 'amulet', gear: true },
+  elmo: { n: 'Elmo', ic: 'helmet', gear: true },
   capa: { n: 'Capa', ic: 'cape', gear: true },
   arma: { n: 'Arma', ic: 'sword', gear: true },
   armadura: { n: 'Armadura', ic: 'armor', gear: true },
   escudo: { n: 'Escudo', ic: 'shield', gear: true },
-  calca: { n: 'Calça', ic: 'pants', soon: true },
-  bota: { n: 'Bota', ic: 'boot', soon: true },
+  calca: { n: 'Calça', ic: 'pants', gear: true },
+  bota: { n: 'Bota', ic: 'boot', gear: true },
+  luva: { n: 'Luva', ic: 'glove', gear: true },
   anel: { n: 'Anel', ic: 'ring' },
 };
 const CORPO_TOTAL = ['dmg', 'hp', 'block', 'crit', 'xp', 'frag', 'luck'];

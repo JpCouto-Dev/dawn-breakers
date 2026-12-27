@@ -5,8 +5,7 @@
 //  Dourados, Eco perdido, habilidades, relíquias, poções, anéis e
 //  equipamentos. Abas, busca, ordenação, páginas de 16 itens e o detalhe do item
 //  com o gráfico de atributos. Substitui a Mochila antiga e a lista do painel
-//  Equipamento. Algumas partes da imagem ainda não existem no jogo (o espaço da
-//  Bota, por exemplo) e aparecem só no visual, para serem ligadas depois.
+//  Equipamento.
 // ============================================================
 
 const INV_PER = 16; // 4 x 4 (era 20; tirada uma linha em 2026-12-10)
@@ -17,8 +16,8 @@ const INV_SORTS = [['nota', 'Nota'], ['rar', 'Raridade'], ['nome', 'Nome'], ['qt
 // os 6 eixos do gráfico (atributos que os equipamentos dão)
 const INV_AXES = [['dmg', 'Dano', '#ff9a6a'], ['hp', 'Vida', '#ff6a7a'], ['block', 'Bloqueio', '#6ab8ff'], ['crit', 'Crítico', '#ffd060'], ['xp', 'XP', '#c08aff'], ['frag', 'Gold', '#9db2c2']];
 const INV_STAT_ICON = { dmg: 'sword', hp: 'heart', block: 'shield', xp: 'scroll', crit: 'target', frag: 'frag', soul: 'swirl', heal: 'hearth', luck: 'clover' };
-const INV_EQ_SLOTS = [['arma', 'ARMA'], ['armadura', 'ARMADURA'], ['escudo', 'ESCUDO'], ['bota', 'BOTA'], ['capa', 'CAPA'], ['anel', 'ANEL']];
-const INV_SLOT_ICON = { arma: 'sword', armadura: 'armor', escudo: 'shield', capa: 'cape', bota: 'boot', anel: 'ring' };
+const INV_EQ_SLOTS = [['arma', 'ARMA'], ['armadura', 'ARMADURA'], ['escudo', 'ESCUDO'], ['capa', 'CAPA'], ['elmo', 'ELMO'], ['calca', 'CALÇA'], ['bota', 'BOTA'], ['luva', 'LUVA'], ['amuleto', 'AMULETO'], ['anel', 'ANEL']];
+const INV_SLOT_ICON = { arma: 'sword', armadura: 'armor', escudo: 'shield', capa: 'cape', elmo: 'helmet', calca: 'pants', bota: 'boot', luva: 'glove', amuleto: 'amulet', anel: 'ring' };
 
 const Inv = {
   tab: 'all', q: '', sort: 'nota', page: 0, sel: null, _html: null, _radar: null,
@@ -45,12 +44,12 @@ const Inv = {
     for (const k of ['hp', 'block', 'crit', 'luck']) s += GEAR_STATS[k].v(t, R * .85) * GEAR_STATS[k].w;
     return Math.max(1, s);
   },
-  nota(it) { return Math.max(1, Math.min(99.9, Gear.score(it) / this.refScore(it.t) * 100)); },
+  nota(it) { return Math.max(1, Math.min(99.9, Gear.score(it) / this.refScore(it.t) / (GEAR_SLOTS[it.slot].peso || 1) * 100)); },
   grade(n) { return n >= 85 ? 'S' : n >= 70 ? 'A' : n >= 50 ? 'B' : n >= 30 ? 'C' : 'D'; },
   // qualidade: o quanto os bônus extras saíram perto do máximo do sorteio (.55 a .85)
   quality(it) {
     if (!it.aff.length) return 'Normal';
-    const R = RARITIES[it.r].mult;
+    const R = RARITIES[it.r].mult * (GEAR_SLOTS[it.slot].peso || 1);
     const q = it.aff.reduce((a, x) => { const top = GEAR_STATS[x.k].v(it.t, R * .85) * (x.k === 'hp' ? .6 : 1); return a + Math.min(1, x.v / Math.max(1, top)); }, 0) / it.aff.length;
     return q >= .95 ? 'Épica' : q >= .85 ? 'Ótima' : q >= .72 ? 'Boa' : 'Normal';
   },
@@ -134,7 +133,7 @@ const Inv = {
           if (it && ((it.kind === 'gear' && !it.worn) || (it.kind === 'ring' && !it.eq))) this.act('equip');
         }
       }
-      else if (t.dataset.ieq) { if (t.dataset.ieq !== 'bota') this.sel = 'eq:' + t.dataset.ieq; }
+      else if (t.dataset.ieq) this.sel = 'eq:' + t.dataset.ieq;
       else if (t.dataset.ipage) { const n = this.pages(); this.page = t.dataset.ipage === '<' ? Math.max(0, this.page - 1) : t.dataset.ipage === '>' ? Math.min(n - 1, this.page + 1) : +t.dataset.ipage; }
       else if (t.dataset.iact) this.act(t.dataset.iact);
       Sfx.play('ui'); this.render(true);
@@ -225,8 +224,8 @@ const Inv = {
           <small>${n}</small><div class="inv-eqb" style="${r ? '--rc:' + RING_RARITIES[r.r].color : ''}">${this.ic(ITENS_ARTE.ring(r), r ? '' : 'ghosted')}${r ? `<i class="inv-el">${RING_ELEMENTS[r.el].icon}</i>` : ''}</div></div>`;
         continue;
       }
-      const it = k === 'bota' ? null : g.equip[k];
-      eq += `<div class="inv-eqc ${k === 'bota' ? 'soon' : ''} ${this.sel === 'eq:' + k ? 'sel' : ''}" data-ieq="${k}" title="${k === 'bota' ? 'Bota: em breve' : it ? Gear.title(it) + ' · ' + RARITIES[it.r].name : n + ': vazio'}">
+      const it = g.equip[k];
+      eq += `<div class="inv-eqc ${this.sel === 'eq:' + k ? 'sel' : ''}" data-ieq="${k}" title="${it ? Gear.title(it) + ' · ' + RARITIES[it.r].name : n + ': vazio'}">
         <small>${n}</small><div class="inv-eqb" style="${it ? '--rc:' + RARITIES[it.r].color : ''}">${it ? this.ic(ITENS_ARTE.gear(it)) : this.ic(INV_SLOT_ICON[k], 'ghosted')}</div></div>`;
     }
     // grade da página

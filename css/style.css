@@ -1259,7 +1259,7 @@ body.eq-aberta .toast { white-space: normal; }
 .cp-slot small { display: block; margin-top: 5px; font: 700 14px/1.1 Georgia, serif; color: #e0cfa4; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 .s-elmo { left: 234px; top: 0; } .s-bota { left: 234px; top: 370px; }
 .s-amuleto { left: 110px; top: 62px; } .s-armadura { left: 110px; top: 190px; } .s-calca { left: 110px; top: 318px; }
-.s-capa { left: 358px; top: 62px; } .s-anel { left: 358px; top: 190px; }
+.s-capa { left: 358px; top: 62px; } .s-anel { left: 358px; top: 190px; } .s-luva { left: 358px; top: 318px; }
 .s-arma { left: 8px; top: 132px; } .s-escudo { left: 460px; top: 132px; }
 .cp-box { --rc: #5a4526; position: relative; width: 84px; height: 84px; display: grid; place-items: center; border: 3px solid var(--rc); outline: 2px solid #0c0906; border-radius: 4px; background: radial-gradient(#2a2216, #120e09); box-shadow: inset 0 0 14px #000; }
 .cp-box .pxi { width: calc(var(--pw) * 4px); height: calc(var(--ph) * 4px); }
@@ -1304,9 +1304,9 @@ body.eq-aberta .toast { white-space: normal; }
 @container (max-width: 760px) {
   #p-corpo .pb { grid-template-columns: minmax(0, 1fr); }
   .cp-corpo { height: auto; padding: 8px 0; }
-  #cp-grid { position: relative; display: grid; grid-template-columns: repeat(3, 84px); justify-content: center; gap: 12px 22px; grid-template-areas: "amuleto elmo capa" "arma armadura escudo" "calca bota anel"; }
+  #cp-grid { position: relative; display: grid; grid-template-columns: repeat(3, 84px); justify-content: center; gap: 12px 22px; grid-template-areas: "amuleto elmo capa" "arma armadura escudo" "calca luva anel" ". bota ."; }
   .cp-slot { position: static; }
-  .s-amuleto { grid-area: amuleto; } .s-elmo { grid-area: elmo; } .s-capa { grid-area: capa; } .s-arma { grid-area: arma; } .s-armadura { grid-area: armadura; } .s-escudo { grid-area: escudo; } .s-calca { grid-area: calca; } .s-bota { grid-area: bota; } .s-anel { grid-area: anel; }
+  .s-amuleto { grid-area: amuleto; } .s-elmo { grid-area: elmo; } .s-capa { grid-area: capa; } .s-arma { grid-area: arma; } .s-armadura { grid-area: armadura; } .s-escudo { grid-area: escudo; } .s-calca { grid-area: calca; } .s-bota { grid-area: bota; } .s-luva { grid-area: luva; } .s-anel { grid-area: anel; }
   #cp-cena { position: static; display: block; width: auto; height: 190px; margin: 0 auto 10px; transform: none; }
   .cp-arte { height: 96px; }
   .cp-arte .pxi { width: calc(var(--pw) * 5px); height: calc(var(--ph) * 5px); }

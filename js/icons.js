@@ -72,6 +72,7 @@ const Icons = {
     boot: ['...bbbbbb...', '...bOOOOb...', '...bBBBBb...', '...bBWBBb...', '...bBWBBb...', '...bBBBBb...', '...bBBBBbb..', '...bBBBBBBb.', '..bBBBBBBBBb', '..bBBBBBBBBb', '..aaaaaaaaaa'],
     // elmo e calça: Inventário do corpo (2026-12-14)
     helmet: ['.....Rr.....', '....ssss....', '..ssSWSSss..', '.sSSWSSSSSs.', '.sSWSSSSSSs.', 'sSSSSSSSSSSs', 'sSaaaaaaaaSs', 'sSSSSaaSSSSs', 'sSSSSaaSSSSs', '.sSSSaaSSSs.', '.sSSs..sSSs.', '..ss....ss..'],
+    glove: ['....bb.bb...', '...bOObOOb..', '.bbbOBbOBbb.', 'bOObOBbOBbOb', 'bBBbOBbOBbOb', '.bBBBBBBBBBb', '.bBBBBBBBBBb', '..bBBBBBBBb.', '..bBBBBBBBb.', '..aaaaaaaaa.', '..bBBBBBBBb.', '..bbbbbbbbb.'],
     amulet: ['.Y........Y.', '.O........O.', '..Y......Y..', '..O......O..', '...Y....Y...', '....OYYO....', '.....YY.....', '....YRRY....', '...YRWRrY...', '...YRRRrY...', '....YrrY....', '.....YY.....'],
     pants: ['.bbbbbbbbbb.', '.bOOOYYOOOb.', '.bBBBBBBBBb.', '.bBWBBBBBBb.', '.bWBBbbBBBb.', '.bWBBbbBBBb.', '.bWBb..bBBb.', '.bWBb..bBBb.', '.bWBb..bBBb.', '.bBBb..bBBb.', '.bBBb..bBBb.', '.bbbb..bbbb.'],
     crystal: ['.....CW.....', '....CWCc....', '...CWCCCc...', '..CWCCCCcc..', '..CCCCCCcc..', '..cCCCCCcc..', '...cCCCcc...', '....cCcc....', '.....cc.....'],
@@ -95,7 +96,6 @@ const Icons = {
   },
   // itens com a arte da prancha do Sato (2026-12-19), em img/itens: nome: [arquivo, largura, altura] na mesma
   // medida das grades (14 de lado), para nenhuma janela mudar. Sem linha aqui = usa a grade de ART, que continua guardada.
-  // elmo, amuleto, calca e bota já estão na pasta, para quando esses itens existirem
   ARTE: {
     'sword': ['arma', 13.76, 14],
     'armor': ['armadura', 14, 12.63],
