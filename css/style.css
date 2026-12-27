@@ -1860,3 +1860,4 @@ body.small #p-hunts:not(.hidden) { top: 4px !important; max-height: calc(100% - 
 .cs-tab { width: 100%; border-collapse: collapse; font-size: 14px; } .cs-tab th, .cs-tab td { padding: 6px 8px; border-bottom: 1px solid #3a2c18; text-align: right; } .cs-tab th { color: var(--muted); font-weight: 600; } .cs-tab :is(th, td):first-child { text-align: left; }
 .cs-h { margin: 14px 0 4px; font: 700 16px Georgia, serif; color: var(--gold-hi); }
 .cs-nota { flex: 1 1 240px; font-size: 12px; color: var(--muted); }
+.cs-bt { display: flex; gap: 6px; margin-left: auto; flex: none; } #cacada-sv .cs-bt .lj-btn { width: auto; padding: 5px 10px; } .cs-op { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
