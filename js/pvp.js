@@ -1,14 +1,15 @@
 // ---------- PVP: duelo entre dois jogadores online, por convite (pedido do usuário, 2026-12-14) ----------
-// Lobby: quem está logado (js/nuvem.js) e jogando com um personagem aparece "online" num canal de tempo real do Supabase.
+// Convites: cada jogador logado escuta só o próprio canal de tempo real do Supabase. A lista de quem está online vem do banco
+// (pvp_online) e só é pedida com a janela do PVP aberta: assim ninguém recebe aviso de quem subiu de nível (consumo, 2026-12-27).
 // No painel PVP digita-se o nome do boneco (ou clica-se nele na lista) e manda o convite; quem recebe tem 20 s para aceitar.
 // Duelo (jogável, sem AUTO e sem poção): os dois saem da caçada e entram na arena PVP (a sala do Covil do Guardião, sem o chefe).
 // Cada um controla o próprio boneco com os comandos e skills de sempre. O outro jogador aparece como um "fantasma":
-// a posição dele chega pela rede ~15 vezes por segundo, e os golpes, flechas e skills que acertam o fantasma viram dano
+// a posição dele chega pela rede ~10 vezes por segundo, e os golpes, flechas e skills que acertam o fantasma viram dano
 // mandado para o dono, que aplica na própria vida (bloqueio e defesa dele valem). Quem zerar a vida perde.
 // Contagem 3, 2, 1 parados; depois de 60 s a fúria deixa os golpes 20% mais fortes a cada 10 s. A Mana
 // não acaba no duelo (volta ao valor de antes no fim). Acabou: volta para a caçada onde estava, com a vida cheia.
 const Pvp = (() => {
-  const LOBBY = 'pvp-lobby', ESPERA = 20000, ENVIO = 4; // estado a cada 4 quadros (~15 por segundo)
+  const LOBBY = 'pvp-u-', LISTA = 15000, ESPERA = 20000, ENVIO = 6; // estado a cada 6 quadros (~10 por segundo)
   const SALA = 'arena_guardiao', CONTAGEM = 3000, FURIA_T = 60 * 60, FURIA_PASSO = 10 * 60, FURIA_MAIS = .2, SUMIU = 15000;
 
   let sb = null, uid = null, lobby = null, online = new Map(), pendente = null, recebido = null;
@@ -33,39 +34,34 @@ const Pvp = (() => {
 
   // ---------- lobby: presença e convites ----------
   const ocupado = () => !!(D || recebido || pendente);
-  function presenca() {
-    if (!lobby) return;
-    const jogando = typeof Game !== 'undefined' && Game.mode !== 'title' && SLOT;
-    if (!jogando) { lobby.untrack(); return; }
-    lobby.track(Object.assign(eu(), { ocupado: ocupado() }));
+  let ultLista = 0;
+  async function lerOnline() {
+    ultLista = Date.now(); const de = uid;
+    const { data, error } = await sb.rpc('pvp_online');
+    if (error || uid !== de) return;
+    online = new Map((data || []).map(o => [o.uid, Object.assign(limparInfo(o), { nome: o.nome })])); pintar();
   }
-  function lerOnline() {
-    online = new Map();
-    const st = lobby ? lobby.presenceState() : {};
-    for (const k in st) { const m = st[k] && st[k][0]; if (m && m.uid && m.uid !== uid) online.set(m.uid, m); }
-    pintar();
+  function mandar(msg) {
+    if (!sb || !uid) return;
+    const c = sb.channel(LOBBY + msg.para); // só o dono escuta este canal
+    c.httpSend('pvp', Object.assign({ de: uid }, msg)).catch(e => console.warn('PVP:', e.message)).then(() => sb && sb.removeChannel(c));
   }
-  function mandar(msg) { if (lobby) lobby.send({ type: 'broadcast', event: 'pvp', payload: Object.assign({ de: uid }, msg) }); }
   function ligar() {
-    sb = Nuvem.cliente; uid = Nuvem.uid;
-    lobby = sb.channel(LOBBY, { config: { presence: { key: uid }, broadcast: { self: false } } });
-    lobby.on('presence', { event: 'sync' }, lerOnline)
-      .on('broadcast', { event: 'pvp' }, ({ payload: m }) => chegou(m))
-      .subscribe(st => { if (st === 'SUBSCRIBED') presenca(); });
+    sb = Nuvem.cliente; uid = Nuvem.uid; ultLista = 0;
+    lobby = sb.channel(LOBBY + uid, { config: { broadcast: { self: false } } });
+    lobby.on('broadcast', { event: 'pvp' }, ({ payload: m }) => chegou(m)).subscribe();
   }
   function desligar() {
     if (D) sair('Conta desconectada', false);
     if (lobby && sb) sb.removeChannel(lobby);
     lobby = null; uid = null; online = new Map(); pendente = null; fecharConvite(); pintar();
   }
-  let ultimaPres = '';
   setInterval(() => {
     const logado = typeof Nuvem !== 'undefined' && Nuvem.logado;
     if (logado && (!lobby || uid !== Nuvem.uid)) { if (lobby) desligar(); ligar(); }
     else if (!logado && lobby) desligar();
     if (!lobby) return pintarStatus();
-    const k = [Game.mode === 'title', SLOT, S.level, ocupado(), Nuvem.apelido].join('|');
-    if (k !== ultimaPres) { ultimaPres = k; presenca(); }
+    if (!document.hidden && Date.now() - ultLista > LISTA && (UI.visible('p-pvp') || UI.visible('p-pvp2'))) lerOnline().catch(() => { });
     if (pendente && Date.now() - pendente.t0 > ESPERA) { mandar({ tipo: 'cancelar', id: pendente.id, para: pendente.para }); toast(`${pendente.nome} não respondeu o convite`, 'warn'); pendente = null; pintar(); }
     // o outro sumiu (fechou o jogo / caiu a internet): vitória por W.O.
     // (o jogo fica parado com a aba escondida; quando ela voltar, o aviso "wo" já está lá e ela fica com a derrota)
@@ -74,7 +70,7 @@ const Pvp = (() => {
   }, 1000);
 
   const MODOS = { duelo: { nome: 'duelo', ico: '⚔️', titulo: 'Desafio de duelo!', painel: 'p-pvp' }, torre: { nome: 'Tower Defense', ico: '🏰', titulo: 'Desafio de Torres (PVP2)!', painel: 'p-pvp2' } };
-  function convidar(alvo, modo) {
+  async function convidar(alvo, modo) {
     modo = MODOS[modo] ? modo : 'duelo';
     if (!lobby) return toast('Entre na sua conta (tela inicial) para usar o PVP', 'warn');
     if (Game.mode === 'title') return toast('Entre no jogo com um personagem para duelar', 'warn');
@@ -86,33 +82,33 @@ const Pvp = (() => {
       const nome = String(alvo || '').trim().toLowerCase();
       if (!nome) return toast('Digite o nome do boneco', 'warn');
       if (nome === String((Slots.get() || {}).name || '').toLowerCase()) return toast('Esse é o seu boneco', 'warn');
-      p = [...online.values()].find(o => String(o.nome).toLowerCase() === nome);
+      const acha = () => [...online.values()].find(o => String(o.nome).toLowerCase() === nome);
+      p = acha(); if (!p) { await lerOnline().catch(() => { }); p = acha(); if (pendente || D || !lobby) return; }
       if (!p) return toast(`Nenhum boneco chamado "${alvo}" está online agora`, 'warn');
     }
-    if (p.ocupado) return toast(`${p.nome} está ocupado agora`, 'warn');
     pendente = { id: novoId(), para: p.uid, nome: p.nome, t0: Date.now(), modo };
     mandar({ tipo: 'convite', id: pendente.id, para: p.uid, info: eu(), modo });
-    toast(`Convite enviado para ${p.nome}`); presenca(); pintar();
+    toast(`Convite enviado para ${p.nome}`); pintar();
   }
   function chegou(m) {
     if (!m || m.para !== uid) return;
     if (m.tipo === 'convite') {
       if (ocupado() || Game.mode === 'title' || Game.arena) return mandar({ tipo: 'resposta', id: m.id, para: m.de, aceito: false, motivo: 'ocupado' });
       recebido = { id: m.id, de: m.de, info: limparInfo(m.info), t0: Date.now(), modo: MODOS[m.modo] ? m.modo : 'duelo' };
-      mostrarConvite(); presenca();
+      mostrarConvite();
     } else if (m.tipo === 'cancelar') {
-      if (recebido && recebido.id === m.id) { fecharConvite(); toast('O convite de duelo expirou', 'info'); presenca(); }
+      if (recebido && recebido.id === m.id) { fecharConvite(); toast('O convite de duelo expirou', 'info'); }
     } else if (m.tipo === 'resposta') {
       if (!pendente || pendente.id !== m.id) return;
       const p = pendente; pendente = null;
-      if (!m.aceito) { toast(m.motivo === 'ocupado' ? `${p.nome} está ocupado agora` : `${p.nome} recusou o duelo`, 'warn'); presenca(); pintar(); return; }
+      if (!m.aceito) { toast(m.motivo === 'ocupado' ? `${p.nome} está ocupado agora` : `${p.nome} recusou o duelo`, 'warn'); pintar(); return; }
       comecar(p.id, limparInfo(m.info), 0, p.modo);
     }
   }
   function responder(aceito) {
     const r = recebido; if (!r) return;
     fecharConvite();
-    if (!aceito || Game.mode === 'title' || Game.arena || Game.pvp) { mandar({ tipo: 'resposta', id: r.id, para: r.de, aceito: false, motivo: aceito ? 'ocupado' : '' }); presenca(); return; }
+    if (!aceito || Game.mode === 'title' || Game.arena || Game.pvp) { mandar({ tipo: 'resposta', id: r.id, para: r.de, aceito: false, motivo: aceito ? 'ocupado' : '' }); return; }
     mandar({ tipo: 'resposta', id: r.id, para: r.de, aceito: true, info: eu() });
     comecar(r.id, r.info, 1, r.modo);
   }
@@ -494,7 +490,7 @@ const Pvp = (() => {
     // canal só deste duelo (posição e golpes não vão para o lobby inteiro)
     D.canal = sb.channel('pvp-duelo-' + id, { config: { broadcast: { self: false } } });
     D.canal.on('broadcast', { event: 'm' }, ({ payload: m }) => recebeu(m)).subscribe();
-    presenca(); pintar();
+    pintar();
     Sfx.play('door');
     Game.walk = null;
     Game.transition(() => {
@@ -621,7 +617,7 @@ const Pvp = (() => {
       if (msg) toast(msg, 'info');
     };
     if (voltar !== false) Game.transition(vai); else vai();
-    presenca(); pintar(); UI.dirty = true; UI.full = true;
+    pintar(); UI.dirty = true; UI.full = true;
   }
 
   // ---------- HUD do duelo (texto grande e botão Desistir) ----------
@@ -657,7 +653,7 @@ const Pvp = (() => {
       const L = $(pre + '-online'); if (!L) continue;
       L.innerHTML = lista.length ? lista.map(o => `<div class="pv-row">
         <span>${clsIco(o.cls)} <b>${esc(o.nome)}</b> <small>${esc(clsNome(o.cls))} Nv ${o.nivel}${o.apelido ? ' · ' + esc(o.apelido) : ''}</small></span>
-        ${o.ocupado ? '<em>ocupado</em>' : `<button class="tc-btn gold" data-uid="${esc(o.uid)}">Convidar</button>`}</div>`).join('')
+        <button class="tc-btn gold" data-uid="${esc(o.uid)}">Convidar</button></div>`).join('')
         : '<div class="pv-vazio">Ninguém online agora.</div>';
       const R = $(pre + '-hist'), us = ultimos.filter(u => (u.modo || 'duelo') === modo);
       if (R) R.innerHTML = us.length ? us.map(u => `<div class="pv-row"><span>${u.ganhei ? '🏆 Vitória' : '💀 Derrota'} contra <b>${esc(u.nome)}</b> <small>${esc(clsNome(u.cls))} Nv ${u.nivel}</small></span></div>`).join('') : '<div class="pv-vazio">Nenhuma partida nesta sessão.</div>';

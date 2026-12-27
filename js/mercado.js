@@ -25,6 +25,15 @@ const Mercado = {
     if (error) throw new Error(/fetch|network/i.test(error.message) ? 'Sem conexão com o servidor' : error.message);
     return data;
   },
+  // busca no servidor só o que mudou desde a última vez (consumo menor, 2026-12-27). soMeu = sem a lista de anúncios dos outros
+  c: null,
+  async puxa(soMeu) {
+    const k = Nuvem.uid + '|' + SLOT, c = this.c && this.c.k === k ? this.c : this.c = { k, n: null, marca: null, meu: null, an: new Map() };
+    const j = await this.rpc('mercado_ver', { p_desde: soMeu ? -1 : c.n, p_marca: c.marca });
+    if (!soMeu) { if (j.todos) c.an.clear(); for (const id of j.sairam) c.an.delete(id); for (const a of j.anuncios) c.an.set(a.id, a); c.n = j.n; }
+    if (j.meu) { c.meu = j.meu; c.marca = j.marca; }
+    return { ...c.meu, anuncios: [...c.meu.anuncios, ...c.an.values()], mudou: !!(j.meu || j.todos || j.sairam.length || j.anuncios.length) };
+  },
   mk() { if (!S.mk || typeof S.mk !== 'object' || !Array.isArray(S.mk.tem) || !Array.isArray(S.mk.pg)) S.mk = { tem: [], pg: [] }; return S.mk; },
   // acerta o personagem com o que o servidor diz: entrega o que é dele, cobra as compras e soma as vendas. Repetir não muda nada
   acerta(j) {
@@ -46,14 +55,15 @@ const Mercado = {
     if (saiu.length) this.rpc('mercado_sairam', { p_itens: saiu }).catch(() => { m.tem.push(...saiu); });
   },
   // ao entrar na hunt e a cada renovação da caçada (js/caca-servidor.js): recebe as vendas sem precisar abrir o Mercado
-  async sync() { const s = SLOT; if (this.box || this.ocupado) return; try { const j = await this.rpc('mercado_abrir'); if (SLOT === s && Game.mode !== 'title' && !this.box) this.acerta(j); } catch (e) { console.warn('Mercado:', e.message); } },
+  async sync() { const s = SLOT; if (this.box || this.ocupado) return; try { const j = await this.puxa(true); if (SLOT === s && Game.mode !== 'title' && !this.box) this.acerta(j); } catch (e) { console.warn('Mercado:', e.message); } },
   // itens da mochila que podem ser anunciados
   vendaveis() { const fav = Inv.favs(); return Gear.ensure().bag.filter(i => (i.sv || i.mk) && GEAR_SLOTS[i.slot] && !fav['g:' + i.id]).reverse(); },
   // traz tudo do servidor; quieto = atualização automática, que não reclama nem apaga o preço que está sendo escrito
   async busca(quieto) {
     const cx = this.box, s = SLOT; let j;
-    try { j = await this.rpc('mercado_abrir'); } catch (e) { if (this.box === cx && !quieto) { this.falhou = true; this.diz(e.message, 1); this.pinta(); } return; }
+    try { j = await this.puxa(); } catch (e) { if (this.box === cx && !quieto) { this.falhou = true; this.diz(e.message, 1); this.pinta(); } return; }
     if (this.box !== cx || !cx || SLOT !== s) return;
+    if (quieto && !j.mudou && !this.carrega) return;
     this.acerta(j);
     this.d = {
       rubi: j.rubi, bag: this.vendaveis(),
@@ -110,7 +120,7 @@ const Mercado = {
     o.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); this.fecha(); } });
     o.addEventListener('input', e => { if (e.target.dataset.f) { this.f[e.target.dataset.f] = e.target.value; this.conf = null; this.lista(); } else if (e.target.id === 'mk-preco') this.liquido(); });
     document.getElementById('stage').appendChild(o); o.firstChild.focus({ preventScroll: true });
-    this._t = setInterval(() => { this.saldo(); if (++this._n % 8 === 0 && !this.ocupado && !document.hidden) this.busca(true); }, 1000);
+    this._t = setInterval(() => { this.saldo(); if (++this._n % 15 === 0 && !this.ocupado && !document.hidden) this.busca(true); }, 1000);
     this.pinta(); this.busca();
   },
   fecha() { clearInterval(this._t); if (this.box) { this.box.remove(); this.box = null; } },
