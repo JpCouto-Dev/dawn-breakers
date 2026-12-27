@@ -168,7 +168,7 @@ const Inv = {
     const g = Gear.ensure(), RG = Rings.ensure(), gone = new Set(L.map(e => e.ref));
     g.bag = g.bag.filter(it => !gone.has(it)); RG.list = RG.list.filter(r => !gone.has(r));
     if (a === 'sell') { if (frags) gainFrags(frags, true); if (gold) gainGold(gold); Sfx.play('coin'); UI.toast(`${L.length} itens vendidos${frags ? ' · +◆ ' + fmt(frags) : ''}${gold ? ' · +' + fmt(gold) + ' ✦' : ''}`, 'gold'); }
-    else UI.toast(`${L.length} itens descartados`, 'info');
+    else { for (const e of L) if (e.kind === 'ring') Rings.joga(e.ref); UI.toast(`${L.length} itens descartados`, 'info'); }
     this.pick.clear(); this.sel = null; writeSave(); UI.full = true; UI.dirty = true;
   },
   act(a) {
@@ -195,7 +195,7 @@ const Inv = {
       else if (a === 'sell') { Rings.scrap(r.id); UI.toast(`Desfeito: ${Rings.name(r)} · +${RING_RARITIES[r.r].refund} ✦`, 'gold'); this.sel = e.slot ? 'eq:anel' : null; }
       else if (a === 'drop') {
         if (!UI.sure('dropr_' + r.id, `Descartar ${Rings.name(r)} sem receber nada?`)) return;
-        const RG = Rings.ensure(); RG.list = RG.list.filter(x => x !== r); if (RG.eq === r.id) RG.eq = null;
+        Rings.joga(r); const RG = Rings.ensure(); RG.list = RG.list.filter(x => x !== r); if (RG.eq === r.id) RG.eq = null;
         UI.toast(`Descartado: ${Rings.name(r)}`, 'info'); this.sel = e.slot ? 'eq:anel' : null; writeSave(); UI.full = true; UI.dirty = true;
       }
     } else if (e.kind === 'pot' && a === 'equip') {
@@ -325,10 +325,10 @@ const Inv = {
     const RG = Rings.ensure(), g = S.gold || 0, tot = RING_RARITIES.reduce((a, b) => a + b.chance, 0);
     const last = RG.last.map(id => RG.list.find(r => r.id === id)).filter(Boolean);
     return `<div class="inv-sum">
-      <div class="inv-sh">${this.ic('ring')} Invocar anéis</div>
+      <div class="inv-sh">${this.ic('ring')} ${Rings.ocupado ? 'Invocando...' : 'Invocar anéis'}</div>
       <div class="inv-sumbtns">
-        <button class="inv-btn gold" data-iact="summon1" ${g >= RING_COST ? '' : 'disabled'}><span>1x · ${RING_COST} ✦</span></button>
-        <button class="inv-btn gold" data-iact="summon10" ${g >= RING_COST10 ? '' : 'disabled'}><span>10x · ${RING_COST10} ✦</span></button>
+        <button class="inv-btn gold" data-iact="summon1" ${g >= RING_COST && !Rings.ocupado ? '' : 'disabled'}><span>1x · ${RING_COST} ✦</span></button>
+        <button class="inv-btn gold" data-iact="summon10" ${g >= RING_COST10 && !Rings.ocupado ? '' : 'disabled'}><span>10x · ${RING_COST10} ✦</span></button>
       </div>
       <div class="inv-odds">${RING_RARITIES.map(r => `<span style="color:${r.color}">${r.name} ${(r.chance / tot * 100).toFixed(1).replace('.0', '').replace('.', ',')}%</span>`).join(' · ')}<br>10x garante uma Rara ou melhor</div>
       ${last.length ? `<div class="inv-last"><small>Última invocação</small><div>${last.map(r => `<button class="inv-pull" data-isel="ring:${r.id}" style="--rc:${RING_RARITIES[r.r].color}" title="${Rings.name(r)} · ${RING_RARITIES[r.r].name}">${this.ic(ITENS_ARTE.ring(r))}<i>${RING_ELEMENTS[r.el].icon}</i></button>`).join('')}</div></div>` : ''}

@@ -180,7 +180,7 @@ const Transform = {
   start(i = 0) {
     if (!this.can(i)) return false;
     const tf = TRANSFORMS[i];
-    S.gold -= tf.cost;
+    S.gold -= tf.cost; Mercado.mk().tg += tf.cost;
     S.transformLv = i; S.transformT = tf.time;
     S.stats.transforms = (S.stats.transforms || 0) + 1;
     const p = Game.player;

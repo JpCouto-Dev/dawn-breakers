@@ -3,6 +3,8 @@
 //  Anéis: invocados com Fragmentos Dourados (✦). Cada anel tem
 //  um elemento (Fogo, Gelo, Elétrico, Sombrio) que muda o efeito
 //  dos ataques, e a raridade deixa o efeito mais forte e chamativo.
+//  Com conta, quem sorteia e guarda é o servidor (função aneis no banco, 2026-12-27): r.sv = número do anel lá, r.mk = comprado no
+//  Mercado. Sem conta, ou com Fragmentos que o servidor não conhece (tarefa, chefe, ADMIN), sorteia aqui e o anel não pode ser vendido.
 // ============================================================
 
 const RING_RARITIES = [
@@ -17,7 +19,7 @@ const RING_ELEMENTS = {
   eletrico: { name: 'Elétrico', icon: '⚡', adj: 'Voltaico', legend: 'Olho da Tempestade', colors: ['#fff36a', '#8af0ff', '#ffffff'] },
   sombrio: { name: 'Sombrio', icon: '🌑', adj: 'Sombrio', legend: 'Selo do Vazio', colors: ['#8a4aff', '#2a0a4a', '#e0b0ff'] },
 };
-const RING_COST = 5, RING_COST10 = 45, RING_MAX = Infinity; // Inventário sem limite (pedido do usuário)
+const RING_COST = 5, RING_COST10 = 45, RING_MAX = 200; // limite aceito pelo Sato em 2026-12-27; quem já passou disso não perde nenhum
 
 const Rings = {
   ensure() {
@@ -64,16 +66,25 @@ const Rings = {
     return { id: this.ensure().seq++, el: els[Math.floor(Math.random() * els.length)], r };
   },
   summon(n = 1) {
+    if (this.ocupado) return false;
     const R = this.ensure();
     const cost = n >= 10 ? RING_COST10 : RING_COST * n;
     if ((S.gold || 0) < cost) { UI.toast(`Precisa de ${cost} ✦ Fragmentos Dourados`, 'warn'); return false; }
     if (R.list.length + n > RING_MAX) { UI.toast(`Bolsa de anéis cheia (${RING_MAX}). Desfaça alguns anéis.`, 'warn'); return false; }
+    if (Nuvem.logado) { this.invoca(n); return false; }
+    return this.sorteia(n, cost);
+  },
+  sorteia(n, cost) {
     S.gold -= cost;
     const got = [];
     for (let i = 0; i < n; i++) got.push(this.roll());
     // 10x: garante pelo menos uma Rara
     if (n >= 10 && got.every(g => g.r === 0)) got[Math.floor(Math.random() * n)].r = 1;
-    R.list.push(...got);
+    this.ensure().list.push(...got);
+    return this.mostra(got);
+  },
+  mostra(got) {
+    const R = this.ensure(), n = got.length;
     R.last = got.map(g => g.id);
     S.stats.rings = (S.stats.rings || 0) + n;
     // equipa sozinho se vier um melhor que o atual
@@ -96,6 +107,37 @@ const Rings = {
     gainGold(RING_RARITIES[r.r].refund);
     Sfx.play('coin'); writeSave(); UI.full = true; UI.dirty = true;
   },
+
+  // ---------- com o servidor ----------
+  ocupado: false, visto: '',
+  async invoca(n) {
+    const s = SLOT; this.ocupado = true; UI.full = UI.dirty = true;
+    try {
+      const j = await this.leva(n); if (SLOT !== s || !j) return;
+      const cost = n >= 10 ? RING_COST10 : RING_COST;
+      if (j.falta) { if ((S.gold || 0) >= cost) this.sorteia(n, cost); return; }
+      const got = this.ensure().list.filter(r => r.sv && j.novos.includes(r.sv)); if (got.length) this.mostra(got);
+    } catch (e) { UI.toast(/conexão/.test(e.message) ? 'Sem conexão. Tente invocar de novo' : e.message, 'warn'); }
+    finally { this.ocupado = false; UI.full = UI.dirty = true; }
+  },
+  // anéis do servidor que não estão mais comigo: { vend: desfeitos, fora: descartados }
+  sairam() { const m = Mercado.mk(), com = new Set(this.ensure().list.map(r => r.sv || r.mk).filter(Boolean)), L = m.an.filter(k => !com.has(k)); return { vend: L.filter(k => !m.fora.includes(k)), fora: L.filter(k => m.fora.includes(k)) }; },
+  // conta ao servidor o que saiu e o que foi gasto em transformações, invoca n e recebe o que é meu. Repetir não muda nada
+  async leva(n = 0) {
+    const s = SLOT, m = Mercado.mk(), { vend, fora } = this.sairam(), tg = m.tg;
+    const j = await Mercado.rpc('aneis', { p_invocar: n, p_vendidos: vend.map(String), p_fora: fora.map(String), p_gasto: tg });
+    if (SLOT !== s || Mercado.mk() !== m) return null;
+    const foi = new Set([...vend, ...fora]), R = this.ensure(), lá = new Set(j.bolsa);
+    m.an = m.an.filter(k => !foi.has(k)); m.tem = m.tem.filter(k => !foi.has(k)); m.fora = m.fora.filter(k => !foi.has(k)); m.tgS = tg; this.visto = Nuvem.uid + s;
+    for (const r of R.list) if (r.sv && !lá.has(r.sv)) delete r.sv; // o servidor não tem mais este: fica no jogo, sem venda
+    for (const k of j.bolsa) if (!m.an.includes(k)) { m.an.push(k); R.list.push({ id: R.seq++, el: Object.keys(RING_ELEMENTS)[Math.floor(k / 4) % 4], r: k % 4, sv: k }); }
+    if (j.gasto > m.cob) { S.gold = Math.max(0, (S.gold || 0) - (j.gasto - m.cob)); }
+    m.cob = j.gasto; writeSave(); UI.full = UI.dirty = true; return j;
+  },
+  // junto com o Mercado (a cada renovação da caçada): só pede se tiver algo a contar, ou na primeira vez depois de abrir o jogo
+  async sync() { const m = Mercado.mk(), o = this.sairam(); if (this.ocupado || (this.visto === Nuvem.uid + SLOT && !o.vend.length && !o.fora.length && m.tg === m.tgS)) return; this.ocupado = true; try { await this.leva(); } catch (e) { console.warn('Anéis:', e.message); } finally { this.ocupado = false; } },
+  // descartado sem receber nada
+  joga(r) { const k = r.sv || r.mk; if (k) Mercado.mk().fora.push(k); },
 
   // ---------- combate ----------
   // dano de efeito (sem cristal de alma, sem empurrão)
