@@ -317,5 +317,8 @@ const Nuvem = (() => {
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', iniciar); else iniciar();
 
-  return { salvou, slotsMudaram, apagou, chatOnline, enviar, sincronizar, abrirRanking, get logado() { return ok(); }, get cliente() { return sb; }, get uid() { return user && user.id; }, get apelido() { return perfil && perfil.apelido; } };
+  // logado, ou com o login guardado e ainda carregando
+  const temConta = () => ok() || !!Store.get(CHAVE);
+
+  return { temConta, salvou, slotsMudaram, apagou, chatOnline, enviar, sincronizar, abrirRanking, get logado() { return ok(); }, get cliente() { return sb; }, get uid() { return user && user.id; }, get apelido() { return perfil && perfil.apelido; } };
 })();

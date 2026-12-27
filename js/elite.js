@@ -1,9 +1,8 @@
 'use strict';
 // ============================================================
-//  Elite marcado, em teste (pedido do Sato, 2026-12-27): o primeiro bônus de jogar na mão. O servidor marca a hora (relogio_elite,
+//  Elite marcado (pedido do Sato, 2026-12-27): o primeiro bônus de jogar na mão. O servidor marca a hora (relogio_elite,
 //  js/caca-servidor.js); aqui ele aparece longe do personagem por 40 s. O AUTO ignora: enquanto o AUTO joga, o Elite fica parado,
-//  não bate e não apanha. Só aparece para quem marcou a opção na janela da caçada no servidor.
-//  O prêmio é só do servidor: no jogo, o Elite não dá Gold, XP nem itens.
+//  não bate e não apanha. O prêmio vem na resposta do servidor. Só aparece com a conta conectada.
 // ============================================================
 const Elite = {
   e: null, a: null, k: '', fim: 0, feitos: new Set(), envia: null, hud: null, n: 0,
@@ -12,11 +11,11 @@ const Elite = {
   // a cada segundo: vê se chegou a hora de um, ou se o de agora acabou
   segundo() {
     const C = CacaServidor, r = C.r;
-    if (this.a && (this.k !== C.onde() || !C.naTela())) this.some();
+    if (this.a && this.k !== C.onde()) this.some();
     else if (this.a && !this.resta()) { UI.toast('O Elite foi embora', 'warn'); this.some(); }
     else if (this.a && !Game.enemies.includes(this.e) && !this.e.dead) Game.enemies.push(this.e); // a sala recarregou (renasceu)
     if (this.envia) this.manda();
-    if (!this.a && r && r.k === C.onde() && C.naTela() && Game.mode === 'play' && Game.player.state === 'normal') {
+    if (!this.a && r && C.ativo() && Game.mode === 'play' && Game.player.state === 'normal') {
       const t = C.passou(), a = (r.elites || []).find(x => x.em <= t && x.em + x.dura - 5 > t && !this.feitos.has(r.slot + x.n)); // com menos de 5 s não vale a pena
       if (a) this.nasce(a, r, a.em + a.dura - t);
     }
@@ -59,18 +58,19 @@ const Elite = {
   // avisa o servidor. Sem internet, tenta de novo por 2 minutos
   async manda() {
     const v = this.envia, C = CacaServidor; if (!v || C.ocupado) return;
-    if (performance.now() > v.ate || !C.r || C.r.slot !== v.slot) { this.envia = null; return UI.toast('O servidor não respondeu a tempo: este Elite não contou', 'warn'); }
+    if (performance.now() > v.ate || !C.r || C.r.slot !== v.slot) { this.envia = null; return UI.toast('Sem conexão: este Elite não contou', 'warn'); }
     if (v.espera > 0) return void v.espera--;
     C.ocupado = true; const r = C.r, j = { ...C.jogo };
     try {
       const d = await C.rpc('relogio_elite', { p_slot: v.slot, p_sessao: C.sessao, p_elite: v.n, p_mortes: j.m, p_segundos: Math.round(j.s) });
-      this.envia = null; if (C.r !== r) return;
-      const b = d.elite; C.aplica(d, r.k, j, b.caiu.map(i => i.id)); this.n++;
-      UI.toast(`Elite derrotado! No servidor: +${fmt(b.gold)} Gold, +${fmt(b.xp)} XP${b.itens ? `, ${b.itens} ${b.itens === 1 ? 'item' : 'itens'}` : ''}`, 'gold');
-      for (const i of b.caiu) C.mostra(i, { cx: Game.player.cx, y: Game.player.y });
-    } catch (e) { if (e.recusou) { this.envia = null; UI.toast('O servidor não aceitou: ' + e.message, 'warn'); } else v.espera = 5; }
+      this.envia = null; if (C.r !== r || SLOT !== v.slot) return;
+      const b = d.elite, o = C.acerta(d.ganho); C.jogo.m -= j.m; C.jogo.s -= j.s; C.aplica(d, r.k, false); C.credita(o, null, false);
+      const g = Math.floor(b.gold * Stats.fragMult()), x = Math.floor(b.xp * Stats.xpMult()), meus = new Set(b.caiu.map(i => i.id)), p = Game.player;
+      gainFrags(g); gainXP(x); if (b.dourados) gainGold(b.dourados); this.n++;
+      UI.toast(`Elite derrotado! +◆ ${fmt(g)} Gold, +${fmt(x)} XP`, 'gold');
+      C.pend = C.pend.filter(i => { if (!meus.has(i.id)) return true; C.entrega(i, p); return false; }); writeSave();
+    } catch (e) { if (e.recusou) { this.envia = null; console.warn('Elite recusado:', e.message); } else v.espera = 5; }
     finally { C.ocupado = false; }
-    if (C.box) C.pinta();
   },
   // aviso no alto da tela, com a direção e o tempo
   pinta() {
