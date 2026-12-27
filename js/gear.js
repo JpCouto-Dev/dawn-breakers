@@ -52,7 +52,7 @@ const GEAR_FUTURO = {
 const GEAR_MATERIALS = ['de Musgo', 'de Raiz', 'de Casco', 'de Pedra', 'de Seiva', 'dos Ventos', 'Celeste', 'de Cristal', 'do Pântano', 'de Âmbar', 'da Cidadela', 'do Vazio', 'do Vazio'];
 const LEGEND_TITLES = ['do Guerreiro', 'do Rei Esquecido', 'da Última Luz', 'do Musgo Eterno', 'das Mil Asas'];
 
-const GEAR_BAG_MAX = Infinity; // Inventário sem limite (pedido do usuário)
+const GEAR_BAG_MAX = 200; // equipamentos na mochila (ok do Sato, 2026-12-27; antes era sem limite). Quem já tem mais não perde nada
 const GEAR_DROP_CHANCE = 1 / 120; // por inimigo comum derrotado
 
 const Gear = {
@@ -161,10 +161,11 @@ const Gear = {
     // a Auto Venda (js/autovenda.js) decide: vender na hora ou guardar na mochila
     if (AutoVenda.drop(it)) return;
     if (g.bag.length >= GEAR_BAG_MAX) {
-      // mochila cheia: vende o pior entre o novo e os guardados
-      let worst = it, ws = this.score(it) + it.r * 1000;
-      for (const b of g.bag) { const s = this.score(b) + b.r * 1000; if (s < ws) { ws = s; worst = b; } }
-      gainFrags(this.sellValue(worst), true);
+      // mochila cheia: vende o pior entre o novo e os guardados. Favorito nunca é vendido
+      let worst = it, ws = this.score(it) + it.r * 1000; const fav = Inv.favs();
+      for (const b of g.bag) { if (fav['g:' + b.id]) continue; const s = this.score(b) + b.r * 1000; if (s < ws) { ws = s; worst = b; } }
+      const v = this.sellValue(worst); gainFrags(v, true);
+      UI.toast(`Mochila cheia (${GEAR_BAG_MAX}): vendido ${this.title(worst)} · +◆ ${fmt(v)}`, 'sold', RARITIES[worst.r].color);
       if (worst === it) return;
       g.bag.splice(g.bag.indexOf(worst), 1);
     }

@@ -260,7 +260,8 @@ const Inv = {
     $('inv-grid').innerHTML = grid;
     document.querySelector('#p-inv .inv-main').classList.toggle('hidden', this.avView); $('inv-av').classList.toggle('hidden', !this.avView);
     const mb = $('inv-multi'); mb.textContent = this.multi ? 'Cancelar' : 'Selecionar'; mb.classList.toggle('on', this.multi);
-    $('inv-count').textContent = `${fmt(L.length)} ${L.length === 1 ? 'item' : 'itens'}`;
+    const cheio = this.tab === 'equip' ? Gear.ensure().bag.length : -1;
+    $('inv-count').textContent = cheio >= 0 && !this.q ? `${fmt(cheio)} / ${GEAR_BAG_MAX} itens` : `${fmt(L.length)} ${L.length === 1 ? 'item' : 'itens'}`;
     $('inv-pager').innerHTML = pager;
     $('inv-detail').innerHTML = det;
     $('inv-bar').innerHTML = bar;

@@ -1850,3 +1850,13 @@ body.small #p-hunts:not(.hidden) { top: 4px !important; max-height: calc(100% - 
 @media (max-height: 480px) { .mk-box { height: 98%; gap: 5px; padding: 6px 12px; } .mk-box h2 { font-size: 18px; } .mk-box nav .lj-btn { min-height: 28px; padding: 2px 12px; } }
 .mk-moeda { display: flex; align-items: center; gap: 6px; } .mk-moeda .lj-btn { display: flex; align-items: center; gap: 6px; padding: 4px 10px; } .mk-moeda .pxi { width: 18px; height: 18px; }
 .mk-gold > div + .pxi { margin-left: 12px; } .mk-pr.rubi b { color: #f08a84; }
+
+/* ---------- caçada no servidor (teste, js/caca-servidor.js) ---------- */
+#cacada-sv { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+#cacada-sv .cs-x { margin-left: auto; }
+.cs-cx { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
+.cs-cx > div { flex: 1 1 130px; padding: 8px 12px; border: 1px solid #5a4220; border-radius: 4px; background: #17120c; } .cs-cx small { display: block; min-height: 14px; font-size: 12px; color: var(--muted); } .cs-cx b { font-size: 20px; color: var(--gold-hi); }
+.cs-rel { flex: none; font-size: 13px; color: #8fdc7a; } .cs-rel.ruim { color: #ffb08a; }
+.cs-tab { width: 100%; border-collapse: collapse; font-size: 14px; } .cs-tab th, .cs-tab td { padding: 6px 8px; border-bottom: 1px solid #3a2c18; text-align: right; } .cs-tab th { color: var(--muted); font-weight: 600; } .cs-tab :is(th, td):first-child { text-align: left; }
+.cs-h { margin: 14px 0 4px; font: 700 16px Georgia, serif; color: var(--gold-hi); }
+.cs-nota { flex: 1 1 240px; font-size: 12px; color: var(--muted); }
