@@ -1087,7 +1087,7 @@ const Game = {
     UI.popup({
       sub: 'Enquanto você esteve fora', icon: '🌙',
       title: `${h ? h + 'h ' : ''}${m}min caçando em ${huntName(S.hunt, S.huntD || 0)}`,
-      desc: `+◆ ${fmt(f)} fragmentos\n+${fmt(x)} XP${S.level > lv0 ? `\nNível ${lv0} → ${S.level}` : ''}${secs > s ? `\n(limite de ${OFFLINE_CAP_H}h de ganhos offline)` : ''}`,
+      desc: `+◆ ${fmt(f)} Gold\n+${fmt(x)} XP${S.level > lv0 ? `\nNível ${lv0} → ${S.level}` : ''}${secs > s ? `\n(limite de ${OFFLINE_CAP_H}h de ganhos offline)` : ''}`,
     });
   },
 
@@ -1351,7 +1351,7 @@ const Game = {
     writeSave();
     UI.popup({
       sub: `Chefe semanal derrotado · ${D.name}`, icon: def.icon, title: def.name,
-      desc: `Tempo: ${ch.secs.toFixed(1)}s · Dano sofrido: ${fmt((a && a.hurt) || 0)}\n+◆ ${fmt(fr)} fragmentos${D.gold ? ` · +${D.gold} ✦` : ''}\n+${fmt(xp)} XP${S.level > lv0 ? ` · Nível ${S.level}!` : ''}${extra}`,
+      desc: `Tempo: ${ch.secs.toFixed(1)}s · Dano sofrido: ${fmt((a && a.hurt) || 0)}\n+◆ ${fmt(fr)} Gold${D.gold ? ` · +${D.gold} ✦` : ''}\n+${fmt(xp)} XP${S.level > lv0 ? ` · Nível ${S.level}!` : ''}${extra}`,
     });
     this.mode = 'popup';
     UI.dirty = true;

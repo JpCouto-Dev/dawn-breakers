@@ -65,7 +65,7 @@ const AutoVenda = {
     if (v < 0) return 'Todo equipamento que cair vai para a mochila.';
     return `Vendidos ao cair: ${nomes(rs.slice(0, v + 1))}.` + (v < rs.length - 1 ? ` Guardados: ${nomes(rs.slice(v + 1))}.` : '');
   },
-  grana(f, g) { return [f || !g ? `◆ ${fmt(f)} Fragmentos` : '', g ? `✦ ${fmt(g)} ${f ? 'Dourados' : 'Frag. Dourados'}` : ''].filter(Boolean).join(' + '); },
+  grana(f, g) { return [f || !g ? `◆ ${fmt(f)} Gold` : '', g ? `✦ ${fmt(g)} ${f ? 'Dourados' : 'Frag. Dourados'}` : ''].filter(Boolean).join(' + '); },
 
   // ---------- itens que já estão na mochila ----------
   // motivo para nunca vender, ou '' se pode

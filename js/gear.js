@@ -20,10 +20,10 @@ const GEAR_STATS = {
   block: { name: 'Bloqueio', fmt: v => `${v}% de chance de bloquear`, v: (t, R) => Math.round((2 + t * .5) * R), w: 1.5 },
   xp: { name: 'Experiência', fmt: v => `+${v}% de XP`, v: (t, R) => Math.round((2 + t * .8) * R), w: .8 },
   crit: { name: 'Crítico', fmt: v => `+${v}% de crítico`, v: (t, R) => Math.round((1 + t * .25) * R), w: 1.5 },
-  frag: { name: 'Fragmentos', fmt: v => `+${v}% de fragmentos`, v: (t, R) => Math.round((2 + t * .9) * R), w: .6 },
+  frag: { name: 'Gold', fmt: v => `+${v}% de Gold`, v: (t, R) => Math.round((2 + t * .9) * R), w: .6 },
   soul: { name: 'Mana', fmt: v => `+${v}% de Mana por golpe`, v: (t, R) => Math.round((3 + t * .8) * R), w: .4 },
   heal: { name: 'Cura', fmt: v => `cura ${v}% mais rápida`, v: (t, R) => Math.round((2 + t * .5) * R), w: .5 },
-  luck: { name: 'Sorte', fmt: v => `+${v}% de fragmentos em dobro`, v: (t, R) => Math.round((1 + t * .3) * R), w: 1 },
+  luck: { name: 'Sorte', fmt: v => `+${v}% de Gold em dobro`, v: (t, R) => Math.round((1 + t * .3) * R), w: 1 },
 };
 // bônus extras não repetem o atributo principal; o dano bônus vale metade
 const AFFIX_POOL = ['dmg', 'hp', 'block', 'xp', 'crit', 'frag', 'luck']; // 'heal' saiu com a cura por Mana; 'soul' saiu com o ganho de Mana por golpe

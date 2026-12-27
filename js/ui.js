@@ -4,7 +4,15 @@
 //  chefes semanais, forja, etc.
 // ============================================================
 const $ = id => document.getElementById(id);
-const fmt = n => Math.floor(n).toLocaleString('pt-BR');
+// S.frags = Gold (era "Fragmentos" até 2026-12-27); S.gold = Fragmentos Dourados. Os nomes internos ficaram para não mexer nos saves.
+// Menu > Números (pedido do Sato, 2026-12-27): curtos (12,3K · 4,5M · 1,2B) ou completos. Abaixo de 10.000 é sempre completo.
+const Numeros = {
+  curto: Store.get('db_numeros') !== 'completo',
+  troca() { this.curto = !this.curto; Store.set('db_numeros', this.curto ? 'curto' : 'completo'); this.botao(); UI.dirty = UI.full = true; },
+  botao() { $('m-numeros').textContent = 'Números: ' + (this.curto ? 'K, M, B' : 'completos'); },
+};
+const fmtTudo = n => Math.floor(n).toLocaleString('pt-BR');
+const fmt = n => Numeros.curto && n >= 10000 ? fmtK(n) : fmtTudo(n);
 // número curto no Analyzer (pedido do usuário): mil = K, milhão = M, bilhão = B, trilhão = T
 // (depois: Qa quatrilhão, Qi quintilhão); até 3 algarismos e 1 casa decimal com vírgula (ex.: 3,4T)
 const FMTK_UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
@@ -48,7 +56,7 @@ const POT_QTY_MAX = 9999;
 function buyPotion(id) {
   const pt = POTIONS.find(x => x.id === id); if (!pt) return;
   const q = Math.max(1, Math.min(POT_QTY_MAX, Math.floor(potQty[id] || 1)));
-  if (S.frags < pt.cost * q) return UI.toast('Fragmentos insuficientes', 'warn');
+  if (S.frags < pt.cost * q) return UI.toast('Gold insuficiente', 'warn');
   S.frags -= pt.cost * q; S.potions = S.potions || {}; S.potions[id] = (S.potions[id] || 0) + q;
   UI.toast(`+${fmt(q)} ${pt.name}`, 'info');
   Sfx.play('buy'); writeSave(); UI.dirty = true; UI.full = true;
@@ -155,6 +163,7 @@ const UI = {
       $('tb-mute').textContent = Sfx.muted ? '🔇' : '🔊';
     });
 
+    Numeros.botao(); $('m-numeros').addEventListener('click', () => { Numeros.troca(); Sfx.play('ui'); });
     document.querySelectorAll('#pause [data-m]').forEach(b => b.addEventListener('click', () => {
       const m = b.dataset.m;
       if (m === 'resume') this.togglePause(false);
@@ -694,7 +703,7 @@ const UI = {
     for (const [id, b] of Object.entries(BOSSES)) {
       const chips = Object.entries(CHALLENGE_KINDS).map(([k, c]) => {
         const ok = S.challenges && S.challenges[`${id}_${k}`];
-        return `<span class="q-ch ${ok ? 'ok' : ''}" title="Recompensa: ◆ ${fmt(Math.round(b.frags * c.frags))} + ${c.gold} ✦">${ok ? '✓' : c.icon} ${c.txt(id)}</span>`;
+        return `<span class="q-ch ${ok ? 'ok' : ''}" title="Recompensa: ${fmt(Math.round(b.frags * c.frags))} Gold + ${c.gold} ✦">${ok ? '✓' : c.icon} ${c.txt(id)}</span>`;
       }).join('');
       html += `<div class="q-boss"><div class="q-bname">${b.icon} ${b.name} <span class="lvtag ${S.level >= b.level ? 'ok' : ''}">Nv. ${b.level}</span></div><div class="q-chips">${chips}</div></div>`;
     }

@@ -100,13 +100,13 @@ const Hunts = {
     const ok = v => Number.isFinite(v), N = v => v >= 1e6 ? fmtK(v) : fmt(v), F = L => L.map(Math.max(...L) >= 1e6 ? fmtK : fmt).join(' a ');
     const xp = r.xpRange ? r.xpRange.map(v => v * xm * up) : [e.xp], mul = r.rareMul || 1, ch = Object.values(RARE_TYPES);
     const li = (ic, n, v, s = '') => `<li>${ic === 'bau' ? `<img class="pxi" src="${Loader.fixo('img/hud/bau.png?v=1')}" alt="" draggable="false">` : Inv.ic(ic)}<span>${n}${s ? `<small>${s}</small>` : ''}</span><b>${v}</b></li>`;
-    this.html($('ht-est'), li('bookblue', 'XP/h', xp.every(ok) ? F(xp) : 'Sem dados ainda') + li('frag', 'Fragmentos/h', ok(e.frags) ? N(e.frags) : 'Sem dados ainda')
+    this.html($('ht-est'), li('bookblue', 'XP/h', xp.every(ok) ? F(xp) : 'Sem dados ainda') + li('frag', 'Gold/h', ok(e.frags) ? N(e.frags) : 'Sem dados ainda')
       + li('spark', 'Criatura rara', `1 em ${Math.round(1 / (ch.reduce((s, t) => s + t.chance, 0) * mul))}`, mul > 1 ? `${mul}x mais comum nesta área` : 'por inimigo que nasce')
       + li('gold', 'Frag. Dourados', ch.map(t => t.gold).join(' ou '), `por raro ${ch.map(t => t.name).join(' ou ')}`)
       + (c.baus ? li('bau', 'Baús', `${c.faltam} de ${c.baus}`, 'ainda fechados, uma vez por personagem') : '')
       + (c.reliquia ? li('dark', ABILITIES.dash.name, S.abilities.dash ? 'Já pega' : 'Está aqui', 'libera o Dash') : ''));
     const m = S.rates[key], tem = m && m.t >= 120 && ok(m.xp) && ok(m.frags);
-    this.html($('ht-med'), tem ? `<span>${Inv.ic('bookblue')}XP/h <b>${N(m.xp)}</b></span><span>${Inv.ic('frag')}Fragmentos/h <b>${N(m.frags)}</b></span><small>Média do AUTO · ${this.tempo(m.t)} medidos</small>` : '<span>Sem dados ainda</span><small>Aparece depois de 2 minutos de AUTO nesta área</small>');
+    this.html($('ht-med'), tem ? `<span>${Inv.ic('bookblue')}XP/h <b>${N(m.xp)}</b></span><span>${Inv.ic('frag')}Gold/h <b>${N(m.frags)}</b></span><small>Média do AUTO · ${this.tempo(m.t)} medidos</small>` : '<span>Sem dados ainda</span><small>Aparece depois de 2 minutos de AUTO nesta área</small>');
     const b = $('ht-entrar'); b.disabled = lk || at; b.classList.toggle('aqui', at);
     put(b.querySelector('span'), at ? 'Você está aqui' : lk ? `Requer Nv. ${lv}` : 'Entrar na Hunt');
   },

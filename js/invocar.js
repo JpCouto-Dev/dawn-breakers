@@ -67,7 +67,7 @@ const Invocar = {
         <label>Quantidade <input type="number" id="inv-qtd" min="1" max="5" value="1"></label>
       </div>
       <div class="ad-row"><button class="ad-btn gold" data-inv="vai">Invocar</button><button class="ad-btn" data-inv="tira">Remover invocados</button></div>
-      <div class="ad-note">Aparecem perto do personagem. Não dão XP, Fragmentos nem itens, e somem ao sair da sala.</div>
+      <div class="ad-note">Aparecem perto do personagem. Não dão XP, Gold nem itens, e somem ao sair da sala.</div>
     </fieldset>`;
     p.querySelector('.pb').appendChild(g);
     g.addEventListener('click', e => { const t = e.target.closest('[data-inv]'); if (t) { t.blur(); this[t.dataset.inv === 'vai' ? 'invoca' : 'remove'](); } });

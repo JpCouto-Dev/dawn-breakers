@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Dawn Breakers · v0.2 idle</title>
   <link rel="preload" as="image" href="img/loading.webp?v=1" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.css?v=87">
+  <link rel="stylesheet" href="css/style.css?v=88">
   <link rel="stylesheet" href="css/skin.css?v=4">
 </head>
 <body>
@@ -118,7 +118,7 @@
         <div class="pb">
           <div class="rg-main">
             <div class="rg-area" id="rg-area">CLAREIRA MUSGOSA</div>
-            <div class="rg-rate"><b id="rg-rate">0</b><small>/h</small><div class="muted">Fragmentos por hora · <span class="rg-time">⏱ <b id="rg-time">00:00:00</b></span></div></div>
+            <div class="rg-rate"><b id="rg-rate">0</b><small>/h</small><div class="muted">Gold por hora · <span class="rg-time">⏱ <b id="rg-time">00:00:00</b></span></div></div>
           </div>
           <div class="rg-grid">
             <div><small>XP por hora</small><b id="rg-xph">0</b></div>
@@ -212,8 +212,8 @@
       <!-- FORJA -->
       <section class="panel" id="p-status" tabindex="-1" data-pos="left:50%;top:108px;transform:translateX(-50%)">
         <div class="ph"><span class="pico">📈</span><div class="ptitle">Status<small>Atributos e build</small></div>
-          <p class="st-dica">Use fragmentos para subir os atributos · Shift+clique = até +5</p>
-          <div class="st-sd"><i id="st-los"></i><span>Fragmentos</span><b id="st-points">0</b></div>
+          <p class="st-dica">Use Gold para subir os atributos · Shift+clique = até +5</p>
+          <div class="st-sd"><i id="st-los"></i><span>Gold</span><b id="st-points">0</b></div>
           <div class="pbtns"><button data-act="lock" aria-label="Travar posição e tamanho">🔓</button><button data-act="close" aria-label="Fechar Status">✕</button></div></div>
         <div class="pb">
           <div class="st-col st-esq"><h3>Sua build</h3><dl id="st-build"></dl>
@@ -295,6 +295,7 @@
           <button class="mbtn" data-m="keys">Controles (teclas)</button>
           <button class="mbtn" data-m="layout">Restaurar painéis</button>
           <button class="mbtn" id="m-fundo">Fundo animado: ligado</button>
+          <button class="mbtn" id="m-numeros">Números: K, M, B</button>
           <button class="mbtn" data-m="switch">Trocar personagem</button>
           <button class="mbtn" data-m="newgame">Novo jogo</button>
           <div class="controls" id="pause-controls"></div>
@@ -343,8 +344,8 @@
 
   <script src="js/input.js?v=22"></script>
   <script src="js/classes.js?v=32"></script>
-  <script src="js/rooms.js?v=18"></script>
-  <script src="js/gear.js?v=19"></script>
+  <script src="js/rooms.js?v=19"></script>
+  <script src="js/gear.js?v=20"></script>
   <script src="js/art.js?v=41"></script>
   <script src="js/scenery.js?v=3"></script>
   <script src="js/ambience.js?v=4"></script>
@@ -353,33 +354,33 @@
   <script src="js/refart.js?v=44"></script>
   <script src="js/hero.js?v=47"></script>
   <script src="js/outfits.js?v=16"></script>
-  <script src="js/ui.js?v=82"></script>
-  <script src="js/game.js?v=129"></script>
+  <script src="js/ui.js?v=83"></script>
+  <script src="js/game.js?v=130"></script>
   <script src="js/skins.js?v=26"></script>
   <script src="js/bosses.js?v=13"></script>
-  <script src="js/quests.js?v=13"></script>
+  <script src="js/quests.js?v=14"></script>
   <script src="js/rings.js?v=18"></script>
   <script src="js/powers.js?v=10"></script>
   <script src="js/souls.js?v=2"></script>
   <script src="js/vfx.js?v=2"></script>
   <script src="js/auras.js?v=23"></script>
-  <script src="js/bot.js?v=38"></script>
+  <script src="js/bot.js?v=39"></script>
   <script src="js/impact.js?v=8"></script>
   <script src="js/hit-guerreiro.js?v=2"></script>
   <script src="js/rig-guerreiro.js?v=2"></script>
-  <script src="js/icons.js?v=14"></script>
-  <script src="js/loja-catalogo.js?v=3"></script>
+  <script src="js/icons.js?v=15"></script>
+  <script src="js/loja-catalogo.js?v=4"></script>
   <script src="js/loja-servico.js?v=2"></script>
-  <script src="js/loja.js?v=7"></script>
+  <script src="js/loja.js?v=8"></script>
   <script src="js/mobile.js?v=5"></script>
-  <script src="js/admin.js?v=13"></script>
-  <script src="js/inventory.js?v=16"></script>
+  <script src="js/admin.js?v=14"></script>
+  <script src="js/inventory.js?v=17"></script>
   <script src="js/corpo.js?v=6"></script>
-  <script src="js/status.js?v=3"></script>
-  <script src="js/hunts.js?v=4"></script>
-  <script src="js/autovenda.js?v=2"></script>
+  <script src="js/status.js?v=4"></script>
+  <script src="js/hunts.js?v=5"></script>
+  <script src="js/autovenda.js?v=3"></script>
   <script src="js/update.js?v=3"></script>
-  <script src="js/automacao.js?v=3"></script>
+  <script src="js/automacao.js?v=4"></script>
   <script src="js/chat.js?v=9"></script>
   <script src="js/vendor/supabase-2.120.0.js"></script>
   <script src="js/nuvem.js?v=5"></script>
@@ -391,8 +392,8 @@
   <script src="js/gosma.js?v=5"></script>
   <script src="js/mobs-sato.js?v=4"></script>
   <script src="js/mobs-sato2.js?v=1"></script>
-  <script src="js/invocar.js?v=1"></script>
-  <script src="js/cenarios.js?v=11"></script>
+  <script src="js/invocar.js?v=2"></script>
+  <script src="js/cenarios.js?v=12"></script>
   <script src="js/notas.js?v=2"></script>
 </body>
 </html>

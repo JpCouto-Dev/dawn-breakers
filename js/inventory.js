@@ -15,7 +15,7 @@ const INV_TABS = [['all', 'Todos'], ['cons', 'Consumíveis'], ['equip', 'Equipam
 const INV_VAZIO = { all: 'Sua mochila está vazia', cons: 'Nenhum consumível ainda', equip: 'Nenhum equipamento ainda', mat: 'Nenhum material ainda', fav: 'Nenhum favorito ainda' };
 const INV_SORTS = [['nota', 'Nota'], ['rar', 'Raridade'], ['nome', 'Nome'], ['qtd', 'Quantidade']];
 // os 6 eixos do gráfico (atributos que os equipamentos dão)
-const INV_AXES = [['dmg', 'Dano', '#ff9a6a'], ['hp', 'Vida', '#ff6a7a'], ['block', 'Bloqueio', '#6ab8ff'], ['crit', 'Crítico', '#ffd060'], ['xp', 'XP', '#c08aff'], ['frag', 'Fragmentos', '#9db2c2']];
+const INV_AXES = [['dmg', 'Dano', '#ff9a6a'], ['hp', 'Vida', '#ff6a7a'], ['block', 'Bloqueio', '#6ab8ff'], ['crit', 'Crítico', '#ffd060'], ['xp', 'XP', '#c08aff'], ['frag', 'Gold', '#9db2c2']];
 const INV_STAT_ICON = { dmg: 'sword', hp: 'heart', block: 'shield', xp: 'scroll', crit: 'target', frag: 'frag', soul: 'swirl', heal: 'hearth', luck: 'clover' };
 const INV_EQ_SLOTS = [['arma', 'ARMA'], ['armadura', 'ARMADURA'], ['escudo', 'ESCUDO'], ['bota', 'BOTA'], ['capa', 'CAPA'], ['anel', 'ANEL']];
 const INV_SLOT_ICON = { arma: 'sword', armadura: 'armor', escudo: 'shield', capa: 'cape', bota: 'boot', anel: 'ring' };
@@ -280,11 +280,11 @@ const Inv = {
   },
   multiBar() {
     const { L, frags, gold } = this.pickInfo(), n = L.length;
-    return `<div class="inv-money" title="A moeda do jogo. Cai dos inimigos e compra Status, poções e melhorias na Forja.">${this.ic('frag')}<div><small>Fragmentos</small><b>${fmt(S.frags)}</b></div></div>
+    return `<div class="inv-money" title="${fmtTudo(S.frags)} Gold. A moeda do jogo. Cai dos inimigos e compra Status, poções e melhorias na Forja.">${this.ic('frag')}<div><small>Gold</small><b>${fmt(S.frags)}</b></div></div>
       <button class="inv-btn green" disabled>${this.ic('sword')}<span>Equipar</span></button>
       <button class="inv-btn gold" data-iact="sell" ${n ? '' : 'disabled'}>${this.ic('pack')}<span>Vender ${n}</span></button>
       <button class="inv-btn red" data-iact="drop" ${n ? '' : 'disabled'}>${this.ic('no')}<span>Descartar ${n || ''}</span></button>
-      <div class="inv-money gold" title="Fragmentos raros. Invocam anéis e ativam as transformações no Perfil.">${this.ic('gold')}<div><small>Frag. Dourados</small><b>${fmt(S.gold || 0)}</b></div></div>`;
+      <div class="inv-money gold" title="Caem das criaturas raras. Invocam anéis e ativam as transformações no Perfil.">${this.ic('gold')}<div><small>Frag. Dourados</small><b>${fmt(S.gold || 0)}</b></div></div>`;
   },
 
   // ---------- detalhe do item ----------
@@ -374,10 +374,10 @@ const Inv = {
     else if (e && e.kind === 'ring') { eqOk = true; eqTxt = e.eq ? 'Desequipar' : 'Equipar'; sellOk = dropOk = true; sellTxt = `Vender ${RING_RARITIES[e.ref.r].refund} ✦`; }
     else if (e && e.kind === 'pot') { eqOk = true; eqTxt = 'Usar'; }
     else if (e && e.kind === 'ringslot') eqTxt = 'Equipar';
-    return `<div class="inv-money" title="A moeda do jogo. Cai dos inimigos e compra Status, poções e melhorias na Forja.">${this.ic('frag')}<div><small>Fragmentos</small><b>${fmt(S.frags)}</b></div></div>
+    return `<div class="inv-money" title="${fmtTudo(S.frags)} Gold. A moeda do jogo. Cai dos inimigos e compra Status, poções e melhorias na Forja.">${this.ic('frag')}<div><small>Gold</small><b>${fmt(S.frags)}</b></div></div>
       <button class="inv-btn green" data-iact="equip" ${eqOk ? '' : 'disabled'}>${this.ic(eqTxt === 'Usar' ? 'potion' : 'sword')}<span>${eqTxt}</span></button>
       <button class="inv-btn gold" data-iact="sell" ${sellOk ? '' : 'disabled'}>${this.ic('pack')}<span>${sellTxt}</span></button>
       <button class="inv-btn av ${this.avView ? 'on' : ''}" data-iact="autovenda" title="Auto Venda • ${AutoVenda.resumo()}">${this.ic('chest')}<span>Auto Venda<small>${AutoVenda.resumo()}</small></span></button>
-      <div class="inv-money gold" title="Fragmentos raros. Invocam anéis e ativam as transformações no Perfil.">${this.ic('gold')}<div><small>Frag. Dourados</small><b>${fmt(S.gold || 0)}</b></div></div>`;
+      <div class="inv-money gold" title="Caem das criaturas raras. Invocam anéis e ativam as transformações no Perfil.">${this.ic('gold')}<div><small>Frag. Dourados</small><b>${fmt(S.gold || 0)}</b></div></div>`;
   },
 };

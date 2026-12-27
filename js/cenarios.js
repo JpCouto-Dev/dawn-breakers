@@ -697,7 +697,7 @@ const Cenarios = {
     g.innerHTML = `<fieldset><legend>Fases de teste</legend>
       ${Object.keys(this.SALAS).map(id => `<div class="ad-row"><button class="ad-btn gold" data-fase="${id}">Entrar: ${ROOMS[id].name.split(' · ')[1]}</button></div>`).join('')}
       <div class="ad-row"><button class="ad-btn" data-fase="">Voltar para a hunt</button></div>
-      <div class="ad-note">Fundo, chão e enfeites novos. Os monstros não dão XP, Fragmentos nem itens, e morrer aqui não perde Fragmentos.</div>
+      <div class="ad-note">Fundo, chão e enfeites novos. Os monstros não dão XP, Gold nem itens, e morrer aqui não perde Gold.</div>
     </fieldset>`;
     p.querySelector('.pb').appendChild(g);
     g.addEventListener('click', e => { const t = e.target.closest('[data-fase]'); if (!t) return; t.blur(); if (t.dataset.fase) this.entra(t.dataset.fase); else this.volta(); });

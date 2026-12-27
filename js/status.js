@@ -18,13 +18,13 @@ const Status = {
     ['Bloqueio', () => Stats.block(), v => (v * 100).toFixed(0) + '%'],
     ['Recarga', () => Stats.atkCD(), v => fmt(v)],
     ['Vida', () => Stats.maxHp(), v => fmt(v)],
-    ['Fragmentos', () => Stats.fragMult(), v => 'x' + v.toFixed(2).replace('.', ',')],
+    ['Gold', () => Stats.fragMult(), v => 'x' + v.toFixed(2).replace('.', ',')],
     ['XP', () => Stats.xpMult(), v => 'x' + v.toFixed(2).replace('.', ',')],
   ],
   // valor real que cada atributo muda: linha do BUILD, como escrever a diferença
   EFEITO: {
     for: [0, d => `${fmt(d)} de dano`], agi: [3, d => `${fmt(d)} de recarga`], pre: [1, d => (d * 100).toFixed(1).replace('.', ',') + '% de crítico'],
-    vit: [4, d => `${fmt(d)} de vida`], frt: [5, d => d.toFixed(2).replace('.', ',') + ' em Fragmentos'], sab: [6, d => d.toFixed(2).replace('.', ',') + ' em XP'],
+    vit: [4, d => `${fmt(d)} de vida`], frt: [5, d => d.toFixed(2).replace('.', ',') + ' em Gold'], sab: [6, d => d.toFixed(2).replace('.', ',') + ' em XP'],
   },
 
   // ---------- contas ----------
@@ -103,10 +103,10 @@ const Status = {
     const m = this.mostrado, p = this.plano();
     // vale só o que estava escrito na tela: se o automático comprou no meio do caminho, não cobra
     if (!m || p.erro || p.a.id !== m.id || p.de !== m.de || p.n !== m.n || p.custo !== m.custo) { this.aviso = 'Os valores mudaram. Nada foi cobrado: confira e confirme de novo.'; Sfx.play('ui'); return; }
-    if (!p.n || p.falta) { this.aviso = 'Fragmentos insuficientes. Nada foi cobrado.'; return; }
+    if (!p.n || p.falta) { this.aviso = 'Gold insuficiente. Nada foi cobrado.'; return; }
     if (!addAttr(m.id, m.n)) { this.aviso = 'A compra não foi feita. Nada foi cobrado.'; return; }
     writeSave();
-    this.trava = performance.now() + 600; this.aviso = `${p.a.name} +${m.n} por ${fmt(m.custo)} Fragmentos.`;
+    this.trava = performance.now() + 600; this.aviso = `${p.a.name} +${m.n} por ${fmt(m.custo)} Gold.`;
     setTimeout(() => this.render(), 620);
   },
 
@@ -160,7 +160,7 @@ const Status = {
     const travado = performance.now() < this.trava;
     put(ok, travado ? 'Comprado!' : p.maximo ? 'Máximo' : 'Confirmar compra');
     ok.disabled = travado || !compra || p.falta > 0;
-    put($('st-msg'), compra && p.falta && !travado ? 'Fragmentos insuficientes.' : this.aviso);
+    put($('st-msg'), compra && p.falta && !travado ? 'Gold insuficiente.' : this.aviso);
     this.mostrado = compra ? { id: a.id, de: p.de, n: p.n, custo: p.custo } : null;
   },
 

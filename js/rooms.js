@@ -586,11 +586,11 @@ const BOSSES = {
 };
 
 const ITEMS = {
-  po: { name: 'Pó de Mariposa', icon: '✨', desc: '+25% de fragmentos (permanente).' },
+  po: { name: 'Pó de Mariposa', icon: '✨', desc: '+25% de Gold (permanente).' },
   coracao: { name: 'Coração de Raiz', icon: '❤️', desc: '+200 de vida (permanente).' },
   antena: { name: 'Antena do Rei', icon: '📡', desc: '+10% de experiência (permanente).' },
   ferrao: { name: 'Ferrão Imperial', icon: '🗡', desc: '+5% de chance de crítico (permanente).' },
-  escama: { name: 'Escama Dourada', icon: '🛡', desc: '+200 de vida e +15% de fragmentos (permanente).' },
+  escama: { name: 'Escama Dourada', icon: '🛡', desc: '+200 de vida e +15% de Gold (permanente).' },
   ambar: { name: 'Coração de Âmbar', icon: '🔶', desc: '+200 de vida e +10% de dano (permanente).' },
 };
 
@@ -609,7 +609,7 @@ const ATTRS = [
   { id: 'pre', name: 'Precisão', icon: '🎯', desc: '+1% de chance de crítico (dano x2)', base: 40, mult: 1.24, max: 50, eff: v => `${v}% de crítico` },
   { id: 'vit', name: 'Vitalidade', icon: '❤️', desc: '+10% de vida máxima por ponto', base: 300, mult: 2.6, max: 10, eff: v => `+${v * 10}% de vida` },
   { id: 'esp', name: 'Espírito', icon: '✨', semEfeito: 'Sem efeito por enquanto', /* desde 2026-12-07; tirar quando ganhar função nova */ desc: '+4% de Mana por golpe e cura 2% mais rápida', base: 60, mult: 1.3, max: 25, eff: v => `+${v * 4}% Mana · cura ${v * 2}% mais rápida` },
-  { id: 'frt', name: 'Fortuna', icon: '🍀', desc: '+10% de fragmentos e +1% de chance de virem em dobro', base: 50, mult: 1.5, eff: v => `+${v * 10}% de fragmentos · ${Math.min(60, v)}% em dobro` },
+  { id: 'frt', name: 'Fortuna', icon: '🍀', desc: '+10% de Gold e +1% de chance de vir em dobro', base: 50, mult: 1.5, eff: v => `+${v * 10}% de Gold · ${Math.min(60, v)}% em dobro` },
   { id: 'sab', name: 'Sabedoria', icon: '📘', desc: '+10% de experiência por ponto', base: 50, mult: 1.5, eff: v => `+${v * 10}% de XP` },
 ];
 // compra automática: escolhe o menor custo dividido pelo peso

@@ -188,7 +188,7 @@ const Loja = {
   // ---------- compra ----------
   compraSup(id, q) {
     const n = q ? +q : this.quanto(LOJA.sup(id));
-    if (!LOJA.compraSup(id, n)) UI.toast('Fragmentos insuficientes', 'warn');
+    if (!LOJA.compraSup(id, n)) UI.toast('Gold insuficiente', 'warn');
     UI.dirty = UI.full = true; if (UI.visible('p-inv')) Inv.render(true);
     this.vivo();
   },
@@ -244,7 +244,7 @@ const Loja = {
       poe('[data-n="tem"]', fmt(s.tem), c); poe('[data-n="preco"]', fmt(s.preco), c);
       if (!b) continue;
       b.disabled = falta > 0;
-      poe('[data-n="falta"]', falta > 0 ? `Faltam ${fmt(falta)} Fragmentos` : '', c);
+      poe('[data-n="falta"]', falta > 0 ? `Faltam ${fmt(falta)} Gold` : '', c);
       if (rapido) continue;
       poe('[data-n="total"]', fmt(tot), c); poe('[data-n="recebe"]', '+' + fmt(q), c);
       for (const x of c.querySelectorAll('[data-a="q"]')) x.classList.toggle('on', x.dataset.q === String(this.qtd[s.id] || 1));
@@ -256,7 +256,7 @@ const Loja = {
   },
   saldos() {
     const e = this.est(), c = (i, n, v) => `<div class="lj-saldo">${this.ic(i, i === 'ruby' ? 1.9 : 2.2)}<div><small>${n}</small>${v}</div></div>`;
-    this.el('lj-saldos').innerHTML = c('frag', 'Fragmentos', '<b data-n="frags"></b>') + c('gold', 'Frag. Dourados', '<b data-n="gold"></b>') +
+    this.el('lj-saldos').innerHTML = c('frag', 'Gold', '<b data-n="frags"></b>') + c('gold', 'Frag. Dourados', '<b data-n="gold"></b>') +
       c('ruby', 'Rubis', e.ok ? `<b>${fmt(e.rubis)}</b>` : '<button class="lj-link" data-a="saldo" data-k="saldo">Indisponível · tentar de novo</button>')
       .replace(/<\/div>$/, '<button class="lj-mais" data-a="addrubi" data-k="addrubi" title="Adicionar Rubi" aria-label="Adicionar Rubi">+<span> Adicionar</span></button></div>');
   },

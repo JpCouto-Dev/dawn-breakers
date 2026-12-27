@@ -49,7 +49,7 @@ const DAILY_POOL = {
   kill: { icon: '⚔️', txt: n => `Derrote ${fmt(n)} inimigos`, n: () => 800 },
   beast: { icon: '🎯', txt: (n, t) => `Derrote ${fmt(n)}× ${BESTIARY[t].name}`, n: () => 250 },
   rare: { icon: '✨', txt: n => `Derrote ${n} criatura${n > 1 ? 's' : ''} rara${n > 1 ? 's' : ''} (✨/🌌)`, n: () => 3 },
-  frags: { icon: '◆', txt: n => `Colete ◆ ${fmt(n)} fragmentos`, n: () => Math.max(200, Math.round(Quests.rate().frags * 1.5 / 100) * 100) },
+  frags: { icon: '◆', txt: n => `Colete ◆ ${fmt(n)} Gold`, n: () => Math.max(200, Math.round(Quests.rate().frags * 1.5 / 100) * 100) },
   xp: { icon: '📘', txt: n => `Ganhe ${fmt(n)} XP`, n: () => Math.max(500, Math.round(Quests.rate().xp * 1.5 / 100) * 100) },
   heal: { icon: '💚', txt: n => `Cure-se ${n} vezes`, n: () => 20 },
   hunt: { icon: '⏱️', txt: n => `Cace por ${n} minutos`, n: () => 90 },

@@ -131,7 +131,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .chip { padding: 3px 8px; border-radius: 5px; border: 1px solid #5a4220; background: #1a140c; font-size: 10.5px; font-weight: 600; color: var(--gold-hi); }
 .chip.off { color: #6a6050; border-color: #2a2218; }
 .pfoot { display: flex; align-items: center; gap: 6px; margin-top: 7px; padding: 6px 8px; border: 1px solid #2a2116; border-radius: 6px; background: #0e0b08; }
-.frag { color: #9db2c2; }
+.frag { color: #e8b84a; }
 .frag b { color: #fff; }
 
 /* mapa */
@@ -792,9 +792,8 @@ body.tall .tp-dpad, body.tall .tp-acts { bottom: max(18px, env(safe-area-inset-b
 .inv-bar { display: grid; grid-template-columns: auto 1fr 1fr 1fr auto; gap: 10px; align-items: center; margin-top: 12px; padding: 8px 10px; border: 2px solid #4a381c; border-radius: 4px; background: #110d09; }
 .inv-money { display: flex; align-items: center; gap: 8px; }
 .inv-money .pxi { width: calc(var(--pw) * 2.6px); height: calc(var(--ph) * 2.6px); }
-.inv-money small { display: block; font: 700 12px Georgia, serif; color: #b89aff; }
-.inv-money b { font: 700 18px Georgia, serif; color: #d8c8ff; }
-.inv-money.gold small { color: #f2d08a; } .inv-money.gold b { color: #ffe9b0; }
+.inv-money small { display: block; font: 700 12px Georgia, serif; color: #f2d08a; }
+.inv-money b { font: 700 18px Georgia, serif; color: #ffe9b0; }
 .inv-btn { display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; font: 700 20px Georgia, serif; color: #fff; text-shadow: 0 2px 0 #0008; border-radius: 6px; border: 2px solid; }
 .inv-btn .pxi { width: calc(var(--pw) * 2.4px); height: calc(var(--ph) * 2.4px); }
 .inv-btn.green { border-color: #9ae07a; background: linear-gradient(#5ab43a, #2a6a1a); }

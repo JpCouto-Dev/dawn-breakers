@@ -17,7 +17,7 @@ const Admin = {
     const av = document.querySelector('#navbar .nav-avatar'), col = document.querySelector('#navbar .nav-col');
     // botão embaixo do Perfil
     const b = document.createElement('button');
-    b.className = 'nav-admin'; b.dataset.panel = 'p-admin'; b.title = 'Admin: velocidade, nível, equipamentos, anéis e fragmentos'; b.textContent = 'ADMIN';
+    b.className = 'nav-admin'; b.dataset.panel = 'p-admin'; b.title = 'Admin: velocidade, nível, equipamentos, anéis e Gold'; b.textContent = 'ADMIN';
     col.insertBefore(b, av.nextSibling);
 
     const opt = list => list.map(([v, t, c]) => `<option value="${v}"${c ? ` style="color:${c}"` : ''}>${t}</option>`).join('');
@@ -69,9 +69,9 @@ const Admin = {
         </fieldset>
         </div>
         <div class="ad-page" data-page="rec">
-        <fieldset><legend>Fragmentos</legend>
+        <fieldset><legend>Gold e Fragmentos Dourados</legend>
           <div class="ad-row ad-qtd"><button class="ad-mini" data-q="1000">1 mil</button><button class="ad-mini" data-q="100000">100 mil</button><button class="ad-mini" data-q="10000000">10 mi</button><input type="number" id="ad-frags" min="1" max="1000000000" value="1000"></div>
-          <div class="ad-row"><button class="ad-btn" data-ad="frags">◆ Dar comuns</button><button class="ad-btn gold" data-ad="gold">✦ Dar dourados</button></div>
+          <div class="ad-row"><button class="ad-btn" data-ad="frags">◆ Dar Gold</button><button class="ad-btn gold" data-ad="gold">✦ Dar dourados</button></div>
         </fieldset>
         <fieldset><legend>Outfits (teste)</legend>
           <div class="ad-row"><button class="ad-btn gold" data-ad="ofsim">Liberar todos</button><button class="ad-btn" data-ad="ofnao">Bloquear todos</button></div>

@@ -95,7 +95,7 @@ const Icons = {
   },
   // itens com a arte da prancha do Sato (2026-12-19), em img/itens: nome: [arquivo, largura, altura] na mesma
   // medida das grades (14 de lado), para nenhuma janela mudar. Sem linha aqui = usa a grade de ART, que continua guardada.
-  // elmo, amuleto, calca e bota já estão na pasta, para quando esses itens existirem; Fragmentos segue no losango antigo
+  // elmo, amuleto, calca e bota já estão na pasta, para quando esses itens existirem
   ARTE: {
     'sword': ['arma', 13.76, 14],
     'armor': ['armadura', 14, 12.63],
@@ -109,6 +109,7 @@ const Icons = {
     'leaf': ['asas', 14, 14],
     'chest': ['reliquia', 14, 12.01],
     'gold': ['frag-dourado', 14, 14],
+    'frag': ['gold', 14, 14], // a moeda Gold (ex-Fragmentos)
     'ruby': ['rubi', 14, 14],
     'ring:fogo': ['anel-fogo', 11.85, 14],
     'ring:gelo': ['anel-gelo', 11.77, 14],

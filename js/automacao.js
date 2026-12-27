@@ -116,7 +116,7 @@ const Automacao = {
     const t = this.falta[pt.id], agora = performance.now();
     this.falta[pt.id] = agora; // enquanto continuar faltando (ou faltar de novo em 2 minutos), não repete o aviso
     if (t && agora - t < 120000) return;
-    UI.toast(`Sem Fragmentos para comprar ${pt.name}. A compra volta quando você juntar.`, 'warn');
+    UI.toast(`Sem Gold para comprar ${pt.name}. A compra volta quando você juntar.`, 'warn');
   },
 
   // ---------- montagem ----------
@@ -129,7 +129,7 @@ const Automacao = {
       <small class="au-sub"></small><div class="au-sl"><input type="range" min="5" max="95" step="5" data-sl="${k}" aria-label="Usar Poção de ${this.POT[k]} abaixo de"><b></b></div></div>
       <div class="au-pot" title="Poção de ${this.POT[k]} na mochila">${this.ic(k === 'vida' ? 'potion' : 'potblue')}<b></b></div></div>`;
     const buy = (k, cor) => `<div class="au-buy" data-b="${k}"><label><input type="checkbox" data-buy="${k}"><i class="au-ck"></i><i class="pa-dot ${cor}"></i><span>Comprar ${this.POT[k]} quando acabar:</span></label>
-      <input type="number" data-qty="${k}" min="1" max="9999" step="1" inputmode="numeric" aria-label="Quantidade de Poção de ${this.POT[k]}"><span class="au-fr">${this.ic('frag')}com Fragmentos</span><small></small></div>`;
+      <input type="number" data-qty="${k}" min="1" max="9999" step="1" inputmode="numeric" aria-label="Quantidade de Poção de ${this.POT[k]}"><span class="au-fr">${this.ic('frag')}com Gold</span><small></small></div>`;
     $('au-pb').innerHTML = `<div class="au-col au-esq"><h3>Presets</h3>
         <div class="au-pres">${this.PRE.map(([k, n, i]) => `<button class="au-pre" data-au="pre" data-k="${k}">${hud(i)}<b>${n}</b><span></span></button>`).join('')}</div>
         <button class="au-salva" data-au="salva">Salvar preset atual</button>
@@ -222,8 +222,8 @@ const Automacao = {
       if (foco !== qi && qi.value !== String(ab.qty)) qi.value = String(ab.qty);
       const s = b.querySelector('small'), vazio = !!ab.on && !eb && n <= 0 && S.frags < pt.cost;
       s.classList.toggle('ruim', eb || vazio);
-      put(s, eb ? 'Erro: quantidade inválida no save. Digite um número de 1 a 9999.' : vazio ? 'Sem Fragmentos agora. A compra volta quando você juntar.'
-        : `${fmt(pt.cost)} ${pt.cost === 1 ? 'Fragmento' : 'Fragmentos'} cada, ${fmt(pt.cost * ab.qty)} no total. Se faltar, compra o que der.`);
+      put(s, eb ? 'Erro: quantidade inválida no save. Digite um número de 1 a 9999.' : vazio ? 'Sem Gold agora. A compra volta quando você juntar.'
+        : `${fmt(pt.cost)} Gold cada, ${fmt(pt.cost * ab.qty)} no total. Se faltar, compra o que der.`);
     }
     put($('au-rt'), 'Só volta enquanto houver Poção de Vida na mochila (morrer não gasta poção); senão renasce na Clareira Musgosa. Com o AUTO e o "Avançar sozinho" ligados, ele sai da Clareira e volta a caçar.');
     // presets
