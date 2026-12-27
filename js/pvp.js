@@ -216,7 +216,7 @@ const Pvp = (() => {
     const r = D.r, real = Game.player, cls0 = CLS;
     const sv = { portals: Skills.portals, waves: Skills.waves, arrows: Skills.arrows, holies: Skills.holies, rain: Skills.rain, defT: Skills.defT, buffT: Skills.buffT };
     const list = SkillFX.list, shots = Game.shots, enemies = Game.enemies, tfLv = S.transformLv, tfT = S.transformT;
-    const hit = Game.hitEnemy, ring = Rings.equipped, mx = Stats.maxHp, held = Input.held, outf = Outfits.of;
+    const forca = Skills.forca, hit = Game.hitEnemy, ring = Rings.equipped, mx = Stats.maxHp, held = Input.held, outf = Outfits.of;
     Object.assign(Skills, { portals: RS.portals, waves: RS.waves, arrows: RS.arrows, holies: RS.holies, rain: RS.rain, defT: RS.defT, buffT: RS.buffT });
     SkillFX.list = RS.list; Game.shots = RS.shots;
     Game.enemies = real.state === 'dead' ? [] : [real]; // o único alvo das coisas dele é o meu boneco
@@ -225,6 +225,7 @@ const Pvp = (() => {
     Game.hitEnemy = () => { };
     Rings.equipped = () => r.ring;
     Stats.maxHp = () => r.maxHp;
+    Skills.forca = () => 1; // o meu Espírito não vale para as habilidades dele
     Input.held = k => k === 'up' ? r.p.up : k === 'down' ? r.p.down : false;
     Outfits.of = () => r.info.outfit || '';
     try { fn(r.p, real); } catch (e) { console.warn('PVP: adversário', e); }
@@ -233,7 +234,7 @@ const Pvp = (() => {
       Object.assign(Skills, sv);
       SkillFX.list = list; Game.shots = shots; Game.enemies = enemies; Game.player = real; CLS = cls0;
       S.transformLv = tfLv; S.transformT = tfT;
-      Game.hitEnemy = hit; Rings.equipped = ring; Stats.maxHp = mx; Input.held = held; Outfits.of = outf;
+      Skills.forca = forca; Game.hitEnemy = hit; Rings.equipped = ring; Stats.maxHp = mx; Input.held = held; Outfits.of = outf;
     }
   }
   function rivalSkill(m) {

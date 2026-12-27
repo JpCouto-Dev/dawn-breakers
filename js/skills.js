@@ -983,7 +983,10 @@ const Skills = {
   buffT: 0,        // Bênção da Luz: dano extra ativo
   rain: [],        // Chuva de Flechas: flechas que ainda vão cair
   def() { return SKILLS[CLS] || SKILLS.andarilho; },
-  ready() { return this.cdT <= 0 && S.essence >= this.def().cost; },
+  // Espírito (pedido do Sato, 2026-12-27), por ponto: +2% no dano e na cura das habilidades e -1% no custo de Mana
+  forca() { return 1 + Stats.attr('esp') * .02; },
+  custo(d) { return Math.max(1, Math.round(d.cost * (1 - Stats.attr('esp') * .01))); },
+  ready() { return this.cdT <= 0 && S.essence >= this.custo(this.def()); },
   // usados por Stats.dmg e Game.hurtPlayer
   dmgMult() { return this.buffT > 0 ? 1.3 : 1; },
   defense() { return this.defT > 0 ? .4 : 0; },
@@ -1003,15 +1006,15 @@ const Skills = {
     const o = S.adminCd && S.adminCd[CLS], v = o && o[k];
     return v != null ? v : d.cd;
   },
-  ready2() { const d = this.def2(); return !!d && this.cd2T <= 0 && S.essence >= d.cost; },
+  ready2() { const d = this.def2(); return !!d && this.cd2T <= 0 && S.essence >= this.custo(d); },
   // E: tecla E ou clique no slot
   use2(manual) {
     const p = Game.player, d = this.def2();
     if (!d) { if (manual) UI.toast('Habilidade da arma: ainda não disponível para esta classe', 'warn'); return false; }
     if (Game.mode !== 'play' || !p || p.state !== 'normal') return false;
     if (this.cd2T > 0) { if (manual) UI.toast(`${d.name}: recarga ${(this.cd2T / 60).toFixed(1)} s`, 'warn'); return false; }
-    if (S.essence < d.cost) { if (manual) UI.toast(`${d.name}: precisa de ${d.cost} de Mana`, 'warn'); return false; }
-    S.essence -= d.cost; this.cd2T = this.cdOf('e') * 60; UI.dirty = true;
+    if (S.essence < this.custo(d)) { if (manual) UI.toast(`${d.name}: precisa de ${this.custo(d)} de Mana`, 'warn'); return false; }
+    S.essence -= this.custo(d); this.cd2T = this.cdOf('e') * 60; UI.dirty = true;
     this['cast_' + d.id](p);
     if (Game.pvp) Pvp.skill('e'); // PVP: o adversário vê a mesma skill
     Bar.flash('e');
@@ -1039,7 +1042,7 @@ const Skills = {
     let first = true;
     for (const e of this.foes()) {
       if (Math.abs(e.cx - o.x) > 42 + e.w / 2 || e.y + e.h < o.gy - 70 || e.y > o.gy + 6) continue;
-      Game.hitEnemy(e, { mult, dir: Math.sign(e.cx - o.x) || 1, ranged: true, noSoul: !first, angle: -Math.PI / 2 });
+      Game.hitEnemy(e, { mult: mult * this.forca(), dir: Math.sign(e.cx - o.x) || 1, ranged: true, noSoul: !first, angle: -Math.PI / 2 });
       first = false;
     }
   },
@@ -1056,7 +1059,7 @@ const Skills = {
         if (!SacerdoteFX.ok()) FX.burst(o.x, o.gy - 2, 12, ['#5a4028', '#3a2818', '#8a6a48'], { speed: 2.2, life: 22, spread: Math.PI, grav: .2 });   // terra do impacto
         Game.shake = Math.max(Game.shake, 8); Sfx.play('julg_golpe');
         if (!SacerdoteFX.ok()) FX.burst(o.x, o.gy - 20, 34, [col[0], col[1], col[2], '#ffffff'], { speed: 3.6, life: 30, spread: Math.PI * 2, grav: -.02, glow: true });
-        const mx = Stats.maxHp(), heal = Math.round(mx * .1);
+        const mx = Stats.maxHp(), heal = Math.round(mx * .1 * this.forca());
         if (p.hp > 0 && p.hp < mx) { p.hp = Math.min(mx, p.hp + heal); FX.num(p.cx, p.y - 12, '+' + fmt(heal), '#7dff9a'); }
       }
       if (o.t > 56 && o.t <= 104 && (o.t - 56) % 12 === 0) this.holyHit(o, .5);
@@ -1091,7 +1094,7 @@ const Skills = {
     let first = true;
     for (const e of this.foes()) {
       if (Math.hypot(e.cx - o.x, e.cy - o.y) > 50 + e.w / 2) continue;
-      Game.hitEnemy(e, { mult: 1.6, dir: Math.sign(e.cx - o.x) || o.dir, ranged: true, noSoul: !first, angle: Math.atan2(e.cy - o.y, e.cx - o.x) });
+      Game.hitEnemy(e, { mult: 1.6 * this.forca(), dir: Math.sign(e.cx - o.x) || o.dir, ranged: true, noSoul: !first, angle: Math.atan2(e.cy - o.y, e.cx - o.x) });
       first = false;
     }
   },
@@ -1118,7 +1121,7 @@ const Skills = {
           for (const e of this.foes()) {
             if (o.hit.has(e) || Math.abs(e.cx - o.x) > e.w / 2 + 8 || Math.abs(e.cy - o.y) > e.h / 2 + reach) continue;
             o.hit.add(e);
-            Game.hitEnemy(e, { mult: 2.4, dir: o.dir, ranged: true, noSoul: !first, angle: o.dir > 0 ? 0 : Math.PI });
+            Game.hitEnemy(e, { mult: 2.4 * this.forca(), dir: o.dir, ranged: true, noSoul: !first, angle: o.dir > 0 ? 0 : Math.PI });
             first = false;
             Game.shake = Math.max(Game.shake, 4);
             FX.burst(e.cx, e.cy, 14, [col[1], col[2], '#ffffff'], { speed: 2.8, life: 18, spread: Math.PI * 2, grav: .05, glow: true });
@@ -1189,7 +1192,7 @@ const Skills = {
           if (behind < -(e.w / 2 + 8) || (e.cx - o.x0) * o.dir < -(e.w / 2 + 8) || Math.abs(e.cx - o.x0) > Math.abs(o.front - o.x0) + e.w / 2 + 8) continue;
           if (footY < o.gy - this.ONDA_ALT || e.y > o.gy + 4) continue;
           o.hit.add(e);
-          Game.hitEnemy(e, { mult: 2.6, dir: o.dir, ranged: true, noSoul: !first, angle: -Math.PI / 2 + o.dir * .5 });
+          Game.hitEnemy(e, { mult: 2.6 * this.forca(), dir: o.dir, ranged: true, noSoul: !first, angle: -Math.PI / 2 + o.dir * .5 });
           first = false;
           FX.burst(e.cx, e.cy, 10, arte && !o.el ? ['#8f97a3', '#e5e9ed', '#ffffff'] : [col[1], col[2], '#ffffff'], { speed: 2.4, life: 18, spread: Math.PI * 2, grav: 0, glow: true });
         }
@@ -1211,7 +1214,7 @@ const Skills = {
     let first = true; const y = o.gy - 26;
     for (const e of this.foes()) {
       if (Math.abs(e.cx - o.x) > 32 + e.w / 2 || Math.abs(e.cy - y) > 34 + e.h / 2) continue;
-      Game.hitEnemy(e, { mult, dir: Math.sign(e.cx - o.x) || o.dir, ranged: true, noSoul: !first, angle: Math.atan2(e.cy - y, e.cx - o.x) });
+      Game.hitEnemy(e, { mult: mult * this.forca(), dir: Math.sign(e.cx - o.x) || o.dir, ranged: true, noSoul: !first, angle: Math.atan2(e.cy - y, e.cx - o.x) });
       first = false;
     }
   },
@@ -1265,8 +1268,8 @@ const Skills = {
     const p = Game.player, d = this.def();
     if (Game.mode !== 'play' || !p || p.state !== 'normal') return false;
     if (this.cdT > 0) { if (manual) UI.toast(`${d.name}: recarga ${(this.cdT / 60).toFixed(1)} s`, 'warn'); return false; }
-    if (S.essence < d.cost) { if (manual) UI.toast(`${d.name}: precisa de ${d.cost} de Mana`, 'warn'); return false; }
-    S.essence -= d.cost; this.cdT = this.cdOf('q') * 60; UI.dirty = true;
+    if (S.essence < this.custo(d)) { if (manual) UI.toast(`${d.name}: precisa de ${this.custo(d)} de Mana`, 'warn'); return false; }
+    S.essence -= this.custo(d); this.cdT = this.cdOf('q') * 60; UI.dirty = true;
     this['cast_' + d.id](p);
     if (Game.pvp) Pvp.skill('q'); // PVP: o adversário vê a mesma skill
     Bar.flash();
@@ -1278,7 +1281,7 @@ const Skills = {
     for (const e of this.foes()) {
       if (Math.abs(e.cx - p.cx) > 56 || Math.abs(e.cy - p.cy) > 44 || (e.cx - p.cx) * p.facing < -4) continue;
       SkillFX.add({ k: 'faisca', max: 14, x: e.cx, y: e.cy, rot: Math.random() * Math.PI });
-      Game.hitEnemy(e, { mult: 2, dir: Math.sign(e.cx - p.cx) || p.facing, ranged: true, angle: Math.atan2(e.cy - p.cy, e.cx - p.cx) });
+      Game.hitEnemy(e, { mult: 2 * this.forca(), dir: Math.sign(e.cx - p.cx) || p.facing, ranged: true, angle: Math.atan2(e.cy - p.cy, e.cx - p.cx) });
     }
     this.defT = 5 * 60;
     SkillFX.add({ k: 'corte', max: 24, dir: p.facing || 1, el: SkillFX.ringEl() });
@@ -1295,7 +1298,7 @@ const Skills = {
     let first = true;
     for (const e of this.foes()) {
       if (Math.hypot(e.cx - x, e.cy - y) > R + e.w / 2) continue;
-      Game.hitEnemy(e, { mult: 3.2, dir: Math.sign(e.cx - x) || p.facing, ranged: true, noSoul: !first, angle: Math.atan2(e.cy - y, e.cx - x) });
+      Game.hitEnemy(e, { mult: 3.2 * this.forca(), dir: Math.sign(e.cx - x) || p.facing, ranged: true, noSoul: !first, angle: Math.atan2(e.cy - y, e.cx - x) });
       first = false;
     }
     Game.shake = Math.max(Game.shake, 6); Sfx.play('djump');
@@ -1308,7 +1311,7 @@ const Skills = {
     Sfx.play('dash');
   },
   cast_bencao(p) {
-    const mx = Stats.maxHp(), heal = Math.round(mx * .3);
+    const mx = Stats.maxHp(), heal = Math.round(mx * .3 * this.forca());
     p.hp = Math.min(mx, p.hp + heal);
     this.buffT = 8 * 60;
     SkillFX.add({ k: 'bencao', max: 50 });
@@ -1322,7 +1325,7 @@ const Skills = {
     for (let yy = r.y0 - 20; yy > r.y0 - 120; yy -= 4) if (World.isSolid(Math.floor(r.x / T), Math.floor(yy / T))) { y = yy + 6; break; }
     if (World.isSolid(Math.floor(r.x / T), Math.floor(y / T))) return;
     const s = new Shot('arrow', r.x, y, (Math.random() - .5) * .3, 7, null);
-    s.mult = 1.2; s.critAdd = .5; s.life = 34;
+    s.mult = 1.2 * this.forca(); s.critAdd = .5; s.life = 34;
     Game.shots.push(s);
   },
 
@@ -1408,10 +1411,10 @@ const Bar = {
     const cd = Skills.cdT > 0 ? (Skills.cdT / 60).toFixed(1) : '';
     const qs = el.querySelector('[data-k="q"] .sb-slot');
     if (qs._cd !== cd) { qs._cd = cd; qs.querySelector('.sb-cd').textContent = cd; qs.classList.toggle('cd', !!cd); }
-    const low = !cd && S.essence < Skills.def().cost;
+    const low = !cd && S.essence < Skills.custo(Skills.def());
     if (qs._low !== low) { qs._low = low; qs.classList.toggle('low', low); }
     const es = el.querySelector('[data-k="e"] .sb-slot');
-    const cd2 = d2 && Skills.cd2T > 0 ? (Skills.cd2T / 60).toFixed(1) : '', low2 = !!d2 && !cd2 && S.essence < d2.cost;
+    const cd2 = d2 && Skills.cd2T > 0 ? (Skills.cd2T / 60).toFixed(1) : '', low2 = !!d2 && !cd2 && S.essence < Skills.custo(d2);
     if (es._cd !== cd2) { es._cd = cd2; es.querySelector('.sb-cd').textContent = cd2; es.classList.toggle('cd', !!cd2); }
     if (es._low !== low2) { es._low = low2; es.classList.toggle('low', low2); }
   },
@@ -1423,16 +1426,17 @@ const Bar = {
     if (!k || this.hidden) { box.classList.remove('on'); return; }
     const line = (a, b) => `<div class="tl"><b>${a}</b><span>${b}</span></div>`;
     let ico, name, sub, body;
+    const pe = Stats.attr('esp'), esp = pe ? line('Espírito', `+${pe * 2}% de força e -${pe}% de Mana`) : '';
     if (k === 'q') {
       const d = Skills.def();
       ico = `<img class="${d.icon ? 'art' : 'px'}" src="${this.iconQ()}">`; name = d.name;
       sub = `${CLASSES[CLS].name} • Habilidade de classe (${Input.keyText('skill')})`;
-      body = line('Recarga', `${Skills.cdOf('q')} s • tempo até poder usar de novo`) + line('Custo', `${d.cost} Mana`) + line('Força', d.tip.forca) + line('Alcance', d.tip.alcance) + line('Atinge', d.tip.atinge);
+      body = line('Recarga', `${Skills.cdOf('q')} s • tempo até poder usar de novo`) + line('Custo', `${Skills.custo(d)} Mana`) + line('Força', d.tip.forca) + esp + line('Alcance', d.tip.alcance) + line('Atinge', d.tip.atinge);
     } else if (k === 'e' && Skills.def2()) {
       const d = Skills.def2();
       ico = `<img class="${d.icon ? 'art' : 'px'}" src="${d.icon ? Loader.fixo(d.icon) : Icons.build('orb').src}">`; name = d.name;
       sub = `${CLASSES[CLS].name} • Habilidade da arma (${Input.keyText('skill2')})`;
-      body = line('Recarga', `${Skills.cdOf('e')} s • tempo até poder usar de novo`) + line('Custo', `${d.cost} Mana`) + line('Força', d.tip.forca) + line('Alcance', d.tip.alcance) + line('Atinge', d.tip.atinge) + line('Anel', 'o efeito ganha a cor do elemento do anel equipado');
+      body = line('Recarga', `${Skills.cdOf('e')} s • tempo até poder usar de novo`) + line('Custo', `${Skills.custo(d)} Mana`) + line('Força', d.tip.forca) + esp + line('Alcance', d.tip.alcance) + line('Atinge', d.tip.atinge) + line('Anel', 'o efeito ganha a cor do elemento do anel equipado');
     } else if (k === 'e') {
       ico = `<img class="px lock" src="${Icons.build('lock').src}">`; name = 'Habilidade da arma';
       sub = 'Bloqueada • em breve';

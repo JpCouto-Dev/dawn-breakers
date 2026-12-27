@@ -11,7 +11,7 @@ const Status = {
   MAIS: 5,
   ICONE: { for: 'arm', agi: 'swirl', pre: 'target', vit: 'heart', esp: 'spark', frt: 'clover', sab: 'bookblue' },
 
-  // os mesmos 7 valores do rodapé antigo
+  // os 7 valores do rodapé antigo e a força das habilidades
   BUILD: [
     ['Dano', () => Stats.dmg(), v => fmt(v)],
     ['Crítico', () => Stats.crit(), v => (v * 100).toFixed(1).replace('.', ',') + '%'],
@@ -20,11 +20,13 @@ const Status = {
     ['Vida', () => Stats.maxHp(), v => fmt(v)],
     ['Gold', () => Stats.fragMult(), v => 'x' + v.toFixed(2).replace('.', ',')],
     ['XP', () => Stats.xpMult(), v => 'x' + v.toFixed(2).replace('.', ',')],
+    ['Habilidades', () => Skills.forca(), v => 'x' + v.toFixed(2).replace('.', ',')],
   ],
   // valor real que cada atributo muda: linha do BUILD, como escrever a diferença
   EFEITO: {
     for: [0, d => `${fmt(d)} de dano`], agi: [3, d => `${fmt(d)} de recarga`], pre: [1, d => (d * 100).toFixed(1).replace('.', ',') + '% de crítico'],
     vit: [4, d => `${fmt(d)} de vida`], frt: [5, d => d.toFixed(2).replace('.', ',') + ' em Gold'], sab: [6, d => d.toFixed(2).replace('.', ',') + ' em XP'],
+    esp: [7, d => (d * 100).toFixed(0) + '% de força nas habilidades'],
   },
 
   // ---------- contas ----------
@@ -152,6 +154,7 @@ const Status = {
         put($('st-dif'), Math.abs(d) < 1e-9 ? 'Sem mudança: já está no limite do jogo' : (d > 0 ? '+' : '-') + ef[1](Math.abs(d)));
         put($('st-an'), nome + ' antes'); put($('st-dn'), nome + ' depois');
         if (a.id === 'agi') nota = 'Recarga menor = golpes mais rápidos';
+        if (a.id === 'esp') { const c = v => [Skills.def(), Skills.def2()].filter(Boolean).map((k, i) => `${'QE'[i]} ${this.como('esp', v, () => Skills.custo(k))}`).join(' e '); nota = `Custo de Mana: ${c(p.de)} → ${c(p.de + p.n)}`; }
         if (a.id === 'frt') { const l = v => Math.round(this.como('frt', v, () => Stats.luck()) * 100); nota = `Chance de virem em dobro: ${l(p.de)}% → ${l(p.de + p.n)}%`; }
       } else { vis('st-cd', false); nota = 'Sem dados ainda'; }
     }
