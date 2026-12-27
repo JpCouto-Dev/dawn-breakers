@@ -90,6 +90,7 @@ function readSave(id = SLOT) {
       const sl = Slots.get(id);
       // armas de antes de 2026-12-27 não tinham classe: ficam com a do personagem
       if (sl && o.gear) for (const it of [...Object.values(o.gear.equip || {}), ...(o.gear.bag || [])]) if (it && it.slot === 'arma' && !it.cls) it.cls = sl.cls;
+      if (o.gear) for (const it of [...Object.values(o.gear.equip || {}), ...(o.gear.bag || [])]) Gear.converte(it);
       if (sl && sl.cls === 'arqueiro' && !o.flags.giftLegendRings && typeof RING_ELEMENTS !== 'undefined') {
         const R = o.rings = (o.rings && typeof o.rings === 'object') ? o.rings : {};
         R.list = R.list || []; R.seq = R.seq || 1; if (R.eq === undefined) R.eq = null; R.last = R.last || [];

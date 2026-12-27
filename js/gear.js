@@ -24,9 +24,12 @@ const GEAR_STATS = {
   soul: { name: 'Mana', fmt: v => `+${v}% de Mana por golpe`, v: (t, R) => Math.round((3 + t * .8) * R), w: .4 },
   heal: { name: 'Cura', fmt: v => `cura ${v}% mais rápida`, v: (t, R) => Math.round((2 + t * .5) * R), w: .5 },
   luck: { name: 'Sorte', fmt: v => `+${v}% de Gold em dobro`, v: (t, R) => Math.round((1 + t * .3) * R), w: 1 },
+  // força das habilidades Q e E (pedido do Sato, 2026-12-27); a soma dos itens para em HAB_MAX
+  hab: { name: 'Habilidade', fmt: v => `+${v}% de força nas habilidades`, v: (t, R) => Math.round((2 + t * .8) * R), w: 1 },
 };
+const HAB_MAX = 100;
 // bônus extras não repetem o atributo principal; o dano bônus vale metade
-const AFFIX_POOL = ['dmg', 'hp', 'block', 'xp', 'crit', 'frag', 'luck']; // 'heal' saiu com a cura por Mana; 'soul' saiu com o ganho de Mana por golpe
+const AFFIX_POOL = ['dmg', 'hp', 'block', 'xp', 'crit', 'frag', 'luck', 'hab']; // 'heal' saiu com a cura por Mana; 'soul' saiu com o ganho de Mana por golpe
 
 const GEAR_SLOTS = {
   arma: { name: 'Arma', icon: '🗡️', main: 'dmg', bases: ['Agulha', 'Lâmina', 'Ferrão', 'Espada', 'Gládio', 'Foice', 'Montante'] },
@@ -37,7 +40,7 @@ const GEAR_SLOTS = {
   elmo: { name: 'Elmo', icon: '🪖', main: 'hp', peso: .5, bases: ['Capuz', 'Chapéu', 'Elmo', 'Tiara', 'Capacete', 'Máscara', 'Coroa'] },
   calca: { name: 'Calça', icon: '👖', main: 'hp', peso: .5, bases: ['Calça', 'Calção', 'Perneiras', 'Grevas', 'Saiote', 'Coxotes', 'Calça de Guerra'] },
   bota: { name: 'Bota', icon: '🥾', main: 'frag', peso: .5, bases: ['Botina', 'Bota', 'Coturno', 'Borzeguim', 'Greva', 'Sabatão', 'Escarpe'] },
-  luva: { name: 'Luva', icon: '🧤', main: 'dmg', peso: .5, bases: ['Luva', 'Braçadeira', 'Munhequeira', 'Manopla', 'Punho', 'Garra', 'Guante'] },
+  luva: { name: 'Luva', icon: '🧤', main: 'hab', peso: .5, bases: ['Luva', 'Braçadeira', 'Munhequeira', 'Manopla', 'Punho', 'Garra', 'Guante'] },
   amuleto: { name: 'Amuleto', icon: '📿', main: 'crit', peso: .5, bases: ['Colar', 'Cordão', 'Corrente', 'Pingente', 'Medalhão', 'Talismã', 'Amuleto'] },
 };
 const GEAR_MATERIALS = ['de Musgo', 'de Raiz', 'de Casco', 'de Pedra', 'de Seiva', 'dos Ventos', 'Celeste', 'de Cristal', 'do Pântano', 'de Âmbar', 'da Cidadela', 'do Vazio', 'do Vazio'];
@@ -73,7 +76,7 @@ const Gear = {
     const def = GEAR_SLOTS[slot], R = RARITIES[r].mult * (def.peso || 1);
     t = Math.max(1, Math.min(13, t));
     const main = { k: def.main, v: Math.max(1, GEAR_STATS[def.main].v(t, R)) };
-    const pool = AFFIX_POOL.filter(k => k !== def.main).sort(() => Math.random() - .5);
+    const pool = AFFIX_POOL.filter(k => k !== def.main).map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]); // mesma chance para todos, como no servidor
     const aff = pool.slice(0, RARITIES[r].affixes).map(k => {
       let v = GEAR_STATS[k].v(t, R * (.55 + Math.random() * .3));
       if (k === 'hp') v = Math.max(1, Math.round(v * .6));
@@ -86,6 +89,8 @@ const Gear = {
     if (slot === 'arma') { const C = Object.keys(CLASSES); it.cls = cls || C[Math.floor(Math.random() * C.length)]; }
     return it;
   },
+  // as primeiras luvas (2026-12-27) tinham Dano como principal: passam a ter Habilidade
+  converte(it) { if (it && it.slot === 'luva' && it.main.k === 'dmg') it.main = { k: 'hab', v: Math.max(1, GEAR_STATS.hab.v(it.t, RARITIES[it.r].mult * GEAR_SLOTS.luva.peso)) }; },
   // arma só serve na própria classe; armadura, escudo e capa servem em todas (arma antiga sem classe = a do personagem)
   serve(it) { return !it.cls || it.cls === CLS; },
 

@@ -19,7 +19,7 @@ const CORPO_SLOTS = {
   luva: { n: 'Luva', ic: 'glove', gear: true },
   anel: { n: 'Anel', ic: 'ring' },
 };
-const CORPO_TOTAL = ['dmg', 'hp', 'block', 'crit', 'xp', 'frag', 'luck'];
+const CORPO_TOTAL = ['dmg', 'hp', 'block', 'crit', 'xp', 'frag', 'luck', 'hab'];
 
 const Corpo = {
   sel: 'arma', _html: null,
