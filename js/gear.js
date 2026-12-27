@@ -59,7 +59,8 @@ const Gear = {
     for (let i = 0; i < w.length; i++) { x -= w[i]; if (x <= 0) return i; }
     return minR;
   },
-  make(t, r, slot) {
+  // cls: classe da arma. Sem ela, sorteia entre todas (pedido do Sato, 2026-12-27: cai arma de qualquer classe)
+  make(t, r, slot, cls) {
     const g = this.ensure();
     slot = slot || Object.keys(GEAR_SLOTS)[Math.floor(Math.random() * 4)];
     const def = GEAR_SLOTS[slot], R = RARITIES[r].mult;
@@ -74,8 +75,12 @@ const Gear = {
     const base = def.bases[Math.min(def.bases.length - 1, Math.floor((t - 1) / 2))];
     let name = `${base} ${GEAR_MATERIALS[t - 1]}`;
     if (r === 4) name = `${base} ${LEGEND_TITLES[Math.floor(Math.random() * LEGEND_TITLES.length)]}`;
-    return { id: g.seq++, slot, r, t, name, main, aff };
+    const it = { id: g.seq++, slot, r, t, name, main, aff };
+    if (slot === 'arma') { const C = Object.keys(CLASSES); it.cls = cls || C[Math.floor(Math.random() * C.length)]; }
+    return it;
   },
+  // arma só serve na própria classe; armadura, escudo e capa servem em todas (arma antiga sem classe = a do personagem)
+  serve(it) { return !it.cls || it.cls === CLS; },
 
   // ---------- atributos ----------
   // valor de um atributo já com as melhorias da Forja (+12% por nível)
@@ -120,7 +125,7 @@ const Gear = {
   give(it, src) {
     const g = this.ensure();
     const rr = RARITIES[it.r];
-    const better = this.score(it) > this.score(g.equip[it.slot]);
+    const better = this.serve(it) && this.score(it) > this.score(g.equip[it.slot]);
     if (g.autoEquip && better) { this.equip(it, true); this.announce(it, src, 'equipado'); return; }
     // a Auto Venda (js/autovenda.js) decide: vender na hora ou guardar na mochila
     if (AutoVenda.drop(it)) return;
@@ -138,11 +143,12 @@ const Gear = {
   },
   announce(it, src, extra) {
     const rr = RARITIES[it.r];
-    if (it.r >= 1 || extra) UI.toast(`${GEAR_SLOTS[it.slot].icon} ${ITENS_ARTE.nome(it)} · ${rr.name}${extra ? ' · ' + extra : ''}`, it.r >= 3 ? 'gold' : 'info', rr.color);
+    if (it.r >= 1 || extra) UI.toast(`${GEAR_SLOTS[it.slot].icon} ${ITENS_ARTE.nome(it)} · ${rr.name}${this.serve(it) ? '' : ' · só ' + CLASSES[it.cls].name}${extra ? ' · ' + extra : ''}`, it.r >= 3 ? 'gold' : 'info', rr.color);
     if (src && src.cx !== undefined) FX.num(src.cx, src.y - 30, rr.name.toUpperCase() + '!', rr.color);
     if (it.r >= 3) Sfx.play('relic');
   },
   equip(it, auto) {
+    if (!this.serve(it)) { UI.toast(`Só a classe ${CLASSES[it.cls].name} usa esta arma`, 'warn'); return; }
     const g = this.ensure();
     const i = g.bag.indexOf(it); if (i >= 0) g.bag.splice(i, 1);
     const old = g.equip[it.slot];
@@ -170,7 +176,7 @@ const Gear = {
     const g = this.ensure();
     for (const slot of Object.keys(GEAR_SLOTS)) {
       let best = g.equip[slot], bs = this.score(best);
-      for (const it of g.bag) if (it.slot === slot && this.score(it) > bs) { best = it; bs = this.score(it); }
+      for (const it of g.bag) if (it.slot === slot && this.serve(it) && this.score(it) > bs) { best = it; bs = this.score(it); }
       if (best && best !== g.equip[slot]) this.equip(best, false);
     }
   },

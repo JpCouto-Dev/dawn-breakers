@@ -88,6 +88,8 @@ function readSave(id = SLOT) {
       if (!o.flags.gift1000) { o.gold = (o.gold || 0) + 1000; o.flags.gift1000 = 1; }
       // presente pedido pelo usuário (2026-12-06): um anel Lendário de cada elemento no Arqueiro, uma única vez
       const sl = Slots.get(id);
+      // armas de antes de 2026-12-27 não tinham classe: ficam com a do personagem
+      if (sl && o.gear) for (const it of [...Object.values(o.gear.equip || {}), ...(o.gear.bag || [])]) if (it && it.slot === 'arma' && !it.cls) it.cls = sl.cls;
       if (sl && sl.cls === 'arqueiro' && !o.flags.giftLegendRings && typeof RING_ELEMENTS !== 'undefined') {
         const R = o.rings = (o.rings && typeof o.rings === 'object') ? o.rings : {};
         R.list = R.list || []; R.seq = R.seq || 1; if (R.eq === undefined) R.eq = null; R.last = R.last || [];
@@ -1346,7 +1348,7 @@ const Game = {
     }
     const ch = Quests.bossDone(b.kind, a || { fightT: 0, hurt: 1, heals: 1 });
     const drop = Gear.onBoss(b);
-    extra += `\n\nEquipamento: ${GEAR_SLOTS[drop.slot].icon} ${drop.name} (${RARITIES[drop.r].name})`;
+    extra += `\n\nEquipamento: ${GEAR_SLOTS[drop.slot].icon} ${Gear.title(drop)} (${RARITIES[drop.r].name}${Gear.serve(drop) ? '' : ', só ' + CLASSES[drop.cls].name})`;
     if (ch.done.length) extra += `\n\nDesafios cumpridos:\n${ch.done.join('\n')}`;
     writeSave();
     UI.popup({

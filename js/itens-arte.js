@@ -107,7 +107,7 @@ const ITENS_ARTE = {
   arq(a) { return `img/itens/novos/${a[0]}-${a.slice(1)}.webp?v=${this.V}`; },
   tipo(it) { return Math.max(0, Math.min(6, Math.floor((it.t - 1) / 2))); },
   // desenho de um equipamento ('a7'); vazio se não houver
-  de(it, cls = CLS) { const T = it.slot === 'arma' ? this.arma[cls] : this[it.slot]; return (T && T[this.tipo(it)].split(' ')[it.r]) || ''; },
+  de(it, cls = it.cls || CLS) { const T = it.slot === 'arma' ? this.arma[cls] : this[it.slot]; return (T && T[this.tipo(it)].split(' ')[it.r]) || ''; },
   // nome do ícone (para Inv.ic e Icons.build) de um equipamento e de um anel; sem desenho = o ícone antigo do espaço
   gear(it) { const a = this.de(it); return a ? 'item:' + a : INV_SLOT_ICON[it.slot]; },
   ring(r) { const a = r && this.anel[r.el] && this.anel[r.el].split(' ')[r.r]; return a ? 'item:' + a : 'ring'; },

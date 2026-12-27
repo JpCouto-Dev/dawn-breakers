@@ -1396,6 +1396,7 @@ body.cp-dragging, body.cp-dragging * { cursor: grabbing !important; user-select:
 .inv-opts select { font-size: 15px; }
 .inv-grid { gap: 6px; align-content: start; }
 .inv-cell { height: auto; aspect-ratio: 1; padding: 0; display: grid; place-items: center; min-width: 0; border-color: #4e3c20; }
+.inv-cell.outra .inv-ci { opacity: .5; } /* arma de outra classe: não dá para equipar */
 .inv-cell.rr { border-color: color-mix(in srgb, var(--rc) 55%, #2a2014); }
 .inv-cell.empty { opacity: .5; border-color: #3a2c18; box-shadow: inset 0 0 14px #0009;
   background: radial-gradient(circle at 30% 25%, #ffffff0a 0 1px, transparent 2px) 0 0 / 9px 11px, radial-gradient(circle at 70% 60%, #0005 0 1px, transparent 2px) 0 0 / 7px 8px, linear-gradient(135deg, #2c2115, #1c150d); }

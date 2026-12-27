@@ -229,7 +229,7 @@ const Admin = {
     const need = wear ? slots.filter(s => g.equip[s] && !g.equip[s].test).length : slots.length;
     if (g.bag.length + need > GEAR_BAG_MAX) return UI.toast(`Mochila de equipamentos cheia (${GEAR_BAG_MAX}). Venda algo antes.`, 'warn');
     for (const s of slots) {
-      const it = Gear.make(tier, r, s); it.test = true; if (up) it.up = up;
+      const it = Gear.make(tier, r, s, CLS); it.test = true; if (up) it.up = up;
       if (!wear) { g.bag.push(it); continue; }
       if (g.equip[s] && g.equip[s].test) g.equip[s] = null;
       Gear.equip(it, false);

@@ -66,7 +66,7 @@ const Inv = {
     for (const [k, a] of Object.entries(ABILITIES)) if (S.abilities[k]) add({ key: 'ab:' + k, kind: 'ab', cat: 'mat', icon: k === 'dash' ? 'cape' : 'leaf', name: a.name, qty: 1, score: 900, desc: a.desc });
     for (const [k, it] of Object.entries(ITEMS)) if (S.items[k]) add({ key: 'rel:' + k, kind: 'rel', cat: 'mat', icon: 'chest', name: it.name, qty: 1, score: 890, desc: it.desc });
     for (const r of RG.list) add({ key: 'ring:' + r.id, kind: 'ring', cat: 'equip', icon: ITENS_ARTE.ring(r), name: Rings.name(r), qty: 1, r: r.r, rc: RING_RARITIES[r.r].color, score: 10 + r.r * 20, eq: r.id === ringEq, desc: Rings.desc(r), ref: r });
-    for (const it of g.bag) add({ key: 'g:' + it.id, kind: 'gear', cat: 'equip', icon: ITENS_ARTE.gear(it), name: Gear.title(it), qty: 1, r: it.r, rc: RARITIES[it.r].color, score: 10 + this.nota(it), up: Gear.score(it) > Gear.score(g.equip[it.slot]), ref: it });
+    for (const it of g.bag) add({ key: 'g:' + it.id, kind: 'gear', cat: 'equip', icon: ITENS_ARTE.gear(it), name: Gear.title(it), qty: 1, r: it.r, rc: RARITIES[it.r].color, score: 10 + this.nota(it), up: Gear.serve(it) && Gear.score(it) > Gear.score(g.equip[it.slot]), outra: !Gear.serve(it), ref: it });
     const f = this.favs(); for (const e of L) e.fav = !!f[e.key];
     return L;
   },
@@ -184,7 +184,7 @@ const Inv = {
     if (a === 'fav') { if (e.kind === 'ringslot') return; const k = e.kind === 'ring' ? 'ring:' + e.ref.id : e.kind === 'gear' ? 'g:' + e.ref.id : e.key, f = this.favs(); if (f[k]) delete f[k]; else f[k] = 1; writeSave(); return; }
     if (e.kind === 'gear') {
       const it = e.ref;
-      if (a === 'equip') { if (e.worn) Gear.unequip(it.slot); else { Gear.equip(it, false); this.sel = 'eq:' + it.slot; } }
+      if (a === 'equip') { if (e.worn) Gear.unequip(it.slot); else { Gear.equip(it, false); if (Gear.serve(it)) this.sel = 'eq:' + it.slot; } }
       else if (a === 'sell' && !e.worn) { Gear.sell(it); this.sel = null; }
       else if (a === 'drop' && !e.worn) {
         if (!UI.sure('drop_' + it.id, `Descartar ${Gear.title(it)} sem receber nada?`)) return;
@@ -234,7 +234,7 @@ const Inv = {
     const pg = L.slice(this.page * INV_PER, this.page * INV_PER + INV_PER);
     for (const e of pg) {
       const pk = this.multi ? (this.pick.has(e.key) ? 'picked' : this.sellable(e) ? 'pickable' : 'nopick') : '';
-      grid += `<div class="inv-cell ${!this.multi && e.key === this.sel ? 'sel' : ''} ${e.r >= 0 ? 'rr' : ''} ${pk}" data-isel="${e.key}" style="${e.rc ? '--rc:' + e.rc : ''}" title="${e.name}">
+      grid += `<div class="inv-cell ${e.outra ? 'outra' : ''} ${!this.multi && e.key === this.sel ? 'sel' : ''} ${e.r >= 0 ? 'rr' : ''} ${pk}" data-isel="${e.key}" style="${e.rc ? '--rc:' + e.rc : ''}" title="${e.name}${e.outra ? ' · só ' + CLASSES[e.ref.cls].name : ''}">
         ${e.fav ? '<i class="inv-fav">★</i>' : ''}${e.eq ? '<i class="inv-badge">E</i>' : ''}${e.up ? '<i class="inv-up">▲</i>' : ''}
         ${this.multi && pk !== 'nopick' ? `<i class="inv-check">${pk === 'picked' ? '✔' : ''}</i>` : ''}
         <div class="inv-ci">${this.ic(e.icon)}</div>${e.kind === 'gear' || e.kind === 'ring' ? '' : `<em>x${fmt(e.qty || 1)}</em>`}</div>`;
@@ -295,13 +295,14 @@ const Inv = {
     let h = `<div class="inv-dh">Detalhe do Item</div>${fav}${art}<div class="inv-name" style="${e.rc ? 'color:' + e.rc : ''}">${e.name}</div>`;
     if (e.kind === 'gear') {
       const it = e.ref, rr = RARITIES[it.r], n = this.nota(it);
-      h += `<div class="inv-meta"><span class="inv-tag" style="--rc:${rr.color}">${rr.name}</span>${GEAR_SLOTS[it.slot].name} • Tier ${it.t} • Nvl ${it.up || 0}${e.worn ? ' • <b class="g-up">Equipado</b>' : ''}</div>
+      h += `<div class="inv-meta"><span class="inv-tag" style="--rc:${rr.color}">${rr.name}</span>${GEAR_SLOTS[it.slot].name}${it.cls ? ` • <b class="${Gear.serve(it) ? 'g-up' : 'g-down'}">${CLASSES[it.cls].name}</b>` : ''} • Tier ${it.t} • Nvl ${it.up || 0}${e.worn ? ' • <b class="g-up">Equipado</b>' : ''}</div>
         <div class="inv-qual">Qualidade: ${this.quality(it)}</div>
         <div class="inv-nota">Nota ${n.toFixed(1).replace('.', ',')} • ${this.grade(n)}</div>
         <div class="inv-radar"><canvas id="inv-radar" width="300" height="230"></canvas></div>
         <div class="inv-sh">${this.ic('pack')} Stats</div><div class="inv-stats">${this.statsGrid(it)}</div>`;
       const cur = g => g && g !== it ? g : null, other = cur(Gear.ensure().equip[it.slot]);
-      if (!e.worn) {
+      if (!Gear.serve(it)) h += `<div class="inv-cmp"><small>Só a classe ${CLASSES[it.cls].name} usa esta arma.</small></div>`;
+      else if (!e.worn) {
         const A = Gear.stats(it), B = Gear.stats(other);
         const diff = Object.keys(Object.assign({}, A, B)).map(k => { const d = (A[k] || 0) - (B[k] || 0); return d ? `<span class="${d > 0 ? 'g-up' : 'g-down'}">${d > 0 ? '▲' : '▼'} ${GEAR_STATS[k].name} ${d > 0 ? '+' : ''}${d}</span>` : ''; }).join(' ');
         h += `<div class="inv-cmp"><small>Comparado ao equipado:</small> ${diff || '<span class="muted">igual</span>'}</div>`;
@@ -370,7 +371,7 @@ const Inv = {
   // barra de baixo: Fragmentos · Equipar · Vender · Descartar · Fragmentos Dourados
   bar(e) {
     let eqTxt = 'Equipar', eqOk = false, sellTxt = 'Vender', sellOk = false, dropOk = false;
-    if (e && e.kind === 'gear') { eqOk = true; if (e.worn) eqTxt = 'Desequipar'; else { sellOk = dropOk = true; sellTxt = `Vender ${fmt(Gear.sellValue(e.ref))}`; } }
+    if (e && e.kind === 'gear') { eqOk = Gear.serve(e.ref); if (e.worn) eqTxt = 'Desequipar'; else { sellOk = dropOk = true; sellTxt = `Vender ${fmt(Gear.sellValue(e.ref))}`; } }
     else if (e && e.kind === 'ring') { eqOk = true; eqTxt = e.eq ? 'Desequipar' : 'Equipar'; sellOk = dropOk = true; sellTxt = `Vender ${RING_RARITIES[e.ref.r].refund} ✦`; }
     else if (e && e.kind === 'pot') { eqOk = true; eqTxt = 'Usar'; }
     else if (e && e.kind === 'ringslot') eqTxt = 'Equipar';
