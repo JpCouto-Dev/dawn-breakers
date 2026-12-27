@@ -13,7 +13,7 @@ const SKILLS = {
   andarilho: {
     id: 'corte', name: 'Corte Giratório', cost: 20, cd: 10, icon: 'img/skills/corte-giratorio.png',
     tip: {
-      forca: 'gira a espada: 2x o dano em cada alvo e +40% de defesa por 5 s',
+      forca: 'gira a espada: 3x o dano em cada alvo e +40% de defesa por 5 s',
       alcance: 'em volta do Guerreiro', atinge: 'todos os inimigos ao redor',
     },
   },
@@ -27,7 +27,7 @@ const SKILLS = {
   arqueiro: {
     id: 'chuva', name: 'Chuva de Flechas', cost: 25, cd: 10, icon: 'img/skills/chuva-de-flechas.png',
     tip: {
-      forca: 'várias flechas em área, alto crítico',
+      forca: 'várias flechas em área: 0,55x cada uma, alto crítico',
       alcance: 'área à frente do Arqueiro', atinge: 'vários alvos em volta',
     },
   },
@@ -59,7 +59,7 @@ const SKILLS2 = {
     // inimigo uma vez; no fim, uma explosão de brasas no herói
     id: 'impacto', name: 'Impacto Esmagador', cost: 35, cd: 16, icon: null,
     tip: {
-      forca: 'golpe de energia: meia-lua que voa em linha reta, 2,6x em cada inimigo que ela passar',
+      forca: 'golpe de energia: meia-lua que voa em linha reta, 3,4x em cada inimigo que ela passar',
       alcance: 'em linha reta à frente, na altura em que foi usada (até ~280 px)', atinge: 'todos no caminho da meia-lua',
     },
   },
@@ -79,7 +79,7 @@ const SKILLS2 = {
     // fica sobre um círculo sagrado pulsando dano e cura o Sacerdote
     id: 'julgamento', name: 'Julgamento Sagrado', cost: 40, cd: 18, icon: null,
     tip: {
-      forca: 'cruz de luz do céu: 3x no clarão + 4 pulsos de 0,5x da cruz cravada; cura 10% da vida do Sacerdote',
+      forca: 'cruz de luz do céu: 3x no clarão + 4 pulsos de 0,8x da cruz cravada; cura 10% da vida do Sacerdote',
       alcance: 'no inimigo mais perto (até ~240 px)', atinge: 'todos em volta da cruz',
     },
   },
@@ -1063,7 +1063,7 @@ const Skills = {
         const mx = Stats.maxHp(), heal = Math.round(mx * .1 * this.forca());
         if (p.hp > 0 && p.hp < mx) { p.hp = Math.min(mx, p.hp + heal); FX.num(p.cx, p.y - 12, '+' + fmt(heal), '#7dff9a'); }
       }
-      if (o.t > 56 && o.t <= 104 && (o.t - 56) % 12 === 0) this.holyHit(o, .5);
+      if (o.t > 56 && o.t <= 104 && (o.t - 56) % 12 === 0) this.holyHit(o, .8);
       if (o.t > 56 && o.t < 110 && o.t % 4 === 0 && !SacerdoteFX.ok()) FX.burst(o.x + (Math.random() - .5) * 60, o.gy - 4, 2, [col[1], col[2]], { speed: 1, life: 22, spread: .6, grav: -.06, glow: true });
     }
     this.holies = this.holies.filter(o => o.t < 126);
@@ -1193,7 +1193,7 @@ const Skills = {
           if (behind < -(e.w / 2 + 8) || (e.cx - o.x0) * o.dir < -(e.w / 2 + 8) || Math.abs(e.cx - o.x0) > Math.abs(o.front - o.x0) + e.w / 2 + 8) continue;
           if (footY < o.gy - this.ONDA_ALT || e.y > o.gy + 4) continue;
           o.hit.add(e);
-          Game.hitEnemy(e, { mult: 2.6 * this.forca(), dir: o.dir, ranged: true, noSoul: !first, angle: -Math.PI / 2 + o.dir * .5 });
+          Game.hitEnemy(e, { mult: 3.4 * this.forca(), dir: o.dir, ranged: true, noSoul: !first, angle: -Math.PI / 2 + o.dir * .5 });
           first = false;
           FX.burst(e.cx, e.cy, 10, arte && !o.el ? ['#8f97a3', '#e5e9ed', '#ffffff'] : [col[1], col[2], '#ffffff'], { speed: 2.4, life: 18, spread: Math.PI * 2, grav: 0, glow: true });
         }
@@ -1282,7 +1282,7 @@ const Skills = {
     for (const e of this.foes()) {
       if (Math.abs(e.cx - p.cx) > 56 || Math.abs(e.cy - p.cy) > 44 || (e.cx - p.cx) * p.facing < -4) continue;
       SkillFX.add({ k: 'faisca', max: 14, x: e.cx, y: e.cy, rot: Math.random() * Math.PI });
-      Game.hitEnemy(e, { mult: 2 * this.forca(), dir: Math.sign(e.cx - p.cx) || p.facing, ranged: true, angle: Math.atan2(e.cy - p.cy, e.cx - p.cx) });
+      Game.hitEnemy(e, { mult: 3 * this.forca(), dir: Math.sign(e.cx - p.cx) || p.facing, ranged: true, angle: Math.atan2(e.cy - p.cy, e.cx - p.cx) });
     }
     this.defT = 5 * 60;
     SkillFX.add({ k: 'corte', max: 24, dir: p.facing || 1, el: SkillFX.ringEl() });
@@ -1326,7 +1326,7 @@ const Skills = {
     for (let yy = r.y0 - 20; yy > r.y0 - 120; yy -= 4) if (World.isSolid(Math.floor(r.x / T), Math.floor(yy / T))) { y = yy + 6; break; }
     if (World.isSolid(Math.floor(r.x / T), Math.floor(y / T))) return;
     const s = new Shot('arrow', r.x, y, (Math.random() - .5) * .3, 7, null);
-    s.mult = 1.2 * this.forca(); s.critAdd = .5; s.life = 34;
+    s.mult = .55 * this.forca(); s.critAdd = .5; s.life = 34;
     Game.shots.push(s);
   },
 
