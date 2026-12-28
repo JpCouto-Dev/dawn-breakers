@@ -35,6 +35,18 @@ const Moldura = {
   },
 };
 
+// Poeira dourada subindo devagar: a mesma no loading e no fundo da página (js/pagina.js)
+const Poeira = {
+  cria: n => Array.from({ length: n }, () => ({ x: Math.random(), y: Math.random(), v: .008 + Math.random() * .02, r: .7 + Math.random() * 1.4, f: Math.random() * 7 })),
+  pinta(g, graos, w, h, s, dt, u) { // s = relógio e dt = passo, em segundos; u = tamanho
+    g.clearRect(0, 0, w, h); g.fillStyle = '#ffdf96';
+    for (const p of graos) {
+      p.y -= p.v * dt; if (p.y < -.01) { p.y = 1.01; p.x = Math.random(); }
+      g.globalAlpha = .2 + .45 * (.5 + .5 * Math.sin(s * 1.3 + p.f)); g.beginPath(); g.arc(p.x * w + Math.sin(s * .6 + p.f) * 12, p.y * h, p.r * u, 0, 7); g.fill();
+    }
+  },
+};
+
 const Jornada = {
   CENAS: [
     { id: 'clareira', n: 1, nome: 'Clareira Musgosa', frase: 'A jornada começa na clareira…', nota: 329.63 },
@@ -53,7 +65,7 @@ const Jornada = {
     this.el = { fundo: q('.jr-fundo'), po: q('.jr-po'), area: q('.jr-area'), frase: q('.jr-frase'), barra: q('.jr-barra i'), pts: q('.jr-pts'), n: q('.jr-n'), dica: q('.jr-dica'), som: q('.jr-som') };
     this.el.pts.innerHTML = '<i></i>'.repeat(this.PONTOS);
     this.g = this.el.po.getContext('2d');
-    this.graos = Array.from({ length: 48 }, () => ({ x: Math.random(), y: Math.random(), v: .008 + Math.random() * .02, r: .7 + Math.random() * 1.4, f: Math.random() * 7 }));
+    this.graos = Poeira.cria(48);
     this.fim_ = new AbortController(); const o = { signal: this.fim_.signal };
     addEventListener('resize', () => this.ajusta(), o);
     addEventListener('pointermove', e => { this.mx = e.clientX / innerWidth * 2 - 1; this.my = e.clientY / innerHeight * 2 - 1; }, o);
@@ -120,11 +132,7 @@ const Jornada = {
     // fundo acompanha o mouse: cada camada anda mais que a de trás
     this.px += (this.mx - this.px) * Math.min(1, dt * 4); this.py += (this.my - this.py) * Math.min(1, dt * 4);
     for (const c of this.CENAS) if (c.el && c.el.classList.contains('on')) c.ims.forEach((im, j) => { const a = c.n > 1 ? [4, 8, 14][j] : 8; im.style.transform = `translate(${-this.px * a * this.u}px,${-this.py * a * .45 * this.u}px)`; });
-    const g = this.g, s = t / 1000; g.clearRect(0, 0, this.w, this.h); g.fillStyle = '#ffdf96';
-    for (const p of this.graos) {
-      p.y -= p.v * dt; if (p.y < -.01) { p.y = 1.01; p.x = Math.random(); }
-      g.globalAlpha = .2 + .45 * (.5 + .5 * Math.sin(s * 1.3 + p.f)); g.beginPath(); g.arc(p.x * this.w + Math.sin(s * .6 + p.f) * 12, p.y * this.h, p.r * this.u, 0, 7); g.fill();
-    }
+    Poeira.pinta(this.g, this.graos, this.w, this.h, t / 1000, dt, this.u);
   },
 
   // tudo carregado: a barra completa rápido (no máximo 0,9 s) e o Loader segue a saída normal
