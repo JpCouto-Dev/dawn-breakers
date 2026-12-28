@@ -26,7 +26,7 @@ const Moldura = {
     h.addEventListener('dblclick', () => muda(0, true));
   },
   mede(W, H, gs) {
-    if (W < 1000 || H < 560) return null;
+    if (W < 1000 || H < 560 || W / Math.max(1, H) < 320 / 270) return null; // 320/270: o mesmo limite de tela em pé de resize()
     const side = Math.round(Math.max(300, Math.min(360, W * .19))), top = 96, bot = 20, aw = W - side * 2 - 20, ah = H - top - bot;
     // +15% (pedido do usuário): cresce sobre a medida base, sem deixar as colunas laterais menores que 285px
     const base = Math.min(aw, ah * 1.95), fw = Math.round(Math.min(W - 20, Math.min(W - 285 * 2, base * 1.15) * gs));
@@ -78,7 +78,7 @@ const Jornada = {
 
   ajusta() {
     const st = document.getElementById('stage'), r = st && st.getBoundingClientRect(), topo = r ? r.top : 28, W = innerWidth, H = innerHeight - topo;
-    const m = Moldura.mede(W, H, this.gs) || { x: 0, y: -topo, w: W, h: innerHeight, cheia: true };
+    const m = Moldura.mede(W, H, this.gs) || { x: 0, y: 0, w: W, h: W > 640 && W / H < 320 / 270 ? Math.min(Math.round(W * 270 / 256), Math.round(H * .62)) : H, cheia: true }; // em pé o jogo fica só no alto (resize()); no celular o loading e o login usam a tela toda
     Object.assign(this.jan.style, { left: m.x + 'px', top: topo + m.y + 'px', width: m.w + 'px', height: m.h + 'px' });
     this.jan.classList.toggle('cheia', !!m.cheia);
     this.u = Math.max(.62, Math.min(1.7, Math.min(m.w / 1032, m.h / 590))); this.jan.style.fontSize = 10 * this.u + 'px';
