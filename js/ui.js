@@ -114,6 +114,7 @@ const UI = {
     this.refreshControls();
     this.setupKeys();
     this.drawPortraits();
+    Palco.monta();
 
     try { this.layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}'); } catch (e) { this.layout = {}; }
     document.querySelectorAll('.panel').forEach(p => this.setupPanel(p));
@@ -176,7 +177,6 @@ const UI = {
     $('pf-tf').addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (b) Transform.start(+b.dataset.tf); });
     $('t-classes').addEventListener('click', e => {
       const b = e.target.closest('[data-slot]'); if (!b) return;
-      if (b.dataset.slot === '+') return this.openCreate(false);
       if (b.dataset.slot === SLOT) return;
       setSlot(b.dataset.slot); Sfx.play('ui'); this.showTitle();
     });
@@ -879,23 +879,19 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
     let html = '';
     for (const sl of Slots.list) {
       const sv = readSave(sl.id), c = CLASSES[sl.cls];
-      html += `<button class="t-cls ${sl.id === SLOT ? 'sel' : ''}" data-slot="${sl.id}">
+      html += `<button class="tp-item ${sl.id === SLOT ? 'sel' : ''}" data-slot="${sl.id}">
         <canvas width="96" height="96" data-por="${sl.cls}" data-out="${(sv && sv.outfit) || ''}"></canvas>
-        <b>${sl.name}</b><em>${c.icon} ${c.name}</em>
-        <span class="t-save">${sv ? `Nível ${sv.level} · ◆ ${fmt(sv.frags)}` : 'Novo'}</span>
-      </button>`;
+        <span><b>${sl.name}</b><em>${c.name}</em></span><i>${sv ? `Nv. <b>${sv.level}</b>` : 'Novo'}</i></button>`;
     }
-    if (Slots.list.length < MAX_SLOTS) html += `<button class="t-cls t-add" data-slot="+"><i>+</i><b>Novo</b><em>personagem</em></button>`;
-    $('t-classes').innerHTML = html;
-    document.querySelectorAll('#t-classes canvas').forEach(cv => Art.portrait(cv.getContext('2d'), 96, cv.dataset.por, cv.dataset.out || ''));
-    const sl = Slots.get(), has = !!readSave();
+    const lista = $('t-classes'), rol = lista.scrollTop; lista.innerHTML = html; lista.scrollTop = rol;
+    const sl = Slots.get();
     $('t-continue').disabled = !sl;
-    $('t-continue').textContent = sl ? (has ? `Continuar com ${sl.name}` : `Começar com ${sl.name}`) : 'Continuar';
-    $('t-continue').classList.toggle('gold', !!sl);
+    $('t-continue').textContent = sl ? `Jogar com ${sl.name}` : 'Jogar';
     $('t-new').disabled = Slots.list.length >= MAX_SLOTS;
     $('t-new').classList.toggle('gold', !sl);
     $('t-ren').disabled = $('t-del').disabled = !sl;
-    $('t-count').textContent = `${Slots.list.length} de ${MAX_SLOTS} personagens`;
+    $('t-count').textContent = `${Slots.list.length} de ${MAX_SLOTS}`;
+    Palco.mostra();
   },
   // tela de criar personagem (ou só trocar o nome, se rename)
   openCreate(rename) {
@@ -913,15 +909,13 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
     Sfx.play('ui');
     setTimeout(() => $('t-name').focus(), 30);
   },
-  closeCreate(quiet) { $('title').classList.remove('creating'); $('t-name').blur(); },
+  closeCreate(quiet) { $('title').classList.remove('creating'); $('t-name').blur(); if (!quiet) Palco.mostra(); },
   renderPick() {
     let html = '';
-    for (const [id, c] of Object.entries(CLASSES)) html += `<button class="t-cls ${id === this._newCls ? 'sel' : ''}" data-cls="${id}">
-        <canvas width="96" height="96" data-por="${id}"></canvas>
-        <b>${c.icon} ${c.name}</b><em>${c.tag}</em><small>${c.desc}</small></button>`;
+    for (const [id, c] of Object.entries(CLASSES)) html += `<button class="tp-item ${id === this._newCls ? 'sel' : ''}" data-cls="${id}">
+        <canvas width="96" height="96" data-por="${id}"></canvas><span><b>${c.name}</b><em>${c.tag}</em></span></button>`;
     $('t-pick').innerHTML = html;
-    document.querySelectorAll('#t-pick canvas').forEach(cv => Art.portrait(cv.getContext('2d'), 96, cv.dataset.por, ''));
-    $('t-name').placeholder = CLASSES[this._newCls].name;
+    $('t-name').placeholder = CLASSES[this._newCls].name; Palco.texto(); Palco.pinta(performance.now());
     // escolher outfit (só das classes que têm outfit; por enquanto o Guerreiro)
     const OL = Outfits.LIST[this._newCls], box = $('t-outfit');
     box.classList.toggle('hidden', !OL);

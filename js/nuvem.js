@@ -192,9 +192,9 @@ const Nuvem = (() => {
   // ---------- tela: caixa da conta no título + janela do ranking ----------
   let box;
   function montar() {
-    const tb = document.querySelector('#title .t-list'); if (!tb || box) return;
+    const tb = document.querySelector('#title .tp-topo'); if (!tb || box) return;
     box = document.createElement('div'); box.id = 't-conta';
-    tb.parentNode.insertBefore(box, tb);
+    tb.prepend(box);
     box.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       const a = b.dataset.a;

@@ -24,8 +24,7 @@ const Entrada = {
     // o que se digita aqui não vai para o jogo
     b.addEventListener('keydown', e => e.stopPropagation());
     b.querySelector('form').addEventListener('submit', e => { e.preventDefault(); this.envia(); });
-    this.medir = () => { const j = b.querySelector('.en-jan'), r = j.getBoundingClientRect(); if (r.width) j.style.fontSize = 10 * Math.max(.75, Math.min(1.7, Math.min(r.width / 1032, r.height / 590))) + 'px'; };
-    this.olho = new ResizeObserver(this.medir); this.olho.observe(b.querySelector('.en-jan')); this.medir();
+    this.olho = Moldura.letra(b.querySelector('.en-jan'));
     Moldura.canto(b.querySelector('.jan-rz'), b.querySelector('.en-jan'), () => UI.gameScale(), (s, fim) => UI.setGameScale(s, fim));
     this.pinta(); Loader.aoAbrir(() => this.anima());
   },

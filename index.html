@@ -6,7 +6,7 @@
   <title>Dawn Breakers · v0.2 idle</title>
   <link rel="preload" as="image" href="img/loading/logo.webp?v=1" fetchpriority="high">
   <link rel="preload" as="image" href="img/loading/clareira.webp?v=1" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.css?v=107">
+  <link rel="stylesheet" href="css/style.css?v=108">
   <link rel="stylesheet" href="css/skin.css?v=4">
 </head>
 <body>
@@ -20,7 +20,7 @@
       <div class="jan-rz jr-rz"></div>
     </div>
   </div>
-  <script src="js/jornada.js?v=4"></script>
+  <script src="js/jornada.js?v=5"></script>
   <script src="js/loader.js?v=13"></script>
   <div id="app">
     <!-- barra de título estilo cliente -->
@@ -317,32 +317,30 @@
 
       <!-- tela de título -->
       <div id="title" class="overlay">
-        <div class="title-box">
-          <div class="logo">DAWN <span>BREAKERS</span></div>
-          <div class="sub">versão 0.2 idle</div>
-          <div class="t-list">
-            <div class="t-pick">Escolha seu personagem <small id="t-count"></small></div>
-            <div class="t-classes" id="t-classes"></div>
-            <div class="title-btns">
-              <button class="mbtn gold" id="t-continue">Continuar</button>
-              <button class="mbtn" id="t-new">Novo personagem</button>
-              <div class="t-row"><button class="mbtn" id="t-ren">Renomear</button><button class="mbtn danger" id="t-del">Apagar</button></div>
-              <div class="t-row"><button class="mbtn" id="t-exp" title="Baixa um arquivo com todos os personagens">Exportar saves</button><button class="mbtn" id="t-imp" title="Carrega os personagens de um arquivo exportado">Importar saves</button></div>
-              <input type="file" id="t-imp-file" accept=".json,application/json" hidden>
-            </div>
+        <div class="en-jan">
+          <div class="en-fundo"><img src="img/loading/santuario-1.webp?v=1" alt="" draggable="false"><img src="img/loading/santuario-2.webp?v=1" alt="" draggable="false"><img src="img/loading/santuario-3.webp?v=1" alt="" draggable="false"></div>
+          <div class="en-veu"></div>
+          <div class="tp-palco"><div class="tp-luz"></div><canvas id="tp-heroi"></canvas><div class="tp-quem"><b id="tp-nome"></b><span id="tp-info"></span><small id="tp-mais"></small></div></div>
+          <div class="tp-topo"><button class="tc-btn" id="t-ctl">Controles</button></div>
+          <div class="tp-lado t-list">
+            <div class="tp-h"><b>Personagens</b><small id="t-count"></small></div>
+            <div class="tp-lista" id="t-classes"></div>
+            <button class="tp-novo" id="t-new">+ Novo personagem</button>
+            <button class="en-ok" id="t-continue">Jogar</button>
+            <div class="tp-pe"><button id="t-ren">Renomear</button><button id="t-del">Apagar</button><button id="t-exp" title="Baixa um arquivo com todos os personagens">Exportar saves</button><button id="t-imp" title="Carrega os personagens de um arquivo exportado">Importar saves</button></div>
+            <input type="file" id="t-imp-file" accept=".json,application/json" hidden>
           </div>
           <!-- criar personagem: nome + classe -->
-          <div class="t-create">
-            <div class="t-pick" id="t-create-h">Novo personagem</div>
-            <label class="t-name-l">Nome <input id="t-name" type="text" maxlength="14" autocomplete="off" spellcheck="false"></label>
-            <div class="t-classes" id="t-pick"></div>
+          <div class="tp-lado t-create">
+            <div class="tp-h"><b id="t-create-h">Novo personagem</b></div>
+            <label class="tp-nome-l">Nome <input id="t-name" type="text" maxlength="14" autocomplete="off" spellcheck="false"></label>
+            <div class="tp-lista" id="t-pick"></div>
             <div class="t-outfit hidden" id="t-outfit"></div>
-            <div class="title-btns">
-              <button class="mbtn gold" id="t-create-ok">Criar e jogar</button>
-              <button class="mbtn" id="t-create-cancel">Voltar</button>
-            </div>
+            <button class="en-ok" id="t-create-ok">Criar e jogar</button>
+            <div class="tp-pe"><button id="t-create-cancel">Voltar</button></div>
           </div>
-          <div class="controls" id="title-controls"></div>
+          <div class="controls" id="title-controls" title="Clique para fechar"></div>
+          <div class="jan-rz"></div>
         </div>
       </div>
     </main>
@@ -360,7 +358,7 @@
   <script src="js/refart.js?v=44"></script>
   <script src="js/hero.js?v=47"></script>
   <script src="js/outfits.js?v=16"></script>
-  <script src="js/ui.js?v=86"></script>
+  <script src="js/ui.js?v=87"></script>
   <script src="js/game.js?v=135"></script>
   <script src="js/skins.js?v=26"></script>
   <script src="js/bosses.js?v=13"></script>
@@ -390,7 +388,7 @@
   <script src="js/automacao.js?v=4"></script>
   <script src="js/chat.js?v=9"></script>
   <script src="js/vendor/supabase-2.120.0.js"></script>
-  <script src="js/nuvem.js?v=7"></script>
+  <script src="js/nuvem.js?v=8"></script>
   <script src="js/pvp.js?v=12"></script>
   <script src="js/skills.js?v=60"></script>
   <script src="js/phantom.js?v=4"></script>
@@ -406,7 +404,8 @@
   <script src="js/caca-servidor.js?v=6"></script>
   <script src="js/carteira.js?v=5"></script>
   <script src="js/elite.js?v=2"></script>
-  <script src="js/entrada.js?v=2"></script>
+  <script src="js/entrada.js?v=3"></script>
   <script src="js/pagina.js?v=1"></script>
+  <script src="js/palco.js?v=1"></script>
 </body>
 </html>

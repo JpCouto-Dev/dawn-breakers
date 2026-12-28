@@ -9,6 +9,11 @@ const Moldura = {
   CHAVE: 'musgo_ui_v3', // posições e tamanhos salvos (LAYOUT_KEY em js/ui.js); _game.s = tamanho da tela do jogo
   TITULO: 'Arraste para aumentar ou diminuir a tela do jogo · duplo clique volta ao normal',
   salvo() { try { return JSON.parse(localStorage.getItem(this.CHAVE) || '{}') || {}; } catch (e) { return {}; } },
+  // letra (em) acompanhando o tamanho da janela: 10 px na de 1032 x 590
+  letra(j) {
+    const mede = () => { const r = j.getBoundingClientRect(); if (r.width) j.style.fontSize = 10 * Math.max(.75, Math.min(1.7, Math.min(r.width / 1032, r.height / 590))) + 'px'; };
+    const olho = new ResizeObserver(mede); olho.observe(j); mede(); return olho;
+  },
   // cantinho de arrastar, igual no jogo, no loading e no login. muda(s, fim): s = tamanho novo (0 = padrão); fim = soltou, pode salvar
   canto(h, caixa, escala, muda) {
     h.title = this.TITULO;
