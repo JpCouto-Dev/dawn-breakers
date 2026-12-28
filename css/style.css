@@ -736,7 +736,7 @@ body.tall .tp-dpad, body.tall .tp-acts { bottom: max(18px, env(safe-area-inset-b
 /* ---------- tela de login (js/entrada.js), na janela do jogo ---------- */
 #entrada { position: absolute; inset: 0; z-index: 60; background: #080605; transition: opacity .4s; }
 #entrada.some { opacity: 0; pointer-events: none; }
-.en-jan { position: absolute; inset: 0; overflow: hidden; background: #0b0f0c; font: 10px Georgia, serif; color: #efe4cc; }
+.en-jan { container-type: size; position: absolute; inset: 0; overflow: hidden; background: #0b0f0c; font: 10px Georgia, serif; color: #efe4cc; }
 body.framed .en-jan { inset: auto; left: var(--gx); top: var(--gy); width: var(--gw); height: var(--gh); border-radius: 6px; box-shadow: 0 0 0 2px #a87c38, 0 0 0 5px #17120c, 0 0 0 6px #4a3a22, 0 10px 40px #000; }
 .en-fundo, .en-veu { position: absolute; inset: 0; }
 .en-fundo img, .en-fundo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -760,7 +760,8 @@ body.framed .en-jan { inset: auto; left: var(--gx); top: var(--gy); width: var(-
 .en-pe button { padding: .4em 0; font-size: max(13px, 1.45em); color: #efe4cc; } .en-pe button:hover { color: #ffd98a; text-decoration: underline; }
 #entrada button:focus-visible { outline: 2px solid #ffd98a; outline-offset: 3px; }
 @media (max-width: 640px) { .en-lado { left: 0; right: 0; width: auto; padding: 0 8%; } .en-logo { max-width: 300px; margin-left: auto; margin-right: auto; } .en-veu { background: #060604b3; } }
-@media (max-height: 480px) { .en-logo { width: 44%; margin-left: auto; margin-right: auto; padding-top: 2px; } .en-form { margin-top: .6em; padding-bottom: 0; } .en-abas { margin-bottom: .6em; } .en-form label { margin-bottom: .5em; } .en-form input { padding: 1px 0; } .en-msg { min-height: 0; margin: 0 0 .3em; } .en-ok { padding: .35em 0; } .en-pe { margin-top: .3em; } }
+@container (max-height: 330px) { .en-logo { display: none !important; } .en-form { margin-top: auto !important; } }
+@container (max-height: 450px) { .en-logo { width: 44%; margin-left: auto; margin-right: auto; padding-top: 2px; } .en-form { margin-top: .6em; padding-bottom: 0; } .en-abas { margin-bottom: .6em; } .en-form label { margin-bottom: .5em; } .en-form input { padding: 1px 0; } .en-msg { min-height: 0; margin: 0 0 .3em; } .en-ok { padding: .35em 0; } .en-pe { margin-top: .3em; } }
 
 /* ---------- Inventário (js/inventory.js), no estilo da imagem de referência ---------- */
 #p-inv { width: 880px; max-width: calc(100vw - 16px); max-height: calc(100% - 50px); overflow: auto; background: linear-gradient(#17120d, #0d0a07); border: 2px solid #8a6a32; box-shadow: 0 0 0 1px #2a1f10, 0 0 0 4px #0b0806, 0 0 0 5px #6a4e22, 0 10px 40px #000c; }
@@ -1125,11 +1126,11 @@ body.framed #p-registro { width: calc(var(--side) - 20px); min-width: 0; }
   background: linear-gradient(135deg, transparent 0 50%, #8a6a32 50% 58%, transparent 58% 68%, #8a6a32 68% 76%, transparent 76% 86%, #8a6a32 86% 94%, transparent 94%); opacity: .55; transition: opacity .15s; }
 .panel:hover .rz, .panel.dragging .rz { opacity: 1; }
 .panel.min .rz, .panel.locked .rz { display: none; }
-#game-rz { display: none; position: absolute; z-index: 14; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none;
-  left: calc(var(--gx) + var(--gw) - 20px); top: calc(var(--gy) + var(--gh) - 20px); border-radius: 0 0 6px 0; opacity: .5; transition: opacity .15s;
+.jan-rz { display: none; position: absolute; z-index: 14; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none; border-radius: 0 0 6px 0; opacity: .5; transition: opacity .15s;
   background: linear-gradient(135deg, transparent 0 50%, #d4aa3a 50% 57%, transparent 57% 67%, #d4aa3a 67% 74%, transparent 74% 84%, #d4aa3a 84% 91%, transparent 91%); }
-#game-rz:hover { opacity: 1; }
-body.framed #game-rz { display: block; }
+.jan-rz:hover { opacity: 1; }
+#game-rz { right: auto; bottom: auto; left: calc(var(--gx) + var(--gw) - 20px); top: calc(var(--gy) + var(--gh) - 20px); }
+body.framed .jan-rz, .jr:not(.cheia) .jan-rz { display: block; }
 body.framed #p-registro, body.framed #p-perfil { width: max(250px, calc(var(--side) - 20px)); }
 /* ---------- chat (js/chat.js): dentro da tela do jogo, canto de baixo à esquerda ---------- */
 #chat { position: absolute; z-index: 13; width: 362px; height: 218px; flex-direction: column;

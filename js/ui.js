@@ -23,7 +23,7 @@ function fmtK(n) {
   const v = n >= 100 ? Math.floor(n) : Math.floor(n * 10) / 10;
   return String(v).replace('.', ',') + FMTK_UNITS[k];
 }
-const LAYOUT_KEY = 'musgo_ui_v3'; // v3: posições novas da moldura (HUD em volta da tela do jogo)
+const LAYOUT_KEY = Moldura.CHAVE; // v3: posições novas da moldura (HUD em volta da tela do jogo)
 
 
 // lista de comandos (usa as teclas que a pessoa escolheu em Menu > Controles)
@@ -281,20 +281,15 @@ const UI = {
   // cantinho da tela do jogo (moldura): arrasta para aumentar ou diminuir o jogo
   setupGameResize() {
     const h = document.createElement('div');
-    h.id = 'game-rz'; h.title = 'Arraste para aumentar ou diminuir a tela do jogo · duplo clique volta ao normal';
+    h.id = 'game-rz'; h.className = 'jan-rz';
     $('stage').appendChild(h);
-    h.addEventListener('pointerdown', e => {
-      e.preventDefault(); h.setPointerCapture(e.pointerId);
-      const r = canvas.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, s0 = this.gameScale();
-      const mv = ev => {
-        // a tela fica no meio: cresce para os dois lados, por isso o movimento conta em dobro
-        const kx = 2 * (ev.clientX - x0) / r.width, ky = 2 * (ev.clientY - y0) / r.height, k = 1 + (Math.abs(kx) > Math.abs(ky) ? kx : ky);
-        this.layout._game = { s: Math.max(.5, Math.min(2.5, s0 * k)) }; resize();
-      };
-      const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); Store.set(LAYOUT_KEY, JSON.stringify(this.layout)); };
-      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up);
-    });
-    h.addEventListener('dblclick', () => { delete this.layout._game; Store.set(LAYOUT_KEY, JSON.stringify(this.layout)); resize(); });
+    Moldura.canto(h, canvas, () => this.gameScale(), (s, fim) => this.setGameScale(s, fim));
+    resize(); // o primeiro resize() roda antes de o tamanho salvo ser lido: sem isto o jogo abria no tamanho padrão
+  },
+  setGameScale(s, fim) {
+    if (s) this.layout._game = { s }; else delete this.layout._game;
+    if (fim) Store.set(LAYOUT_KEY, JSON.stringify(this.layout));
+    resize();
   },
   gameScale() { return (this.layout && this.layout._game && this.layout._game.s) || 1; },
   setupPanel(p) {

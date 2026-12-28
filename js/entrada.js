@@ -13,7 +13,7 @@ const Entrada = {
     if (this.box) return;
     const b = this.box = document.createElement('div'); b.id = 'entrada'; this.modo = 'entrar';
     b.innerHTML = `<div class="en-jan"><div class="en-fundo"><img src="${this.FOTO}" alt="" draggable="false"></div><div class="en-veu"></div>
-      <div class="en-lado"><img class="en-logo" src="img/loading/logo.webp?v=1" alt="Dawn Breakers" draggable="false"><form class="en-form" novalidate></form></div></div>`;
+      <div class="en-lado"><img class="en-logo" src="img/loading/logo.webp?v=1" alt="Dawn Breakers" draggable="false"><form class="en-form" novalidate></form></div><div class="jan-rz"></div></div>`;
     const title = document.getElementById('title'); title.after(b); title.inert = true;
     b.addEventListener('click', e => {
       const a = (e.target.closest('[data-en]') || {}).dataset; if (!a) return;
@@ -26,6 +26,7 @@ const Entrada = {
     b.querySelector('form').addEventListener('submit', e => { e.preventDefault(); this.envia(); });
     this.medir = () => { const j = b.querySelector('.en-jan'), r = j.getBoundingClientRect(); if (r.width) j.style.fontSize = 10 * Math.max(.75, Math.min(1.7, Math.min(r.width / 1032, r.height / 590))) + 'px'; };
     this.olho = new ResizeObserver(this.medir); this.olho.observe(b.querySelector('.en-jan')); this.medir();
+    Moldura.canto(b.querySelector('.jan-rz'), b.querySelector('.en-jan'), () => UI.gameScale(), (s, fim) => UI.setGameScale(s, fim));
     this.pinta(); Loader.aoAbrir(() => this.anima());
   },
   fecha() {

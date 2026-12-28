@@ -6,6 +6,25 @@
 // Tamanho e lugar da janela do jogo dentro do palco (W x H, sem a barra de título). null = tela pequena, sem moldura.
 // Usado por resize() em js/game.js e aqui, para o loading abrir exatamente onde o jogo vai aparecer.
 const Moldura = {
+  CHAVE: 'musgo_ui_v3', // posições e tamanhos salvos (LAYOUT_KEY em js/ui.js); _game.s = tamanho da tela do jogo
+  TITULO: 'Arraste para aumentar ou diminuir a tela do jogo · duplo clique volta ao normal',
+  salvo() { try { return JSON.parse(localStorage.getItem(this.CHAVE) || '{}') || {}; } catch (e) { return {}; } },
+  // cantinho de arrastar, igual no jogo, no loading e no login. muda(s, fim): s = tamanho novo (0 = padrão); fim = soltou, pode salvar
+  canto(h, caixa, escala, muda) {
+    h.title = this.TITULO;
+    h.addEventListener('pointerdown', e => {
+      e.preventDefault(); h.setPointerCapture(e.pointerId);
+      const r = caixa.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, s0 = escala(); let s = s0;
+      const mv = ev => {
+        // a tela fica no meio: cresce para os dois lados, por isso o movimento conta em dobro
+        const kx = 2 * (ev.clientX - x0) / r.width, ky = 2 * (ev.clientY - y0) / r.height, k = 1 + (Math.abs(kx) > Math.abs(ky) ? kx : ky);
+        s = Math.max(.5, Math.min(2.5, s0 * k)); muda(s, false);
+      };
+      const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); if (s !== s0) muda(s, true); };
+      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    });
+    h.addEventListener('dblclick', () => muda(0, true));
+  },
   mede(W, H, gs) {
     if (W < 1000 || H < 560) return null;
     const side = Math.round(Math.max(300, Math.min(360, W * .19))), top = 96, bot = 20, aw = W - side * 2 - 20, ah = H - top - bot;
@@ -42,6 +61,8 @@ const Jornada = {
     addEventListener('pointerdown', () => { this.pressa = 1; this.Som.liga(); }, o);
     addEventListener('keydown', () => this.Som.liga(), { ...o, capture: true });
     this.el.som.addEventListener('click', () => this.Som.troca());
+    this.gs = (Moldura.salvo()._game || {}).s || 1;
+    Moldura.canto(q('.jr-rz'), this.jan, () => this.gs, (s, fim) => this.tamanho(s, fim));
     this.Som.pinta(); this.ajusta();
     this.CENAS.forEach((c, i) => this.baixa(c, i));
     this.dica = Math.floor(Math.random() * this.DICAS.length); this.el.dica.textContent = this.DICAS[this.dica]; this.tDica = performance.now();
@@ -57,12 +78,19 @@ const Jornada = {
 
   ajusta() {
     const st = document.getElementById('stage'), r = st && st.getBoundingClientRect(), topo = r ? r.top : 28, W = innerWidth, H = innerHeight - topo;
-    let gs = 1; try { gs = JSON.parse(localStorage.getItem('musgo_ui_v3'))._game.s || 1; } catch (e) { } // tamanho escolhido no cantinho da tela
-    const m = Moldura.mede(W, H, gs) || { x: 0, y: -topo, w: W, h: innerHeight, cheia: true };
+    const m = Moldura.mede(W, H, this.gs) || { x: 0, y: -topo, w: W, h: innerHeight, cheia: true };
     Object.assign(this.jan.style, { left: m.x + 'px', top: topo + m.y + 'px', width: m.w + 'px', height: m.h + 'px' });
     this.jan.classList.toggle('cheia', !!m.cheia);
     this.u = Math.max(.62, Math.min(1.7, Math.min(m.w / 1032, m.h / 590))); this.jan.style.fontSize = 10 * this.u + 'px';
     this.w = this.el.po.width = m.w; this.h = this.el.po.height = m.h;
+  },
+
+  // cantinho arrastado no loading: vale também para o login e para o jogo
+  tamanho(s, fim) {
+    this.gs = s || 1; this.mexeu = !fim;
+    if (Loader.pronto) UI.setGameScale(s, fim); // a interface já abriu e guarda o tamanho
+    else if (fim) { const L = Moldura.salvo(); if (s) L._game = { s }; else delete L._game; try { localStorage.setItem(Moldura.CHAVE, JSON.stringify(L)); } catch (e) { } }
+    this.ajusta();
   },
 
   // chamado pelo Loader a cada imagem que chega
@@ -106,7 +134,7 @@ const Jornada = {
     await new Promise(r => setTimeout(r, 300));
   },
   // a tela saiu: nada do loading continua rodando
-  desliga() { this.acabou = 'saiu'; cancelAnimationFrame(this.raf); this.fim_.abort(); this.Som.desliga(); for (const c of this.CENAS) c.el = c.ims = null; },
+  desliga() { this.acabou = 'saiu'; if (this.mexeu) UI.setGameScale(this.gs, true); /* ainda arrastando */ cancelAnimationFrame(this.raf); this.fim_.abort(); this.Som.desliga(); for (const c of this.CENAS) c.el = c.ims = null; },
 
   // tudo gerado por código; respeita o som ligado/desligado do jogo (musgo_mute)
   Som: {
