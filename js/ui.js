@@ -950,7 +950,7 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
     Art.portrait($('portrait').getContext('2d'), 44);
     Art.portrait($('nav-portrait').getContext('2d'), 40);
   },
-  titleConfirm() { if ($('title').classList.contains('creating')) return this.confirmCreate(); if (SLOT) this.startFromTitle(!!readSave()); },
+  titleConfirm() { if (Entrada.aberta) return; if ($('title').classList.contains('creating')) return this.confirmCreate(); if (SLOT) this.startFromTitle(!!readSave()); },
   startFromTitle(cont) {
     if (!SLOT) return this.openCreate(false);
     Sfx.init();

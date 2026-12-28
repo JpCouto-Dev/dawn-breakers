@@ -198,23 +198,17 @@ const Nuvem = (() => {
     box.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       const a = b.dataset.a;
-      if (a === 'abrir') { box.classList.add('aberta'); modo = 'entrar'; pintar(); }
-      else if (a === 'fechar') { box.classList.remove('aberta'); pintar(); }
-      else if (a === 'modo') { modo = modo === 'entrar' ? 'criar' : 'entrar'; pintar(); }
-      else if (a === 'ok') enviarForm();
+      if (a === 'abrir') Entrada.abre(); // tela de login: js/entrada.js
       else if (a === 'sair') sair().catch(err => toast(erroPt(err), 'warn'));
       else if (a === 'sync') sincronizar();
       else if (a === 'rank') abrirRanking();
     });
-    box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); enviarForm(); } });
     pintar();
   }
-  let modo = 'entrar', msg = '';
   function pintar() {
     if (!box) return;
     if (!sb) { box.innerHTML = '<div class="tc-linha tc-off">Nuvem indisponível (sem conexão)</div>'; return; }
     if (user) {
-      box.classList.remove('aberta');
       box.innerHTML = `<div class="tc-linha"><span class="tc-dot on"></span> <b>${esc(perfil ? perfil.apelido : (user.email || ''))}</b>
         <small>${sync ? 'sincronizando...' : 'save na nuvem ligado'}</small>
         <button class="tc-btn" data-a="sync" title="Buscar e enviar os personagens agora">Sincronizar</button>
@@ -222,39 +216,9 @@ const Nuvem = (() => {
         <button class="tc-btn" data-a="sair">Sair</button></div>`;
       return;
     }
-    if (!box.classList.contains('aberta')) {
-      box.innerHTML = `<div class="tc-linha"><span class="tc-dot"></span> <small>Jogando sem conta (só neste navegador)</small>
-        <button class="tc-btn gold" data-a="abrir">Entrar / Criar conta</button>
-        <button class="tc-btn" data-a="rank">Ranking</button></div>`;
-      return;
-    }
-    const criarM = modo === 'criar';
-    box.innerHTML = `<div class="tc-form">
-      <div class="tc-h">${criarM ? 'Criar conta' : 'Entrar na conta'}</div>
-      ${criarM ? '<input id="tc-apelido" maxlength="14" placeholder="Apelido (aparece no chat e no ranking)" autocomplete="nickname" spellcheck="false">' : ''}
-      <input id="tc-email" type="email" placeholder="E-mail" autocomplete="email" spellcheck="false">
-      <input id="tc-senha" type="password" placeholder="Senha${criarM ? ' (mínimo 6)' : ''}" autocomplete="${criarM ? 'new-password' : 'current-password'}">
-      <div class="tc-msg">${esc(msg)}</div>
-      <div class="tc-linha">
-        <button class="tc-btn gold" data-a="ok">${criarM ? 'Criar conta' : 'Entrar'}</button>
-        <button class="tc-btn" data-a="modo">${criarM ? 'Já tenho conta' : 'Criar conta nova'}</button>
-        <button class="tc-btn" data-a="fechar">Voltar</button>
-      </div></div>`;
-    msg = '';
-  }
-  async function enviarForm() {
-    const v = id => ((document.getElementById(id) || {}).value || '').trim();
-    const email = v('tc-email'), senha = (document.getElementById('tc-senha') || {}).value || '';
-    const setMsg = t => { const m = box.querySelector('.tc-msg'); if (m) m.textContent = t; };
-    if (!email || !senha) return setMsg('Preencha e-mail e senha');
-    box.querySelectorAll('button').forEach(b => b.disabled = true); setMsg('Aguarde...');
-    try {
-      if (modo === 'criar') {
-        const confirmar = await criar(email, senha, v('tc-apelido'));
-        if (confirmar) { modo = 'entrar'; msg = 'Conta criada! Abra o e-mail que chegou, confirme e depois entre aqui.'; pintar(); return; }
-      } else await entrar(email, senha);
-    } catch (e) { setMsg(e.message); }
-    box.querySelectorAll('button').forEach(b => b.disabled = false);
+    box.innerHTML = `<div class="tc-linha"><span class="tc-dot"></span> <small>Jogando sem conta (só neste navegador)</small>
+      <button class="tc-btn gold" data-a="abrir">Entrar / Criar conta</button>
+      <button class="tc-btn" data-a="rank">Ranking</button></div>`;
   }
 
   let rk;
@@ -286,6 +250,7 @@ const Nuvem = (() => {
     const antes = user && user.id;
     user = u || null;
     if (!user) { perfil = null; if (canal) { sb.removeChannel(canal); canal = null; } pintar(); return; }
+    Entrada.fecha();
     if (antes === user.id) return pintar();
     try { await garantirPerfil(); } catch (e) { toast(erroPt(e), 'warn'); }
     pintar();
@@ -320,5 +285,5 @@ const Nuvem = (() => {
   // logado, ou com o login guardado e ainda carregando
   const temConta = () => ok() || !!Store.get(CHAVE);
 
-  return { temConta, salvou, slotsMudaram, apagou, chatOnline, enviar, sincronizar, abrirRanking, get logado() { return ok(); }, get cliente() { return sb; }, get uid() { return user && user.id; }, get apelido() { return perfil && perfil.apelido; } };
+  return { temConta, entrar, criar, salvou, slotsMudaram, apagou, chatOnline, enviar, sincronizar, abrirRanking, get logado() { return ok(); }, get cliente() { return sb; }, get uid() { return user && user.id; }, get apelido() { return perfil && perfil.apelido; } };
 })();

@@ -1,0 +1,140 @@
+// ---------- tela de loading "Jornada pelos mapas" (pedido do Sato, 2026-12-28) ----------
+// Só o desenho e o som: quem baixa e conta as imagens é js/loader.js, que chama mostra(feitas, total) e fim().
+// Carrega antes do loader.js. Cena, barra, pontos e contador saem do mesmo feitas/total; nada anda por tempo.
+// Artes leves em img/loading (feitas dos fundos do jogo), fora da contagem. Cena que falhar: fica a anterior.
+
+// Tamanho e lugar da janela do jogo dentro do palco (W x H, sem a barra de título). null = tela pequena, sem moldura.
+// Usado por resize() em js/game.js e aqui, para o loading abrir exatamente onde o jogo vai aparecer.
+const Moldura = {
+  mede(W, H, gs) {
+    if (W < 1000 || H < 560) return null;
+    const side = Math.round(Math.max(300, Math.min(360, W * .19))), top = 96, bot = 20, aw = W - side * 2 - 20, ah = H - top - bot;
+    // +15% (pedido do usuário): cresce sobre a medida base, sem deixar as colunas laterais menores que 285px
+    const base = Math.min(aw, ah * 1.95), fw = Math.round(Math.min(W - 20, Math.min(W - 285 * 2, base * 1.15) * gs));
+    const fh = Math.round(Math.min(H - top - 8, ah * Math.max(1, gs), fw / 1.75));
+    return { x: Math.round((W - fw) / 2), y: Math.round(top + Math.max(0, (ah - fh) * .45)), w: fw, h: fh, side: Math.max(250, Math.floor((W - fw) / 2) - 10) };
+  },
+};
+
+const Jornada = {
+  CENAS: [
+    { id: 'clareira', n: 1, nome: 'Clareira Musgosa', frase: 'A jornada começa na clareira…', nota: 329.63 },
+    { id: 'santuario', n: 3, nome: 'Santuário Esquecido', frase: 'As ruínas do santuário despertam…', nota: 392 },
+    { id: 'jardim', n: 3, nome: 'Jardim de Cristal', frase: 'Os cristais cantam no jardim…', nota: 440 },
+    { id: 'cidadela', n: 3, nome: 'Cidadela Esquecida', frase: 'A cidadela abre os portões…', nota: 523.25 },
+    { id: 'trono', n: 3, nome: 'Trono do Vazio', frase: 'O vazio observa. Quase lá…', nota: 587.33 },
+  ],
+  // só o que já vale no jogo. Guardadas para quando valerem: chave de masmorra, limite de jogadores na cidade
+  DICAS: ['Dica: Elite marcado só cai na mão. O AUTO ignora ele.', 'Dica: Espírito deixa Q e E mais fortes e mais baratos.', 'Dica: dash não ganha altura. Pulo duplo, sim.'],
+  PONTOS: 13, // um por hunt
+  feitas: 0, total: 0, vis: 0, cena: -1, pressa: 0, mx: 0, my: 0, px: 0, py: 0, acabou: null,
+
+  liga(tela) {
+    this.tela = tela; this.jan = tela.querySelector('.jr'); const q = s => tela.querySelector(s);
+    this.el = { fundo: q('.jr-fundo'), po: q('.jr-po'), area: q('.jr-area'), frase: q('.jr-frase'), barra: q('.jr-barra i'), pts: q('.jr-pts'), n: q('.jr-n'), dica: q('.jr-dica'), som: q('.jr-som') };
+    this.el.pts.innerHTML = '<i></i>'.repeat(this.PONTOS);
+    this.g = this.el.po.getContext('2d');
+    this.graos = Array.from({ length: 48 }, () => ({ x: Math.random(), y: Math.random(), v: .008 + Math.random() * .02, r: .7 + Math.random() * 1.4, f: Math.random() * 7 }));
+    this.fim_ = new AbortController(); const o = { signal: this.fim_.signal };
+    addEventListener('resize', () => this.ajusta(), o);
+    addEventListener('pointermove', e => { this.mx = e.clientX / innerWidth * 2 - 1; this.my = e.clientY / innerHeight * 2 - 1; }, o);
+    // o navegador só libera som depois do primeiro toque; o toque também apressa a barra até o que já carregou
+    addEventListener('pointerdown', () => { this.pressa = 1; this.Som.liga(); }, o);
+    addEventListener('keydown', () => this.Som.liga(), { ...o, capture: true });
+    this.el.som.addEventListener('click', () => this.Som.troca());
+    this.Som.pinta(); this.ajusta();
+    this.CENAS.forEach((c, i) => this.baixa(c, i));
+    this.dica = Math.floor(Math.random() * this.DICAS.length); this.el.dica.textContent = this.DICAS[this.dica]; this.tDica = performance.now();
+    this.ult = performance.now(); this.raf = requestAnimationFrame(t => this.quadro(t));
+  },
+  async baixa(c, i) {
+    const d = document.createElement('div'); d.className = 'jr-cena';
+    const ims = Array.from({ length: c.n }, (_, j) => { const im = new Image(); im.alt = ''; im.draggable = false; if (!i) im.fetchPriority = 'high'; im.src = `img/loading/${c.id}${c.n > 1 ? '-' + (j + 1) : ''}.webp?v=1`; d.append(im); return im; });
+    try { await Promise.all(ims.map(im => im.decode())); } catch (e) { console.warn('Loading: a cena ' + c.id + ' não carregou, segue com a anterior'); return; }
+    if (this.acabou === 'saiu') return;
+    c.ims = ims; c.el = d; this.el.fundo.append(d);
+  },
+
+  ajusta() {
+    const st = document.getElementById('stage'), r = st && st.getBoundingClientRect(), topo = r ? r.top : 28, W = innerWidth, H = innerHeight - topo;
+    let gs = 1; try { gs = JSON.parse(localStorage.getItem('musgo_ui_v3'))._game.s || 1; } catch (e) { } // tamanho escolhido no cantinho da tela
+    const m = Moldura.mede(W, H, gs) || { x: 0, y: -topo, w: W, h: innerHeight, cheia: true };
+    Object.assign(this.jan.style, { left: m.x + 'px', top: topo + m.y + 'px', width: m.w + 'px', height: m.h + 'px' });
+    this.jan.classList.toggle('cheia', !!m.cheia);
+    this.u = Math.max(.62, Math.min(1.7, Math.min(m.w / 1032, m.h / 590))); this.jan.style.fontSize = 10 * this.u + 'px';
+    this.w = this.el.po.width = m.w; this.h = this.el.po.height = m.h;
+  },
+
+  // chamado pelo Loader a cada imagem que chega
+  mostra(n, total) { this.feitas = n; this.total = total; this.el.n.textContent = `Carregando… ${n}/${total} · ${Math.round(n / total * 100)}%`; },
+  troca(el, txt) { // some, troca o texto e volta
+    if (el._alvo === txt) return; const vazio = !el.textContent; el._alvo = txt;
+    if (vazio) { el.textContent = txt; return; }
+    el.classList.add('some'); setTimeout(() => { el.textContent = el._alvo; el.classList.remove('some'); }, 260);
+  },
+
+  quadro(t) {
+    this.raf = requestAnimationFrame(x => this.quadro(x));
+    const dt = Math.min(.1, (t - this.ult) / 1000); this.ult = t;
+    const real = this.total ? this.feitas / this.total : 0;
+    this.vis += (real - this.vis) * (1 - Math.exp(-dt * (this.acabou ? 14 : this.pressa ? 16 : 6)));
+    if (real - this.vis < .002) { this.vis = real; this.pressa = 0; }
+    this.el.barra.style.transform = `scaleX(${this.vis})`;
+    const P = this.el.pts.children; for (let i = 0; i < P.length; i++) P[i].classList.toggle('on', this.vis >= (i + 1) / P.length - 1e-6);
+    // a cena mais adiantada que o progresso permite e que já baixou
+    let k = Math.min(4, Math.floor(this.vis * 5 + 1e-6)); while (k > this.cena && !this.CENAS[k].el) k--;
+    if (k > this.cena) {
+      const c = this.CENAS[k]; this.cena = k; this.el.fundo.append(c.el); c.el.offsetWidth; c.el.classList.add('on');
+      this.troca(this.el.area, c.nome); this.Som.nota(c.nota); if (!this.cheio) this.troca(this.el.frase, c.frase);
+    }
+    if (this.vis === 1 && !this.cheio) { this.cheio = true; this.troca(this.el.frase, 'O amanhecer chegou.'); this.Som.acorde(); }
+    if (t - this.tDica > 5000) { this.tDica = t; this.dica = (this.dica + 1) % this.DICAS.length; this.troca(this.el.dica, this.DICAS[this.dica]); }
+    // fundo acompanha o mouse: cada camada anda mais que a de trás
+    this.px += (this.mx - this.px) * Math.min(1, dt * 4); this.py += (this.my - this.py) * Math.min(1, dt * 4);
+    for (const c of this.CENAS) if (c.el && c.el.classList.contains('on')) c.ims.forEach((im, j) => { const a = c.n > 1 ? [4, 8, 14][j] : 8; im.style.transform = `translate(${-this.px * a * this.u}px,${-this.py * a * .45 * this.u}px)`; });
+    const g = this.g, s = t / 1000; g.clearRect(0, 0, this.w, this.h); g.fillStyle = '#ffdf96';
+    for (const p of this.graos) {
+      p.y -= p.v * dt; if (p.y < -.01) { p.y = 1.01; p.x = Math.random(); }
+      g.globalAlpha = .2 + .45 * (.5 + .5 * Math.sin(s * 1.3 + p.f)); g.beginPath(); g.arc(p.x * this.w + Math.sin(s * .6 + p.f) * 12, p.y * this.h, p.r * this.u, 0, 7); g.fill();
+    }
+  },
+
+  // tudo carregado: a barra completa rápido (no máximo 0,9 s) e o Loader segue a saída normal
+  async fim() {
+    this.acabou = 'fim'; const t0 = performance.now();
+    while (this.vis < 1 && this.feitas === this.total && performance.now() - t0 < 600) await new Promise(r => setTimeout(r, 30));
+    await new Promise(r => setTimeout(r, 300));
+  },
+  // a tela saiu: nada do loading continua rodando
+  desliga() { this.acabou = 'saiu'; cancelAnimationFrame(this.raf); this.fim_.abort(); this.Som.desliga(); for (const c of this.CENAS) c.el = c.ims = null; },
+
+  // tudo gerado por código; respeita o som ligado/desligado do jogo (musgo_mute)
+  Som: {
+    ctx: null, mudo: (() => { try { return localStorage.getItem('musgo_mute') === '1'; } catch (e) { return false; } })(),
+    pinta() { Jornada.el.som.textContent = 'SOM: ' + (this.mudo ? 'desligado' : 'ligado'); },
+    troca() {
+      this.mudo = !this.mudo; try { localStorage.setItem('musgo_mute', this.mudo ? '1' : '0'); } catch (e) { }
+      if (typeof Sfx !== 'undefined') Sfx.muted = this.mudo;
+      const b = document.getElementById('tb-mute'); if (b) b.textContent = this.mudo ? '🔇' : '🔊';
+      this.pinta(); this.liga(); if (this.ctx) this.sai.gain.setTargetAtTime(this.mudo ? 0 : .5, this.ctx.currentTime, .08);
+    },
+    liga() {
+      if (this.ctx || this.mudo || Jornada.acabou) return;
+      try {
+        const A = this.ctx = new (window.AudioContext || window.webkitAudioContext)(); A.resume().catch(() => { });
+        this.sai = A.createGain(); this.sai.gain.value = .5; this.sai.connect(A.destination);
+        const b = this.base = A.createGain(), l = A.createOscillator(), lg = A.createGain(); b.gain.setValueAtTime(0, A.currentTime); b.gain.linearRampToValueAtTime(.045, A.currentTime + 1.5);
+        l.frequency.value = .12; lg.gain.value = .018; l.connect(lg); lg.connect(b.gain); l.start(); b.connect(this.sai);
+        for (const f of [110, 164.8, 220]) { const o = A.createOscillator(); o.frequency.value = f; o.connect(b); o.start(); }
+      } catch (e) { this.ctx = null; }
+    },
+    nota(f, espera = 0, dura = 2.6, vol = .15) {
+      const A = this.ctx; if (!A || this.mudo) return;
+      const o = A.createOscillator(), g = A.createGain(), t = A.currentTime + espera; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .03); g.gain.exponentialRampToValueAtTime(.0005, t + dura);
+      o.connect(g); g.connect(this.sai); o.start(t); o.stop(t + dura);
+    },
+    acorde() { [392, 523.25, 659.25].forEach((f, i) => this.nota(f, i * .11, 1.8, .12)); },
+    desliga() { const A = this.ctx; if (!A) return; this.sai.gain.setTargetAtTime(0, A.currentTime + .6, .4); setTimeout(() => A.close().catch(() => { }), 2600); },
+  },
+};

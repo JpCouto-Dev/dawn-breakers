@@ -1,5 +1,5 @@
 // ---------- carregamento do jogo: tela de loading com progresso real ----------
-// Tem que ser o primeiro script da página. Baixa e decodifica todas as imagens da lista em paralelo; quem usa a
+// Tem que ser o primeiro script da página, logo depois de js/jornada.js (o desenho e o som da tela). Baixa e decodifica todas as imagens da lista em paralelo; quem usa a
 // imagem pede por Loader.usa(src, fn) e recebe ela pronta. O jogo só inicia (aoCarregar / aoAbrir) no fim.
 // Imagem nova no jogo: ponha aqui com o mesmo endereço (e ?v=) usado no código. O número é o peso na barra (KB).
 // Para carregar mais coisas depois (fase, bioma): await Loader.grupo([['img/x.webp', 300]], (feitas, total, pct) => ...)
@@ -22,7 +22,6 @@ const Loader = {
     ...['hunts', 'bosses', 'loja', 'forja', 'tarefas', 'status', 'inventario', 'automacao', 'mapa', 'analyzer', 'bestiario', 'menu'].map(n => [`img/hud/${n}.png?v=1`, 9]),
   ],
   PARADO: 60000,                                // sem nenhuma imagem nova por esse tempo (conexão travada): abre assim mesmo
-  VW: 1920, VH: 1080,                           // tamanho da arte (img/loading.webp)
   itens: new Map(), esperas: [], carregar: [], abrir: [], pronto: false, aberto: false,
 
   // uma imagem: baixa uma vez só, mesmo se vários pedirem
@@ -73,14 +72,13 @@ const Loader = {
 
   async inicia() {
     this.tela = document.getElementById('intro');
-    this.caixa = this.tela.querySelector('.intro-box'); this.barra = this.tela.querySelector('.intro-fill'); this.conta = this.tela.querySelector('.intro-n');
-    const ajusta = () => this.ajusta(); addEventListener('resize', ajusta); ajusta();
+    Jornada.liga(this.tela);
     // nada do jogo reage ao teclado enquanto a tela está na frente
     const trava = e => { e.stopImmediatePropagation(); if (['Tab', 'Enter', ' '].includes(e.key)) e.preventDefault(); };
     addEventListener('keydown', trava, true);
 
     let ultimo = performance.now();
-    const tudo = this.grupo(this.ASSETS, (n, total, pct) => { ultimo = performance.now(); this.mostra(n, total, pct); });
+    const tudo = this.grupo(this.ASSETS, (n, total) => { ultimo = performance.now(); Jornada.mostra(n, total); });
     const dom = new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r());
     let vigia;
     const travou = new Promise(r => { vigia = setInterval(() => { if (performance.now() - ultimo > this.PARADO) { console.error('Loader: conexão parada, abrindo com o que já chegou'); r(); } }, 1000); });
@@ -91,25 +89,14 @@ const Loader = {
 
     this.pronto = true; this.esperas = [];
     this.roda(this.carregar);
-    await this.dorme(320);                      // a barra termina de encher (transição do CSS)
+    await Jornada.fim();                        // a barra termina de encher
     this.tela.classList.add('out');
     await this.dorme(550);
-    removeEventListener('keydown', trava, true); removeEventListener('resize', ajusta);
-    this.tela.remove(); this.itens.clear(); this.aberto = true;
+    removeEventListener('keydown', trava, true);
+    Jornada.desliga(); this.tela.remove(); this.itens.clear(); this.aberto = true;
     this.roda(this.abrir);
   },
   dorme(ms) { return new Promise(r => setTimeout(r, ms)); },
-  mostra(n, total, pct) {
-    this.barra.style.transform = `scaleX(${pct})`;
-    this.conta.textContent = `${n}/${total} assets`;
-  },
-  // a arte cobre a janela, sem cortar o logo nem a barra; o que sobrar mostra a mesma arte desfocada
-  ajusta() {
-    const W = innerWidth, H = innerHeight, s = Math.min(Math.max(W / this.VW, H / this.VH), W / (this.VW * .45), H / (this.VH * .94));
-    const w = this.VW * s, h = this.VH * s;
-    Object.assign(this.caixa.style, { width: w + 'px', height: h + 'px', left: (W - w) / 2 + 'px', top: (h > H ? H - h : (H - h) / 2) + 'px' });
-    this.conta.style.fontSize = Math.max(9, h * .024) + 'px';
-  },
 };
 Loader.inicia();
 // qualquer imagem de janela que falhar é pedida de novo sozinha (a foto da Loja e a da Hunt têm o seu próprio aviso)
