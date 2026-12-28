@@ -1,17 +1,18 @@
 'use strict';
 // ============================================================
-//  Carteira de Gold no servidor, etapas 1 a 4 (ok do Sato, 2026-12-27): janela "Carteira (teste)" no ADMIN, com saldo de mentira.
+//  Carteira de Gold no servidor, etapas 1 a 5 (ok do Sato, 2026-12-27): janela "Carteira (teste)" no ADMIN, com saldo de mentira.
 //  Não lê nem muda o Gold do personagem (S.frags) nem o save. Serve para provar a base: creditar, debitar, repetir o mesmo pedido
 //  e gastar sem saldo (funções carteira_teste* no banco). Etapa 2: Status e poções com o preço calculado no servidor.
 //  Etapa 3: Forja, venda, Auto Venda, mochila cheia e item de chefe, com itens de mentira que nascem no servidor.
 //  Etapa 4: ganhos (hunt, Elite, tempo fora, chefe, tarefa, desafio, caixas, morte e eco) com os bônus, e a comparação com o jogo de verdade.
+//  Etapa 5: Mercado de mentira, com o servidor conferindo o saldo de quem compra. O Mercado do jogo (js/mercado.js) não muda.
 //  Cada pedido leva um número único, guardado neste navegador até a resposta chegar. Se ela se perder, vai de novo com o mesmo número.
 // ============================================================
 const Carteira = {
   ENTRA: ['chefe', 'tarefa', 'hunt', 'venda', 'admin'], SAI: ['forja', 'status', 'poção', 'mercado compra', 'admin'],
   box: null, d: null, ocupado: false, provas: [], ultimo: null, cai: false,
   chave() { return 'db_carteira_pedido_' + Nuvem.uid + '_' + SLOT; },
-  aba: 'base', precos: null, m: null, g: null, cmp: null,
+  aba: 'base', precos: null, m: null, g: null, k5: null, cmp: null,
   lote(...itens) { return { p_pedido: CacaServidor.numero(), p_itens: itens }; }, // cada um: { tipo: 'status' | 'poção', id, n }
   novo(origem, valor) { return { p_pedido: CacaServidor.numero(), p_origem: origem, p_valor: valor }; },
   async rpc(fn, a) {
@@ -28,7 +29,7 @@ const Carteira = {
   },
   // sobrou um pedido sem resposta: manda de novo com o mesmo número
   async pendente() { let p = null; try { p = JSON.parse(Store.get(this.k) || 'null'); } catch (e) { } if (!p) return null; const r = await this.manda(p); return { ...r, valor: p.p_valor }; },
-  async ve() { this.d = await this.rpc('carteira_teste_ver'); if (this.aba === 'itens') this.m = await this.rpc('carteira_teste_mochila'); if (this.aba === 'ganhos') this.g = await this.rpc('carteira_teste_ganhos'); return this.d.saldo; },
+  async ve() { this.d = await this.rpc('carteira_teste_ver'); if (this.aba === 'itens') this.m = await this.rpc('carteira_teste_mochila'); if (this.aba === 'ganhos') this.g = await this.rpc('carteira_teste_ganhos'); if (this.aba === 'mercado') { this.k5 = await this.rpc('carteira_teste_mercado'); this.m = await this.rpc('carteira_teste_mochila'); } return this.d.saldo; },
 
   // ---------- provas ----------
   async prova() {
@@ -189,6 +190,32 @@ const Carteira = {
     const p = sv ? (jogo / sv - 1) * 100 : 0; this.provas = [{ nome: `Comparação de ${m.toFixed(1).replace('.', ',')} minutos`, certo: Math.abs(p) <= 15, tx: `Jogo: ${fmtTudo(jogo)}. Servidor: ${fmtTudo(sv)}. Diferença: ${p.toFixed(1).replace('.', ',')}%. Até 15% é normal: raras e Sorte mudam de uma vez para outra` }]; return 'Comparação pronta';
   },
 
+  // ---------- etapa 5: Mercado ----------
+  compra(a) { return { fn: 'carteira_teste_comprar', p_pedido: CacaServidor.numero(), p_anuncio: a.id, p_moeda: a.moeda, p_preco: a.preco }; },
+  robo(faz, a = {}) { return this.rpc('carteira_teste_robo', { p_faz: faz, p_anuncio: a.id || null, p_moeda: a.moeda || 'gold', p_preco: a.preco || 1000 }); },
+  async provaMercado() {
+    const L = this.provas = [], v = n => fmtTudo(n), ok = (nome, certo, tx) => { L.push({ nome, certo, tx }); this.pinta(); }, falha = async f => { try { await f(); return ''; } catch (e) { return e.message; } };
+    const peca = i => JSON.stringify([i.peca, i.classe, i.r, i.t, i.atributos, i.forja, i.gasto]), tem = n => this.m.itens.find(i => i.num === n), an = id => this.k5.anuncios.find(a => a.id === id);
+    const deMentira = async (preco, moeda = 'gold') => { const { anuncio } = await this.robo('anuncia', { preco, moeda }); await this.ve(); return an(anuncio); };
+    const anuncia = async (i, preco, moeda = 'gold') => { const r = await this.manda(this.lote({ tipo: 'anunciar', id: i.num, moeda, preco })); await this.ve(); return an(r.itens[0].anuncio); };
+    this.cmp = null; await this.rpc('carteira_teste_zerar'); await this.manda(this.novo('admin', 5000));
+    let a = await deMentira(6000), e = await falha(() => this.manda(this.compra(a))); await this.ve(); ok('Comprar por 6.000 tendo 5.000', e === 'Gold insuficiente' && this.d.saldo === 5000 && !!an(a.id) && !this.m.itens.length, `recusado: "${e}". O item continua à venda`);
+    a = await deMentira(1000); let p = this.compra(a), r = await this.manda(p); await this.ve(); ok('Comprar por 1.000', this.d.saldo === 4000 && peca(tem(r.num)) === peca(a.item) && !an(a.id), 'saldo 5.000 → 4.000, e a peça chegou igual à do anúncio');
+    r = await this.manda(p); await this.ve(); ok('Repetir a mesma compra', r.repetido && this.d.saldo === 4000 && this.m.itens.length === 1, 'não cobrou nem entregou de novo');
+    a = await deMentira(500); this.cai = true; e = await falha(() => this.manda(this.compra(a))); r = await this.pendente(); await this.ve(); ok('Internet cair na compra', e === 'Sem conexão' && r.repetido && this.d.saldo === 3500 && this.m.itens.length === 2, 'cobrou 1 vez e entregou 1 item');
+    a = await deMentira(500); const duas = await Promise.all([1, 2].map(() => falha(() => { const { fn, ...x } = this.compra(a); return this.rpc(fn, x); }))); await this.ve(); ok('Duas abas comprando o mesmo item', duas.filter(x => !x).length === 1 && duas.some(x => /já foi vendido/.test(x)) && this.d.saldo === 3000 && this.m.itens.length === 3, 'uma levou, a outra foi recusada sem pagar');
+    a = await deMentira(2000); e = await falha(() => this.manda(this.compra({ ...a, preco: 2 }))); ok('Mandar um preço menor que o do anúncio', /preço mudou/.test(e) && await this.ve() === 3000, `recusado: "${e}"`);
+    const it = this.m.itens[0], up = Gear.upCost(this.doJogo(it)), so = await this.ve(); await this.manda(this.novo('admin', up)); r = await this.manda(this.lote({ tipo: 'forja', id: it.num, n: 1 })); await this.ve(); const f1 = tem(it.num); ok('Forjar o item comprado', this.d.saldo === so && f1.forja === 1 && f1.valor === Gear.sellValue(this.doJogo(f1)), 'custo e valor iguais aos do jogo');
+    a = await anuncia(f1, 1005); e = await falha(() => this.manda(this.lote({ tipo: 'venda', ids: [f1.num] }))); const e1 = await falha(() => this.manda(this.compra(a))); ok('Item anunciado', !tem(f1.num) && a.meu && /não está mais/.test(e) && /própria conta/.test(e1), 'saiu da mochila. Não dá para vender em outro lugar nem comprar de si mesmo');
+    let s = await this.ve(); r = await this.robo('compra', a); await this.ve(); const tx = Mercado.taxa(1005); ok('Alguém compra o seu item por 1.005', this.d.saldo === s + 1005 - tx && r.taxa === tx, `você recebeu ${v(1005 - tx)} na hora. Taxa de ${v(tx)}, igual ao jogo`);
+    e = await falha(() => this.manda(this.lote({ tipo: 'retirar', id: a.id }))); ok('Retirar um anúncio já vendido', /já foi vendido/.test(e), `recusado: "${e}"`);
+    const i2 = this.m.itens[0]; a = await anuncia(i2, 900); await this.manda(this.lote({ tipo: 'retirar', id: a.id })); await this.ve(); ok('Retirar um anúncio', peca(tem(i2.num)) === peca(i2) && !an(a.id), 'o mesmo item voltou para a mochila');
+    s = await this.ve(); a = await deMentira(30, 'rubi'); await this.manda(this.compra(a)); await this.ve(); const rb = this.k5.rubi; a = await deMentira(600, 'rubi'); e = await falha(() => this.manda(this.compra(a))); await this.ve(); ok('Comprar em Rubi', rb === 470 && e === 'Rubis insuficientes' && this.k5.rubi === 470 && this.d.saldo === s, `500 → 470 Rubis, sem mexer no Gold. Por 600: "${e}"`);
+    const i3 = this.m.itens[0]; await this.manda(this.lote({ tipo: 'favorito', id: i3.num, sim: true })); e = await falha(() => anuncia(i3, 50)); ok('Anunciar um favorito', /favorito/.test(e), `recusado: "${e}"`);
+    await this.manda(this.caem(200, 9)); a = await deMentira(10); s = await this.ve(); e = await falha(() => this.manda(this.compra(a))); ok('Comprar com a mochila cheia', e === 'Mochila cheia' && await this.ve() === s, `recusado: "${e}". Nada foi cobrado`);
+    await this.ve(); ok('Soma do registro igual ao saldo', +this.d.soma === this.d.saldo, `${v(+this.d.soma)} = ${v(this.d.saldo)}`);
+  },
+
   // ---------- janela ----------
   abre() {
     if (Game.mode === 'title' || !SLOT) return UI.toast('Entre no jogo primeiro', 'warn');
@@ -197,7 +224,7 @@ const Carteira = {
     const o = this.box = document.createElement('div'), op = L => L.map(x => `<option>${x}</option>`).join(''); o.id = 'carteira'; o.className = 'overlay';
     o.innerHTML = `<div class="rk-box mk-box" role="dialog" aria-modal="true" aria-label="Carteira (teste)" tabindex="-1">
       <header><h2>Carteira (teste)</h2><span class="lj-teste">Saldo de mentira: não mexe no seu Gold</span><div class="mk-gold">${Inv.ic('frag')}<div><small>Saldo no servidor</small><b id="ct-saldo">...</b></div></div><button class="tc-btn" data-c="x" aria-label="Fechar">✕</button></header>
-      <nav><button class="lj-btn" data-c="base">1. Base</button><button class="lj-btn" data-c="status">2. Status e poções</button><button class="lj-btn" data-c="itens">3. Itens</button><button class="lj-btn" data-c="ganhos">4. Ganhos</button></nav>
+      <nav><button class="lj-btn" data-c="base">1. Base</button><button class="lj-btn" data-c="status">2. Status e poções</button><button class="lj-btn" data-c="itens">3. Itens</button><button class="lj-btn" data-c="ganhos">4. Ganhos</button><button class="lj-btn" data-c="mercado">5. Mercado</button></nav>
       <div class="ct-linha" data-aba="base"><label>Valor <input id="ct-valor" type="number" min="1" max="1000000000000" value="1000"></label>
         <span><select id="ct-entra" aria-label="Origem do crédito">${op(this.ENTRA)}</select><button class="lj-btn" data-c="credita">Creditar</button></span>
         <span><select id="ct-sai" aria-label="Destino do débito">${op(this.SAI)}</select><button class="lj-btn" data-c="debita">Debitar</button></span></div>
@@ -207,6 +234,8 @@ const Carteira = {
       <div class="ct-linha" data-aba="itens"><select id="ct-chefe" aria-label="Chefe">${Object.keys(BOSSES).map(k => `<option value="${k}">${BOSSES[k].name}</option>`).join('')}</select><select id="ct-dif" aria-label="Dificuldade">${BOSS_DIFFS.map((d, i) => `<option value="${i}">${d.name}</option>`).join('')}</select><button class="lj-btn" data-c="luta">Começar a luta</button><button class="lj-btn" data-c="venci">Venci</button></div>
       <div class="ct-linha" data-aba="ganhos"><select id="ct-hunt" aria-label="Hunt">${HUNTS.map(k => `<option value="${k}">${ROOMS[k].name}</option>`).join('')}</select><button class="lj-btn" data-c="entra">Entrar na hunt</button><button class="lj-btn" data-c="passa">Passar 30 min</button><button class="lj-btn" data-c="fora">Passar 8 h fora</button><button class="lj-btn verde" data-c="provas4">Rodar todas as provas</button></div>
       <div class="ct-linha" data-aba="ganhos"><button class="lj-btn" data-c="elite">Derrotar Elite</button><button class="lj-btn" data-c="morte">Morrer</button><button class="lj-btn" data-c="eco">Pegar o eco</button><button class="lj-btn" data-c="compara">Comparar com o meu jogo</button></div>
+      <div class="ct-linha" data-aba="mercado"><button class="lj-btn" data-c="dar">Dar 1 milhão de mentira</button><button class="lj-btn" data-c="caem">Cair 10 itens</button><button class="lj-btn" data-c="robo">Criar anúncio de mentira</button><button class="lj-btn verde" data-c="provas5">Rodar todas as provas</button></div>
+      <div class="ct-linha" data-aba="mercado"><label>Preço para anunciar <input id="ct-preco" type="number" min="2" max="1000000000000" value="1000"></label><select id="ct-moeda" aria-label="Moeda"><option value="gold">Gold</option><option value="rubi">Rubi</option></select></div>
       <div class="mk-lista"></div>
       <footer><span id="mk-msg" role="status"></span><button class="tc-btn" data-c="zera">Zerar o teste</button></footer></div>`;
     o.addEventListener('click', e => { if (e.target === o) return this.fecha(); const b = e.target.closest('[data-c]'); if (b) this.age(b.dataset.c, b.dataset.v); });
@@ -225,7 +254,7 @@ const Carteira = {
   },
   age(a, id) {
     Sfx.play('ui'); if (a === 'x') return this.fecha(); if (this.ocupado) return;
-    if (a === 'base' || a === 'status' || a === 'itens' || a === 'ganhos') { this.aba = a; this.provas = []; this.pinta(); return this.faz(async () => { if (a === 'status') await this.lePrecos(); return ''; }); }
+    if (a === 'base' || a === 'status' || a === 'itens' || a === 'ganhos' || a === 'mercado') { this.aba = a; this.provas = []; this.pinta(); return this.faz(async () => { if (a === 'status') await this.lePrecos(); return ''; }); }
     const compra = (...L) => this.faz(async () => { const r = await this.manda(this.lote(...L)), i = r.itens[0]; if (!i.feito) throw new Error('Gold insuficiente ou já no máximo'); return `Comprou ${i.feito} por ${fmtTudo(i.custo)}. Saldo: ${fmtTudo(r.saldo)}`; });
     if (a === 'mais1' || a === 'mais10') return compra({ tipo: 'status', id, n: a === 'mais1' ? 1 : 10 });
     if (a === 'pvida' || a === 'pmana') return compra({ tipo: 'poção', id: a === 'pvida' ? 'vida' : 'essencia', n: 10 });
@@ -241,6 +270,9 @@ const Carteira = {
     if (['elite', 'morte', 'eco', 'tarefa', 'baú'].includes(a)) return this.faz(async () => { const r = await this.acao(a, id === undefined ? undefined : +id), c = r.itens[0].custo; return a === 'morte' ? `${fmtTudo(c)} foram para o eco` : `Entrou ${fmtTudo(-c)}`; });
     if (a === 'vestir' || a === 'tirar') return this.faz(async () => { await this.acao(a, +id); return a === 'vestir' ? 'Vestido' : 'Voltou para a mochila'; });
     if (a === 'compara') return this.faz(() => this.compara());
+    if (a === 'robo') return this.faz(async () => { await this.robo('anuncia', { preco: 1000 }); return 'Um vendedor de mentira anunciou um item por 1.000 de Gold'; });
+    if (['compra5', 'retira5', 'robo5'].includes(a)) { const x = this.k5.anuncios.find(q => q.id === id); return this.faz(async () => { if (a === 'compra5') { await this.manda(this.compra(x)); return `Comprou por ${Mercado.valor(x.preco, x.moeda)}`; } if (a === 'retira5') { await this.manda(this.lote({ tipo: 'retirar', id })); return 'O item voltou para a mochila de teste'; } const r = await this.robo('compra', x); return `Vendido. Você recebeu ${Mercado.valor(r.preco - r.taxa, r.moeda)}`; }); }
+    if (a === 'anuncia5') { const preco = Math.floor(+this.box.querySelector('#ct-preco').value), moeda = this.box.querySelector('#ct-moeda').value; if (!(preco >= 2 && preco <= 1e12)) return this.diz('Escreva um preço a partir de 2', 1); return this.faz(async () => { await this.manda(this.lote({ tipo: 'anunciar', id: +id, moeda, preco })); return `Anunciado por ${Mercado.valor(preco, moeda)}`; }); }
     if (a === 'dar') return this.faz(async () => { await this.manda(this.novo('admin', 1000000)); return 'Entrou 1 milhão de mentira'; });
     const q = i => this.box.querySelector(i).value, n = Math.floor(+q('#ct-valor')), v = x => fmtTudo(x), feito = r => `Saldo: ${v(r.saldo)}`;
     if (['credita', 'debita', 'queda'].includes(a) && !(n >= 1 && n <= 1e12)) return this.diz('Escreva um valor a partir de 1', 1);
@@ -249,7 +281,7 @@ const Carteira = {
     if (a === 'repete') { if (!this.ultimo) return this.diz('Faça um crédito ou débito antes', 1); this.faz(async () => { const r = await this.manda(this.ultimo); return r.repetido ? 'Mesmo número: o servidor não fez de novo' : `Da primeira vez não tinha sido feito. Agora foi. ${feito(r)}`; }); }
     if (a === 'demais') this.faz(async () => { await this.manda(this.novo('forja', -(this.d.saldo + 1))); return 'ERRO: aceitou gastar sem saldo'; });
     if (a === 'queda') this.faz(async () => { this.cai = true; try { await this.manda(this.novo(q('#ct-sai'), -n)); } catch (e) { this.cai = false; if (e.message !== 'Sem conexão') throw e; } const r = await this.pendente(); return `A resposta se perdeu e o jogo mandou de novo. ${r.repetido ? 'Cobrou só 1 vez' : 'Foi feito agora'}. ${feito(await this.ve().then(saldo => ({ saldo })))}`; });
-    if (a === 'provas' || a === 'provas2' || a === 'provas3' || a === 'provas4') this.faz(async () => { await (a === 'provas' ? this.prova() : a === 'provas2' ? this.provaStatus() : a === 'provas3' ? this.provaItens() : this.provaGanhos()); const c = this.provas.filter(p => p.certo).length; return `${c} de ${this.provas.length} provas certas`; });
+    if (a === 'provas' || a === 'provas2' || ['provas3', 'provas4', 'provas5'].includes(a)) this.faz(async () => { await (a === 'provas' ? this.prova() : a === 'provas2' ? this.provaStatus() : a === 'provas3' ? this.provaItens() : a === 'provas4' ? this.provaGanhos() : this.provaMercado()); const c = this.provas.filter(p => p.certo).length; return `${c} de ${this.provas.length} provas certas`; });
     if (a === 'zera') this.faz(async () => { await this.rpc('carteira_teste_zerar'); Store.del(this.k); this.provas = []; this.ultimo = this.cmp = null; return 'Teste zerado'; });
   },
   pinta() {
@@ -259,7 +291,7 @@ const Carteira = {
     this.box.querySelector('[data-c="compara"]').textContent = this.cmp ? 'Ver a comparação' : 'Comparar com o meu jogo';
     if (this.m) this.box.querySelector('#ct-auto').value = this.m.auto;
     this.box.querySelector('.mk-lista').innerHTML = this.provas.map(p => `<div class="mk-h ct-p ${p.certo ? '' : 'nao'}"><b>${p.certo ? '✔' : '✘'} ${p.nome}</b><small>${p.tx}</small></div>`).join('') +
-      (this.aba === 'status' && d && this.precos ? this.tabela() : '') + (this.aba === 'itens' && this.m ? this.mochila() : '') + (this.aba === 'ganhos' && this.g ? this.ganhos() : '') + (d && d.movimentos.length ? `<h3 class="ct-t">Registro de movimentos</h3>` + d.movimentos.map(m => `<div class="mk-h ct-m"><small>${new Date(m.em).toLocaleTimeString('pt-BR')}</small><span>${m.motivo}${m.vezes > 1 ? ` <small>(${m.vezes} juntos nesta hora)</small>` : ''}</span><b class="${m.gold < 0 ? 'sai' : ''}">${v(m.gold)}</b><span>saldo ${fmtTudo(m.saldo)}</span></div>`).join('') : '<p class="mk-vazio">Nenhum movimento ainda. Credite um valor ou clique em Rodar todas as provas.</p>');
+      (this.aba === 'status' && d && this.precos ? this.tabela() : '') + (this.aba === 'itens' && this.m ? this.mochila() : '') + (this.aba === 'ganhos' && this.g ? this.ganhos() : '') + (this.aba === 'mercado' && this.k5 ? this.mercado() : '') + (d && d.movimentos.length ? `<h3 class="ct-t">Registro de movimentos</h3>` + d.movimentos.map(m => `<div class="mk-h ct-m"><small>${new Date(m.em).toLocaleTimeString('pt-BR')}</small><span>${m.motivo}${m.vezes > 1 ? ` <small>(${m.vezes} juntos nesta hora)</small>` : ''}</span><b class="${m.gold < 0 ? 'sai' : ''}">${v(m.gold)}</b><span>saldo ${fmtTudo(m.saldo)}</span></div>`).join('') : '<p class="mk-vazio">Nenhum movimento ainda. Credite um valor ou clique em Rodar todas as provas.</p>');
   },
   // cada atributo: pontos no servidor, preço do próximo no servidor e na conta do jogo
   tabela() {
@@ -285,10 +317,18 @@ const Carteira = {
       linha('Baú do dia', `Prêmio: ${fmtTudo(g.dia.bau)}`, g.dia.bau_pago ? 'aberto' : `<button class="lj-btn" data-c="baú" ${dis}>Abrir</button>`) +
       g.vestidos.map(i => linha(`Vestido: ${ITENS_ARTE.nome(this.doJogo(i))}`, RARITIES[i.r].name, `<button class="lj-btn" data-c="tirar" data-v="${i.num}" ${dis}>Tirar</button>`)).join('');
   },
+  // anúncios de mentira de todo mundo, os meus itens e as últimas vendas
+  mercado() {
+    const k = this.k5, dis = this.ocupado ? 'disabled' : '', nome = i => `<b style="color:${RARITIES[i.r].color}">${ITENS_ARTE.nome(this.doJogo(i))}${i.forja ? ` +${i.forja}` : ''}</b>`, bt = (c, n, id, off) => `<button class="lj-btn" data-c="${c}" data-v="${id}" ${off ? 'disabled' : dis}>${n}</button>`;
+    const linha = (a, b, c) => `<div class="ct-s ct-k">${a}<span>${b}</span><span>${c}</span></div>`, L = this.m ? this.m.itens.filter(i => !this.m.favoritos.includes(i.num)).slice(-15).reverse() : [];
+    return `<h3 class="ct-t">Anúncios (Rubis de mentira: ${fmtTudo(k.rubi)})</h3>` + (k.anuncios.map(a => linha(nome(a.item), `${Mercado.valor(a.preco, a.moeda)}. ${a.meu ? 'Seu anúncio' : a.vend}`, a.meu ? bt('retira5', 'Retirar', a.id) + bt('robo5', 'Simular venda', a.id) : bt('compra5', 'Comprar', a.id, a.minha))).join('') || '<p class="mk-vazio">Nenhum anúncio. Clique em Criar anúncio de mentira.</p>') +
+      (L.length ? '<h3 class="ct-t">Sua mochila de teste (os últimos 15)</h3>' + L.map(i => linha(nome(i), RARITIES[i.r].name, bt('anuncia5', 'Anunciar', i.num))).join('') : '') +
+      (k.vendas.length ? '<h3 class="ct-t">Últimas compras e vendas</h3>' + k.vendas.map(x => linha(nome(x.item), x.vendi ? `Vendeu: recebeu ${Mercado.valor(x.preco - x.taxa, x.moeda)} (taxa ${fmtTudo(x.taxa)})` : `Comprou por ${Mercado.valor(x.preco, x.moeda)}`, '')).join('') : '');
+  },
   build() {
     const pega = Coin.prototype.collect; Coin.prototype.collect = function () { const c = Carteira.cmp; if (c && !this.gold) { if (CacaServidor.onde() === c.k) c.jogo += this.value; else c.saiu = true; } return pega.apply(this, arguments); };
     const pg = document.querySelector('#p-admin [data-page="rec"]'); if (!pg) return;
-    const f = document.createElement('fieldset'); f.innerHTML = '<legend>Carteira (teste)</legend><div class="ad-row"><button class="ad-btn gold">Abrir a carteira de teste</button></div><div class="ad-note">Etapas 1 a 4 do Gold no servidor, com saldo de mentira. Não mexe no seu personagem.</div>';
+    const f = document.createElement('fieldset'); f.innerHTML = '<legend>Carteira (teste)</legend><div class="ad-row"><button class="ad-btn gold">Abrir a carteira de teste</button></div><div class="ad-note">Etapas 1 a 5 do Gold no servidor, com saldo de mentira. Não mexe no seu personagem.</div>';
     f.querySelector('button').addEventListener('click', e => { e.currentTarget.blur(); this.abre(); }); pg.prepend(f);
   },
 };
