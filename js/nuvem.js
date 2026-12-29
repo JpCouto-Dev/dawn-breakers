@@ -331,9 +331,8 @@ const Nuvem = (() => {
       rk = document.createElement('div'); rk.id = 'ranking'; rk.className = 'overlay';
       rk.addEventListener('click', e => {
         const b = e.target.closest('[data-por]'); if (b) return abrirRanking(b.dataset.por);
-        if (e.target === rk || e.target.closest('[data-x]')) rk.remove();
+        if (e.target === rk || e.target.closest('[data-x]')) rk.remove(); // o Esc é com o PanelStack (js/ui.js)
       });
-      rk.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); rk.remove(); } });
     }
     document.getElementById('stage').appendChild(rk);
     const tab = (id, n) => `<button class="tc-btn ${id === por ? 'gold' : ''}" data-por="${id}">${n}</button>`;

@@ -939,6 +939,8 @@ const PanelStack = {
     // pega o ESC antes do jogo (fase de captura): se tiver painel aberto, fecha o último e o jogo nem vê a tecla
     addEventListener('keydown', e => {
       if (e.code !== 'Escape' || e.repeat || Input.capture) return;
+      const rk = document.getElementById('ranking'); // o ranking (js/nuvem.js) fica por cima de tudo: some primeiro, na Cidade, na caça e no título
+      if (rk) { rk.remove(); Sfx.play('ui'); e.preventDefault(); return e.stopImmediatePropagation(); }
       if (typeof Game === 'undefined' || Game.mode !== 'play') return;
       if (document.getElementById('notas')) return; // a janela de notas fecha primeiro (js/notas.js)
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
