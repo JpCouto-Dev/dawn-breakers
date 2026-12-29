@@ -17,6 +17,7 @@ const SKINS = [
   { id: 'prototipo', nome: 'Protótipo de Ferro', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-prototipo-v1.png', mini: 'img/outfits/mini-prototipo-v1.png',
     formas: ['prototipo-patriota', 'prototipo-rubro', 'prototipo-colosso', 'prototipo-platina'] },
   { id: 'brasa', nome: 'Aprendiz da Brasa', cls: 'mago', rar: 2, preco: 600, fim: null, src: 'img/outfits/mago-brasa-v1.png', mini: 'img/outfits/mini-brasa-v1.png' },
+  { id: 'carmesim', nome: 'Arquimaga Carmesim', cls: 'mago', rar: 3, preco: 900, fim: null, src: 'img/outfits/mago-carmesim-v1.png', mini: 'img/outfits/mini-carmesim-v1.png', fica: true, efeito: 'img/outfits/mago-carmesim-efeito-v1.png' },
   { id: 'profano', nome: 'Pálido Profano', cls: 'sacerdote', rar: 4, preco: 1200, fim: null, src: 'img/outfits/sacerdote-profano-v1.png', mini: 'img/outfits/mini-profano-v1.png' },
 ];
 // pranchas que um outfit veste durante a transformação (formas: uma por índice de TRANSFORMS). Não são outfits:
@@ -33,6 +34,7 @@ const SKIN_FORMAS = [
 ];
 // quadros em que a arte passa da caixa da classe: quanto alargar, [esq, cima, dir, baixo] (Hero.corta)
 const SKIN_FOLGA = {
+  carmesim: {idle0:[11,0,0,0],sombra0:[6,0,0,0],idle1:[12,0,0,0],idle2:[13,0,0,0],idle3:[15,0,0,0],idle4:[12,0,0,0],idle5:[10,0,0,0],run0:[0,1,2,0],run1:[0,1,0,0],run2:[0,1,1,0],run3:[0,1,0,0],run4:[0,2,1,0],run5:[0,2,0,0],run6:[0,2,0,0],run7:[0,2,0,0],run8:[0,2,0,0],run9:[0,2,2,0],run10:[0,2,1,0],run11:[0,1,0,0],jump1:[0,0,0,1],jump2:[0,0,0,8],jump3:[0,0,0,7],fall2:[0,7,0,0],dj2:[0,0,0,3],dj5:[6,0,0,5],land0:[0,14,0,0],land1:[0,0,7,0],land2:[0,0,12,0],lookUp0:[0,1,0,0],lookUp1:[0,2,0,0],lookUp2:[0,3,1,0],lookDown0:[0,3,0,0],lookDown1:[0,4,0,0],lookDown2:[0,3,0,0],atk00:[5,0,0,0],atk01:[0,2,0,0],atk05:[0,1,0,0],atk07:[0,0,12,0],up0:[4,0,1,0],up2:[4,0,0,0],up3:[6,0,0,0],up4:[1,0,2,0],down0:[0,1,0,0],down3:[0,2,0,0],down4:[0,2,7,0],hit0:[2,0,0,0],hit1:[0,4,0,0],hit2:[0,1,0,0],hit3:[1,0,0,0],death0:[0,2,0,0],death1:[0,7,0,0],death2:[0,9,0,0],death3:[0,9,0,0],death4:[0,7,0,0],death5:[10,0,0,0]},
   geraldinha: {run8:[0,0,2,0],run11:[0,0,2,0],jump0:[0,0,9,0],jump1:[0,0,8,1],jump2:[0,0,9,1],jump3:[0,1,9,1],fall0:[0,0,10,0],fall1:[0,0,11,0],fall2:[0,3,12,0],dj2:[3,0,0,0],dj3:[2,0,0,0],dj4:[5,0,0,0],land1:[0,0,14,0],land2:[0,0,12,0],lookDown1:[0,5,0,0],lookDown2:[0,7,0,0],atk07:[0,0,2,0],up0:[0,2,0,0],up3:[0,5,0,0],up4:[0,5,4,0],down0:[0,0,2,0],hit1:[0,0,4,0],hit2:[2,0,0,0],hit3:[3,0,4,0]},
   trovao: {idle3:[0,0,2,0],idle4:[0,0,4,0],idle5:[0,0,6,0],jump0:[0,0,6,0],jump1:[0,0,5,0],jump2:[0,0,6,0],jump3:[0,0,5,0],fall0:[0,0,8,0],fall1:[2,0,8,0],fall2:[0,0,9,0],dj2:[4,0,0,0],dj3:[3,0,0,0],dj4:[7,0,0,0],land1:[0,0,11,0],land2:[0,0,9,0],lookDown1:[0,3,0,0],lookDown2:[0,5,0,0],atk07:[3,0,1,0],up3:[0,3,0,0],up4:[0,2,1,0],hit3:[0,0,1,0],death0:[13,0,0,0],death1:[3,0,0,0],death2:[1,0,0,0],death3:[1,0,0,0]},
   'prototipo-patriota': {dj2:[0,7,0,0],dj3:[0,0,2,0],atk01:[0,0,6,0],atk02:[0,0,7,0],atk03:[0,0,4,0],up1:[0,0,3,0],hit1:[0,0,4,0],death2:[0,2,0,0],death5:[0,23,0,0],solto0:[0,3,0,0]},
@@ -89,20 +91,31 @@ const Skins = {
     const s = this.get(id) || SKIN_FORMAS.find(x => x.id === id), e = this.est[id]; if (!s) return Promise.resolve(false);
     if (e && e.st !== 'erro') return e.p;
     const n = this.est[id] = { st: 'indo', F: null };
-    n.p = Loader.img(s.src).then(im => {
-      Loader.itens.delete(s.src);
-      if (!im) throw new Error('não carregou ' + s.src);
+    n.p = Promise.all([Loader.img(s.src), s.efeito && Loader.img(s.efeito)]).then(([im, ef]) => {
+      Loader.itens.delete(s.src); if (s.efeito) Loader.itens.delete(s.efeito);
+      if (!im || (s.efeito && !ef)) throw new Error('não carregou ' + (im ? s.efeito : s.src));
       n.F = Hero.corta(s.cls, im, SKIN_TEXTO[id], SKIN_FOLGA[id]);
       for (const [a, i, j] of s.repete || []) n.F[a][i] = n.F[a][j];
       if (s.pe) for (const a in n.F) if (Array.isArray(n.F[a])) for (const q of n.F[a]) q.ay += s.pe;
       n.F.tam = s.tam || 1; n.F.fica = !!s.fica; // fica: o efeito pintado nos golpes não é apagado (o cabelo tem a mesma cor dele)
       // corte: matiz [de, até] do corte pintado, que ganha a cor do anel (Hero.golpeAnel); marca os quadros que têm corte
       if (s.corte) for (const [a, i0] of [['atk0', 2], ['up', 1], ['down', 2]]) n.F[a].forEach((q, i) => { if (i >= i0) q.ef = s.corte; });
+      if (ef) this.marca(s, n.F, Hero.corta(s.cls, ef, null, SKIN_FOLGA[id]));
       n.F.brilho = s.brilho;
       n.st = 'ok';
       this.pintaRetratos(); return true;
     }).catch(err => { n.st = 'erro'; n.t = Date.now(); console.error('Outfit ' + (s.nome || id) + ':', err.message); this.render(); return false; });
     return n.p;
+  },
+  // efeito: segunda imagem, na mesma grade, que marca onde está a magia pintada nos golpes. Para arte em que a roupa tem a cor
+  // da magia e a conta por cor (Hero.mascara) erra. É só essa parte que ganha a cor do anel e que some na pose das skills
+  marca(s, F, E) {
+    for (const a of ['atk0', 'up', 'down']) F[a].forEach((q, i) => {
+      const d = E[a][i].cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, q.w, q.h).data, m = new Uint8Array(q.w * q.h);
+      let tem = false; for (let p = 0; p < m.length; p++) if (d[p * 4 + 3] > 70) { m[p] = 1; tem = true; }
+      q.marca = m; if (tem) { q.ef = [0, 360]; q._corte = m; }
+    });
+    F._mao = Object.assign({}, Hero.maoDe(F, s.cls), { fwd: Hero.MAO[s.cls].fwd }); // para frente a magia sai da mão, não da explosão no chão
   },
   // quadros do outfit, ou null enquanto ele não chegou (aí sai o visual padrão, sempre com aviso na tela)
   anim(id) {

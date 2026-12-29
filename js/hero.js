@@ -151,6 +151,7 @@ const Hero = {
   // máscara do efeito num quadro: certo (2) entra; a cor dúbia (1) entra se for semitransparente (brilho) ou estiver
   // ligada a um efeito certo; no Guerreiro também o miolo claro do corte (até 4 px do efeito achado)
   mascara(q, F, cls) {
+    if (q.marca) return { m: q.marca, d: q.cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, q.w, q.h).data, w: q.w, h: q.h }; // outfit que já traz o efeito marcado (js/skins.js)
     const ef = this.efeito(F), w = q.cv.width, h = q.cv.height, N = w * h, m = new Uint8Array(N), t = new Uint8Array(N);
     const d = q.cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, st = [];
     for (let p = 0; p < N; p++) { const i = p * 4; if (!d[i + 3]) continue; const e = ef(d[i], d[i + 1], d[i + 2]); t[p] = e; if (e === 2 || (e === 1 && d[i + 3] < 250)) { m[p] = 1; st.push(p); }
