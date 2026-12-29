@@ -1044,10 +1044,15 @@ const Game = {
     this.mode = 'play';
     writeSave();
     UI.dirty = true; UI.full = true;
+    this.novato = true; // as dicas aparecem quando ele sai da Praça e começa a caçar (js/praca.js)
+  },
+  dicas() {
+    if (!this.novato) return; this.novato = false;
     setTimeout(() => UI.toast(`O modo AUTO está ligado: o ${Cls.def().name} caça sozinho`, 'info'), 1200);
     setTimeout(() => UI.toast('Aperte qualquer tecla de jogo para assumir o controle', 'info'), 4200);
   },
   continueGame() {
+    this.novato = false;
     const s = readSave();
     if (!s) return this.newGame();
     S = s;

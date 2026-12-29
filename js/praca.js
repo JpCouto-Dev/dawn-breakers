@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================
 //  Praça do Amanhecer (pedido do JP, 2026-12-29): lugar visto de cima onde os jogadores online se encontram.
-//  Abre por cima da tela do jogo, pelo botão Praça da barra. Quem está na praça não caça: sem XP, item nem Gold,
+//  Todo mundo começa por ela ao entrar no jogo; depois, pelo botão Praça da barra. Abre por cima da tela do jogo. Quem está na praça não caça: sem XP, item nem Gold,
 //  nem do servidor, nem de tempo fora se fechar o jogo aqui (pedido do JP). A caçada volta de onde parou ao sair.
 //  Quem está na praça vem da presença do canal de tempo real do Supabase; o andar vai por mensagem só quando muda a
 //  direção, quando para e a cada 1,2 s andando (os outros calculam o meio do caminho), para gastar pouco do plano.
@@ -22,6 +22,7 @@ const Praca = (() => {
     { nome: 'Alquimista', x: 1112, y: 792, tom: -90, v: 1, barraca: 1, fala: 'Não encoste nos vidros, por favor. Ainda estou testando.' }];
 
   let aberta = false, box = null, cv, out, chao, luzes, pecas = null, luz = [], placas = [], raf = 0, ult = 0, cam = { x: 0, y: 0, z: 1 };
+  let deve = null; // personagem que chegou com caçada aberta no servidor, de quando o jogo estava fechado
   let eu = null, gente = new Map(), alvo = null, quer = null, dlg = null;
   let sb = null, uid = null, canal = null, sala = 1, ligado = false, desde = 0, env = { t: 0, vx: 0, vy: 0 }, marca = '', marcaT = 0, falouT = 0;
   const teclas = new Set();
@@ -253,10 +254,10 @@ const Praca = (() => {
   function cria() {
     box = document.createElement('div'); box.id = 'praca';
     box.innerHTML = `<canvas></canvas><div class="pr-topo"><b class="pr-t"></b><small class="pr-s" role="status"></small></div>
-      <button class="pr-sai" title="Voltar para a caçada (Esc)">Voltar</button><small class="pr-caca"></small>
+      <button class="pr-sai" title="Sair da Praça e caçar (Esc)">Ir caçar</button><small class="pr-caca"></small>
       <button class="pr-npc"><kbd>E</kbd><span></span></button><div class="pr-dlg"><b></b><p></p><button>Fechar</button></div>`;
     document.getElementById('stage').append(box); cv = box.querySelector('canvas'); out = cv.getContext('2d');
-    box.querySelector('.pr-sai').addEventListener('click', sair);
+    box.querySelector('.pr-sai').addEventListener('click', () => sair());
     box.querySelector('.pr-npc').addEventListener('click', e => { e.currentTarget.blur(); if (box.perto) conversa(box.perto); });
     box.querySelector('.pr-dlg button').addEventListener('click', () => { dlg = null; pinta(); });
     // clique ou toque: anda até lá; em cima de um NPC, vai até ele e conversa
@@ -266,28 +267,34 @@ const Praca = (() => {
       const a = quer ? { x: quer.x, y: quer.y + (quer.barraca ? 60 : 40) } : { x, y }; alvo = { x: num(a.x, LIMITE.x0, LIMITE.x1, 800), y: num(a.y, LIMITE.y0, LIMITE.y1, 700), menor: 1e9, t: 0, lado: 0 }; pinta();
     });
   }
-  function entrar() {
-    if (aberta) return sair();
-    if (Game.mode !== 'play') return UI.toast('Entre no jogo com um personagem primeiro', 'warn');
+  function entrar(chegou) { // chegou: acabou de entrar no jogo (a janela do tempo fora pode estar aberta)
+    if (aberta) return chegou ? null : sair();
+    if (Game.mode !== 'play' && !(chegou && Game.mode === 'popup')) return UI.toast('Entre no jogo com um personagem primeiro', 'warn');
     if (Game.pvp || Game.arena) return UI.toast('Termine a luta antes de ir para a Praça', 'warn');
     if (!pecas) monta(); if (!box) cria();
     let x, y; do { x = 620 + Math.random() * 360; y = 700 + Math.random() * 80; } while (!livre(x, y));
     eu = { x, y, vx: 0, vy: 0, v: Math.random() < .5, get cls() { return CLS; }, get out() { return Outfits.of(); }, get nome() { return (Slots.get() || {}).name || ''; }, get nivel() { return S.level; } };
     writeSave(); Store.set(Slots.k('musgo_online'), ''); // fechou o jogo na praça: não conta como tempo caçando
+    deve = chegou && Nuvem.logado && S.sv && S.sv.marca ? SLOT : null;
     CacaServidor.fora = 14; // o servidor para de pagar a hunt no próximo segundo, sem a espera de quem só passa por uma porta
     aberta = true; desde = Date.now(); sala = 1; alvo = quer = dlg = null; teclas.clear(); env = { t: 0, vx: 0, vy: 0 };
     document.body.classList.add('na-praca'); document.getElementById('nav-praca').classList.add('on'); Chat.canal('local');
     entraCanal(); pinta(); ult = performance.now(); raf = requestAnimationFrame(quadro);
   }
   function sair() {
-    if (!aberta) return; aberta = false; if (Game.mode !== 'title' && !Clientes.parado) Store.set(Slots.k('musgo_online'), SLOT || ''); cancelAnimationFrame(raf); saiCanal(); teclas.clear(); dlg = null; box.perto = null;
+    if (!aberta) return; aberta = false; if (Game.mode !== 'title' && !Clientes.parado) Store.set(Slots.k('musgo_online'), SLOT || ''); deve = null; if (Game.mode === 'play') Game.dicas(); cancelAnimationFrame(raf); saiCanal(); teclas.clear(); dlg = null; box.perto = null;
     document.body.classList.remove('na-praca'); document.getElementById('nav-praca').classList.remove('on');
+  }
+  // chegou direto na praça: pede ao servidor o que rendeu com o jogo fechado; a hunt abre e, como ele não está nela, para no segundo seguinte
+  function acerta() {
+    const C = CacaServidor; if (!deve || C.ocupado || C.espera) return; if (deve !== SLOT || C.r) { deve = null; return; }
+    if (Game.mode === 'play' && Nuvem.logado && HUNTS.includes(World.id)) C.cacar([Nuvem.uid, SLOT, World.id, Game.huntD()].join('|')).then(() => { if (C.r || !C.espera) deve = null; });
   }
   setInterval(() => {
     if (!aberta) return;
     if (Game.mode === 'title' || Game.pvp || Clientes.parado) return sair(); // trocou de personagem, aceitou duelo ou a conta abriu em outro lugar
     if ((Nuvem.logado ? Nuvem.uid : null) !== (canal ? uid : null)) entraCanal();
-    marcaLugar(); pinta();
+    acerta(); marcaLugar(); pinta();
   }, 1000);
   document.addEventListener('visibilitychange', () => { if (aberta && document.hidden) { teclas.clear(); alvo = quer = null; eu.vx = eu.vy = 0; eu.corre = false; env.t = 0; manda(); } });
 

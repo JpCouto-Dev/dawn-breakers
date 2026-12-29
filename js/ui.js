@@ -957,6 +957,7 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
     this._res = null;
     if (cont && readSave()) Game.continueGame(); else Game.newGame();
     Skins.entrou(); this.drawPortraits(); // depois de abrir o save: o outfit está nele
+    Praca.entrar(true); // todo mundo começa pela Praça (pedido do JP, 2026-12-29)
   },
 };
 
