@@ -18,7 +18,7 @@ const Invocar = {
     for (const id in MOBS_SATO.skins) if (base[id]) L[id] = { nome: MOBS_SATO.skins[id].nome, kind: base[id], skin: id, novo: true };
     return L;
   },
-  vivos() { return Game.enemies.filter(e => e.invocado && !e.dead); },
+  vivos() { return Game.enemies.filter(e => e.invocado && !e.elite && !e.dead); },
   // chão livre mais perto, começando pela frente do personagem: [tx, ty] do bloco vazio em cima do chão
   lugar(n) {
     const p = Game.player, livre = (x, y) => !World.isSolid(x, y) && !World.isDoor(World.at(x, y)) && World.at(x, y) !== '^';
@@ -53,8 +53,10 @@ const Invocar = {
   },
   remove() {
     const v = this.vivos(); for (const e of v) e.dead = true;
+    if (Elite.a && Elite.a.teste) { v.push(Elite.e); Elite.some(); } // o de verdade fica
     Game.enemies = Game.enemies.filter(e => !e.dead); Admin.done(v.length ? `${v.length} invocado${v.length > 1 ? 's' : ''} removido${v.length > 1 ? 's' : ''}` : 'nenhum monstro invocado aqui');
   },
+  elite() { const erro = Game.mode !== 'play' ? 'Entre no jogo primeiro' : Elite.testa(); if (erro) UI.toast(erro, 'warn'); },
   build() {
     const p = document.getElementById('p-admin'); if (!p) return;
     const b = document.createElement('button'); b.className = 'ad-tab'; b.dataset.tab = 'mob'; b.textContent = 'Monstros'; p.querySelector('.ad-tabs').appendChild(b);
@@ -68,9 +70,13 @@ const Invocar = {
       </div>
       <div class="ad-row"><button class="ad-btn gold" data-inv="vai">Invocar</button><button class="ad-btn" data-inv="tira">Remover invocados</button></div>
       <div class="ad-note">Aparecem perto do personagem. Não dão XP, Gold nem itens, e somem ao sair da sala.</div>
+    </fieldset>
+    <fieldset><legend>Elite marcado</legend>
+      <div class="ad-row"><button class="ad-btn gold" data-inv="elite">Invocar Elite</button></div>
+      <div class="ad-note">Aparece longe de você, por 40 s, como o de verdade, mas não dá prêmio. O AUTO não ataca ele.</div>
     </fieldset>`;
     p.querySelector('.pb').appendChild(g);
-    g.addEventListener('click', e => { const t = e.target.closest('[data-inv]'); if (t) { t.blur(); this[t.dataset.inv === 'vai' ? 'invoca' : 'remove'](); } });
+    g.addEventListener('click', e => { const t = e.target.closest('[data-inv]'); if (t) { t.blur(); this[{ vai: 'invoca', tira: 'remove', elite: 'elite' }[t.dataset.inv]](); } });
   },
 };
 

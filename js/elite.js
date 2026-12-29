@@ -8,15 +8,26 @@ const Elite = {
   e: null, a: null, k: '', fim: 0, feitos: new Set(), envia: null, hud: null, n: 0,
   CLASSE: { c: Crawler, f: Flyer, s: Hopper, v: Wasp, g: Golem },
   resta() { return Math.max(0, (this.fim - performance.now()) / 1000); },
+  // Elite de teste do ADMIN (pedido do Sato, 2026-12-29): igual ao de verdade, mas o servidor não sabe dele e não dá prêmio. Vale sem conta
+  lugar() { return Game.mode !== 'title' && World.room && !Game.pvp && !Game.arena && HUNTS.includes(World.id) ? ['teste', SLOT, World.id, Game.huntD()].join('|') : ''; },
+  testa() {
+    const k = this.lugar(); if (!k) return 'Vá para uma hunt para invocar o Elite';
+    if (Game.player.state !== 'normal') return 'Espere o personagem voltar ao normal';
+    if (this.a && !this.a.teste) return 'Já tem um Elite de verdade nesta hunt';
+    if (this.a) this.some();
+    this.nasce({ n: 'teste', teste: true }, { slot: SLOT, k }, 40);
+    return this.a ? '' : 'Esta hunt não tem lugar para o Elite';
+  },
   // a cada segundo: vê se chegou a hora de um, ou se o de agora acabou
   segundo() {
     const C = CacaServidor, r = C.r;
-    if (this.a && this.k !== C.onde()) this.some();
+    if (this.a && this.k !== (this.a.teste ? this.lugar() : C.onde())) this.some();
     else if (this.a && !this.resta()) { UI.toast('O Elite foi embora', 'warn'); this.some(); }
     else if (this.a && !Game.enemies.includes(this.e) && !this.e.dead) Game.enemies.push(this.e); // a sala recarregou (renasceu)
     if (this.envia) this.manda();
-    if (!this.a && r && C.ativo() && Game.mode === 'play' && Game.player.state === 'normal') {
+    if ((!this.a || this.a.teste) && r && C.ativo() && Game.mode === 'play' && Game.player.state === 'normal') {
       const t = C.passou(), a = (r.elites || []).find(x => x.em <= t && x.em + x.dura - 5 > t && !this.feitos.has(r.slot + x.n)); // com menos de 5 s não vale a pena
+      if (a && this.a) this.some(); // o de verdade tira o de teste
       if (a) this.nasce(a, r, a.em + a.dura - t);
     }
     this.pinta();
@@ -53,6 +64,7 @@ const Elite = {
   },
   venceu() {
     FX.burst(this.e.cx, this.e.cy, 40, ['#ff4a4a', '#ffd23a', '#ffffff'], { speed: 3.5, life: 45, glow: true }); Game.shake = 6; Sfx.play('relic');
+    if (this.a.teste) { this.e = this.a = null; this.pinta(); return UI.toast('Elite de teste derrotado (sem prêmio)', 'gold'); }
     this.envia = { n: this.a.n, k: this.k, slot: this.slot, ate: performance.now() + 120000, espera: 0 }; this.e = this.a = null; this.pinta(); this.manda();
   },
   // avisa o servidor. Sem internet, tenta de novo por 2 minutos
