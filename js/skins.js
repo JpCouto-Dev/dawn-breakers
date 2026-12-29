@@ -17,7 +17,7 @@ const SKINS = [
   { id: 'prototipo', nome: 'Protótipo de Ferro', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-prototipo-v1.png', mini: 'img/outfits/mini-prototipo-v1.png',
     formas: ['prototipo-patriota', 'prototipo-rubro', 'prototipo-colosso', 'prototipo-platina'] },
   { id: 'brasa', nome: 'Aprendiz da Brasa', cls: 'mago', rar: 2, preco: 600, fim: null, src: 'img/outfits/mago-brasa-v1.png', mini: 'img/outfits/mini-brasa-v1.png' },
-  { id: 'carmesim', nome: 'Arquimaga Carmesim', cls: 'mago', rar: 3, preco: 900, fim: null, src: 'img/outfits/mago-carmesim-v2.webp', mini: 'img/outfits/mini-carmesim-v2.png' },
+  { id: 'carmesim', nome: 'Arquimaga Carmesim', cls: 'mago', rar: 3, preco: 900, fim: null, src: 'img/outfits/mago-carmesim-v3.webp', mini: 'img/outfits/mini-carmesim-v2.png' },
   { id: 'profano', nome: 'Pálido Profano', cls: 'sacerdote', rar: 4, preco: 1200, fim: null, src: 'img/outfits/sacerdote-profano-v1.png', mini: 'img/outfits/mini-profano-v1.png' },
 ];
 // pranchas que um outfit veste durante a transformação (formas: uma por índice de TRANSFORMS). Não são outfits:
