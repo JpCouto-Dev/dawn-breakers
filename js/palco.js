@@ -10,7 +10,7 @@ const Palco = {
   // arte grande de cada classe (pedido do Sato, 2026-12-29), todas no mesmo recorte de 900x894: X e Y = entre os pés, no chão; ALT = altura no palco.
   // Quem está com um outfit continua com o boneco do jogo, para o outfit aparecer
   ARTE: { X: 450, Y: 868, ALT: .66, ROSTO: [228, 46, 445] },
-  arte(cls, out) { if (out || !CLASSES[cls]) return null; const im = Loader.el(`img/selecao/${cls}.webp?v=1`); return im.complete && im.naturalWidth ? im : null; },
+  arte(cls, out) { if (out || !CLASSES[cls]) return null; const im = Loader.el(`img/selecao/${cls}.webp?v=2`); return im.complete && im.naturalWidth ? im : null; },
   monta() {
     const t = this.t = document.getElementById('title'), j = t.querySelector('.en-jan');
     this.cv = document.getElementById('tp-heroi'); this.g = this.cv.getContext('2d');
