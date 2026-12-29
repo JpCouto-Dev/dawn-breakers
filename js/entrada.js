@@ -5,7 +5,7 @@
 //  A conta em si (entrar, criar, sessão) é de js/nuvem.js. O vídeo baixa quando as imagens do jogo já chegaram, com o loading ainda na frente.
 // ============================================================
 const Entrada = {
-  FOTO: 'img/loading/pantano.webp?v=1', VIDEO: 'img/cenarios/pantano/fundo.mp4?v=1', CRUZA: 1.4,
+  FOTO: 'img/loading/pantano.webp?v=1', VIDEO: 'img/cenarios/pantano/fundo.mp4?v=1', CRUZA: 3,
   box: null, modo: 'entrar',
   get aberta() { return !!this.box; },
 
@@ -17,7 +17,7 @@ const Entrada = {
     const title = document.getElementById('title'); title.after(b); title.inert = true;
     b.addEventListener('click', e => {
       const a = (e.target.closest('[data-en]') || {}).dataset; if (!a) return;
-      if (a.en === 'sem') this.fecha();
+      if (a.en === 'sem') { Clientes.conta('local'); Slots.troca(''); UI.showTitle(); this.fecha(); } // relê: outra aba pode ter levado personagens para a conta dela
       else if (a.en === 'rank') Nuvem.abrirRanking();
       else if (a.en !== this.modo) { this.modo = a.en; this.pinta(); }
     });
@@ -72,14 +72,17 @@ const Entrada = {
     this.ocupado = false; f.classList.remove('espera');
   },
 
-  // Pântano em vídeo: dois tocadores do mesmo arquivo, o fim de um se mistura com o começo do outro
+  // Pântano em vídeo: dois tocadores do mesmo arquivo. Nos últimos CRUZA segundos de um, o outro começa por cima dele e
+  // aparece aos poucos (mesmo tempo do transition de .en-fundo video no CSS). Uma vez só por volta: timeupdate chama várias
   async anima() {
     const b = this.box; if (!b || !Cenarios.animado) return;
     const vs = [0, 1].map(() => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; return v; });
     const [a, z] = vs, fundo = b.querySelector('.en-fundo');
+    let trocando = false;
     const passa = (de, para) => de.addEventListener('timeupdate', () => {
-      if (!de.classList.contains('on') || !de.duration || de.duration - de.currentTime > this.CRUZA || this.box !== b) return;
-      para.currentTime = 0; para.play().catch(() => { }); fundo.append(para); para.offsetWidth; para.classList.add('on'); setTimeout(() => de.classList.remove('on'), this.CRUZA * 1000);
+      if (trocando || this.box !== b || !de.classList.contains('on') || !de.duration || de.duration - de.currentTime > this.CRUZA + .25 || para.readyState < 2) return;
+      trocando = true; de.style.zIndex = 0; para.style.zIndex = 1; para.play().catch(() => { }); para.classList.add('on');
+      setTimeout(() => { trocando = false; if (this.box !== b) return; de.classList.remove('on'); de.pause(); de.currentTime = 0; }, this.CRUZA * 1000 + 100); // já coberto: volta ao começo para a próxima
     });
     passa(a, z); passa(z, a);
     a.addEventListener('playing', () => { a.classList.add('on'); if (!z.src) z.src = this.VIDEO; }, { once: true });
@@ -91,4 +94,4 @@ const Entrada = {
   },
 };
 // sem servidor vai direto para a escolha de personagem
-Loader.aoCarregar(() => { if (Nuvem.cliente) Entrada.abre(); });
+Loader.aoCarregar(async () => { await Clientes.vaga(); if (Nuvem.cliente) Entrada.abre(); else Clientes.conta('local'); });
