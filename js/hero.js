@@ -118,7 +118,7 @@ const Hero = {
     }
   },
   build(cls, im) { this.cache['anim:' + cls] = this.HQ[cls] ? this.cortaHQ(this.HQ[cls], im) : this.corta(cls, im); },
-  cortaHQ({ dn, MASC, Q, mao }, im) {
+  cortaHQ({ dn, MASC, Q, mao, passo }, im) {
     const out = {}, ler = (x, y, w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x, y, w, h, 0, 0, w, h); return cv; };
     for (const a in Q) out[a] = Q[a].map(([x, y, w, h, ax, ay]) => {
       const cv = ler(x, y, w, h), d = ler(x, y + MASC, w, h).getContext('2d').getImageData(0, 0, w, h).data, azul = new Uint8Array(w * h), marca = new Uint8Array(w * h);
@@ -126,7 +126,7 @@ const Hero = {
       cv.dn = dn; return { cv, ax, ay, w: w / dn, h: h / dn, azul, marca };
     });
     out.solto.forEach((q, i) => { out[this.SOLTO[i]] = q; });
-    out._mao = mao; return out;
+    out._mao = mao; out.passo = passo; return out;
   },
   // recorta uma prancha na grade da classe (a padrão ou a de um outfit, js/skins.js). texto = pedaços de cada
   // quadro em que aparece a etiqueta da prancha, deixados de fora. folga = quanto alargar a caixa de um quadro
@@ -360,8 +360,8 @@ const Hero = {
       return at(F.fall, p.vy < 3 ? 0 : p.vy < 5 ? 1 : 2);
     }
     if (p._land > 0) return at(F.land, (6 - p._land) / 2);
-    // corrida: os passos acompanham a distância andada (12 quadros = 96 px do mapa)
-    if (me ? p._moving : Math.abs(p.vx) > .1) return F.run[Math.floor(me ? (p._runD || 0) / 8 : t / 4) % F.run.length];
+    // corrida: os passos acompanham a distância andada (8 px do mapa por quadro, ou o 'passo' da arte)
+    if (me ? p._moving : Math.abs(p.vx) > .1) return F.run[Math.floor(me ? (p._runD || 0) / (F.passo || 8) : t * 2 / (F.passo || 8)) % F.run.length];
     if (me && Input.held('up')) return at(F.lookUp, this.desde(p, 'cima') / 5);
     if (me && Input.held('down')) return at(F.lookDown, this.desde(p, 'baixo') / 5);
     // parado: fica um tempo no quadro de pausa e respira (os outros 5, na ordem da prancha)

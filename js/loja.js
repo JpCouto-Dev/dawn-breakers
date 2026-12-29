@@ -394,10 +394,10 @@ const Loja = {
     if (!F || !cv) return;
     if (c) c.classList.add('corre');
     this.anima();
-    let a = 'run', i = Math.floor(t / 1000 * 60 * RUN / 8);
+    let a = 'run', i = Math.floor(t / 1000 * 60 * RUN / (F.passo || 8));
     if (det && D.acao) { // Experimentar: parado, correndo, golpe, pulo
       if (!D.t0) D.t0 = t;
-      const seq = [['idle', 130, 1], ['run', 66, 2], ['atk0', 75, 1], ['idle', 130, .5], ['atk0', 75, 1], ['jump', 90, 1], ['fall', 90, 1]].filter(q => F[q[0]] && F[q[0]].length).map(([k, ms, v]) => [k, ms, Math.max(1, Math.round(F[k].length * v))]);
+      const seq = [['idle', 130, 1], ['run', 66 * (F.passo || 8) / 8, 2], ['atk0', 75, 1], ['idle', 130, .5], ['atk0', 75, 1], ['jump', 90, 1], ['fall', 90, 1]].filter(q => F[q[0]] && F[q[0]].length).map(([k, ms, v]) => [k, ms, Math.max(1, Math.round(F[k].length * v))]);
       let r = (t - D.t0) % seq.reduce((s, q) => s + q[1] * q[2], 0);
       for (const [k, ms, n] of seq) { if (r < ms * n) { a = k; i = Math.floor(r / ms); break; } r -= ms * n; }
     }
