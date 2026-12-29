@@ -1044,7 +1044,7 @@ const Game = {
     this.mode = 'play';
     writeSave();
     UI.dirty = true; UI.full = true;
-    this.novato = true; // as dicas aparecem quando ele sai da Praça e começa a caçar (js/praca.js)
+    this.novato = true; // as dicas aparecem quando ele sai da Cidade e começa a caçar (js/cidade.js)
   },
   dicas() {
     if (!this.novato) return; this.novato = false;

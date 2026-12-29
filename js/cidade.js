@@ -1,8 +1,9 @@
 'use strict';
 // ============================================================
 //  Cidade do Amanhecer (pedido do Sato, 2026-12-29): cidade vertical, vista de lado, onde os jogadores online se encontram.
-//  Abre por cima da tela do jogo, pelo botão Cidade da barra; como na Praça (js/praca.js), quem está nela não caça,
-//  e só sai quem escolhe uma área em Hunts ou um chefe em Bosses (ou vai para a Praça).
+//  Todo mundo começa por ela ao entrar no jogo; depois, pelo botão Cidade da barra. Abre por cima da tela do jogo. Quem está nela não caça
+//  (sem XP, item nem Gold, nem do servidor, nem de tempo fora se fechar o jogo aqui),
+//  e só sai quem escolhe uma área em Hunts ou um chefe em Bosses.
 //  A arte são duas imagens (img/cidade): o fundo, que anda mais devagar, e a cidade. Medidas em unidades do mundo (3600 x 3500),
 //  as mesmas da arte; o chão de cada lugar está em CHAO. Prédio com "abre" leva a uma janela que já existe no jogo.
 //  Tempo real: cada um manda só o que mudou (direção, pulo, queda) e a posição; os outros repetem a mesma física aqui.
@@ -33,7 +34,8 @@ const Cidade = (() => {
 
   let aberta = false, box = null, cv, out, fundo = null, cidade = null, arte = null, raf = 0, ult = 0, cam = { x: 0, y: 0, z: 1 };
   let eu = null, gente = new Map(), alvo = null, perto = null, ver = Math.max(0, Math.min(2, +Store.get('db_cidade_ver') || 0));
-  let sb = null, uid = null, canal = null, sala = 1, ligado = false, desde = 0, env = { t: 0, d: 0, parado: true }, marca = '', marcaT = 0, falouT = 0, deve = null;
+  let sb = null, uid = null, canal = null, sala = 1, ligado = false, desde = 0, env = { t: 0, d: 0, parado: true }, marca = '', marcaT = 0, falouT = 0;
+  let deve = null, adiantou = false; // deve: personagem que chegou com caçada aberta no servidor, de quando o jogo estava fechado
   const teclas = new Set();
   const num = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
   const $q = s => box.querySelector(s);
@@ -124,7 +126,7 @@ const Cidade = (() => {
   }
 
   // ---------- desenho ----------
-  // só baixa na primeira visita (uns 2 MB)
+  // uns 2 MB: baixa depois que o jogo carregou
   function carrega() {
     return arte || (arte = Promise.all(['fundo', 'cidade'].map(n => new Promise((ok, erro) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => { }) : Promise.resolve()).then(() => ok(i)); i.onerror = () => erro(new Error(n)); i.src = `img/cidade/${n}.webp?v=1`; })))
       .then(([a, b]) => { fundo = a; cidade = b; if (box) pinta(); }).catch(e => { arte = null; throw e; }));
@@ -210,11 +212,11 @@ const Cidade = (() => {
       const l = eu.chao && LUGARES.find(l => l.r !== 0 && l.y === eu.y && Math.abs(x - l.x) < (l.r || 120) && y < l.y + 10 && y > l.y - 260) || null; alvo = { x: num(l ? l.x : x, 30, LW - 30, eu.x), y: eu.y, l };
     });
   }
-  function entrar() {
-    if (aberta) return UI.toast('Você já está na Cidade. Para caçar, abra Hunts e escolha a área', 'info');
-    if (Game.mode !== 'play') return UI.toast('Entre no jogo com um personagem primeiro', 'warn');
+  function entrar(chegou) { // chegou: acabou de entrar no jogo (a janela do tempo fora pode estar aberta)
+    if (aberta) return chegou ? null : UI.toast('Você já está na Cidade. Para caçar, abra Hunts e escolha a área', 'info');
+    if (Game.mode !== 'play' && !(chegou && Game.mode === 'popup')) return UI.toast('Entre no jogo com um personagem primeiro', 'warn');
     if (Game.pvp || Game.arena) return UI.toast('Termine a luta antes de ir para a Cidade', 'warn');
-    deve = Praca.aberta ? Praca.deve : null; if (Praca.aberta) Praca.sair(); // veio da Praça antes de o servidor acertar o tempo fora: a conta continua aqui
+    deve = chegou && Nuvem.logado && S.sv && S.sv.marca ? SLOT : null;
     if (!box) cria(); carrega().catch(() => { UI.toast('A cidade não abriu. Confira a internet e tente de novo.', 'warn'); if (aberta && !cidade) sair(); });
     eu = novo(1810 + (Math.random() < .5 ? -1 : 1) * (170 + Math.random() * 200), PISO);
     // sempre a classe, o outfit e o nível de agora
@@ -229,12 +231,13 @@ const Cidade = (() => {
     if (!aberta) return; aberta = false; if (Game.mode !== 'title' && !Clientes.parado) Store.set(Slots.k('musgo_online'), SLOT || ''); deve = null; if (Game.mode === 'play') Game.dicas(); cancelAnimationFrame(raf); saiCanal(); teclas.clear(); perto = null; $q('.cd-lista').hidden = true;
     document.body.classList.remove('na-cidade', 'cd-lista-on'); document.getElementById('nav-cidade').classList.remove('on');
   }
-  // o mesmo acerto da Praça: o que rendeu com o jogo fechado
+  // chegou direto na cidade: pede ao servidor o que rendeu com o jogo fechado; a hunt abre e, como ele não está nela, para no segundo seguinte
   function acerta() {
     const C = CacaServidor; if (!deve || C.ocupado || C.espera) return; if (deve !== SLOT || C.r) { deve = null; return; }
     if (Game.mode === 'play' && Nuvem.logado && HUNTS.includes(World.id)) C.cacar([Nuvem.uid, SLOT, World.id, Game.huntD()].join('|')).then(() => { if (C.r || !C.espera) deve = null; });
   }
   setInterval(() => {
+    if (!adiantou && Loader.aberto) { adiantou = true; carrega().catch(() => { }); } // já baixa a arte enquanto a pessoa entra na conta
     if (!aberta) return;
     if (Game.mode === 'title' || Game.pvp || Game.arena || Clientes.parado) return sair(); // trocou de personagem, aceitou duelo ou a conta abriu em outro lugar
     if ((Nuvem.logado ? Nuvem.uid : null) !== (canal ? uid : null)) entraCanal();
@@ -272,7 +275,6 @@ const Cidade = (() => {
   Game.travel = function () { const r = viaja.apply(this, arguments); if (aberta && this.fade.phase) sair(); return r; };
   Game.enterBoss = function () { const r = chefe.apply(this, arguments); if (aberta && this.arena) sair(); return r; };
   document.getElementById('nav-cidade').addEventListener('click', e => { e.currentTarget.blur(); Sfx.play('ui'); entrar(); });
-  document.getElementById('nav-praca').addEventListener('click', () => { if (aberta) sair(); }, true);
 
   return { entrar, sair, fala, vai, CHAO, LUGARES, novo, passo, PULO, PULO2, get aberta() { return aberta; }, get eu() { return eu; }, get gente() { return gente; }, get pronta() { return !!cidade; } };
 })();
