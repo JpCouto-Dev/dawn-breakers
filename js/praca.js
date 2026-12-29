@@ -307,9 +307,9 @@ const Praca = (() => {
     if (!aberta || Input.capture || Game.mode !== 'play' || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
     const M = Input.map, eh = a => M[a] && M[a].includes(e.code), dir = ['left', 'right', 'up', 'down'].find(eh);
     if (dir) { teclas.add(dir); dlg && (dlg = null, pinta()); }
-    else if (e.code === 'Escape') { dlg = null; pinta(); }
+    else if (e.code === 'Escape') { if (!dlg) return; dlg = null; pinta(); } // fecha a conversa; sem ela, segue como no jogo: fecha a janela aberta ou abre o menu
     else if (e.code === 'KeyE') { if (dlg) { dlg = null; pinta(); } else if (box.perto) conversa(box.perto); }
-    else if (!['jump', 'attack', 'dash', 'heal', 'skill', 'skill2', 'pause'].some(eh)) return;
+    else if (!['jump', 'attack', 'dash', 'heal', 'skill', 'skill2'].some(eh)) return;
     else if (e.target && e.target.closest && e.target.closest('button') && e.code === 'Space') { e.stopImmediatePropagation(); return; } // espaço num botão em foco continua clicando
     e.preventDefault(); e.stopImmediatePropagation();
   }, true);

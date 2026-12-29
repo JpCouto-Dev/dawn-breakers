@@ -246,11 +246,11 @@ const Cidade = (() => {
   addEventListener('keydown', e => {
     if (!aberta || Input.capture || Game.mode !== 'play' || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
     const M = Input.map, eh = a => M[a] && M[a].includes(e.code);
-    if (e.code === 'Escape') { if (PanelStack.list.length || document.querySelector('.overlay:not(.hidden)')) return; } // com janela aberta, o Esc fecha a janela; sem, não faz nada
+    if (e.code === 'Escape') { if ($q('.cd-lista').hidden) return; $q('.cd-ir').click(); } // fecha a lista "Ir para"; sem ela, segue como no jogo: fecha a janela aberta ou abre o menu
     else if (e.code === 'KeyE') { if (!e.repeat) entra(); }
     else {
       const a = ['left', 'right', 'up', 'down', 'jump', 'dash'].find(eh);
-      if (!a) { if (!['attack', 'heal', 'skill', 'skill2', 'pause'].some(eh)) return; }
+      if (!a) { if (!['attack', 'heal', 'skill', 'skill2'].some(eh)) return; }
       else if (e.target && e.target.closest && e.target.closest('button') && e.code === 'Space') { e.stopImmediatePropagation(); return; } // espaço num botão em foco continua clicando
       else if (!e.repeat) { teclas.add(a); aperta(a); }
     }
