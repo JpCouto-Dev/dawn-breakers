@@ -8,7 +8,7 @@
 //  Os NPCs só cumprimentam: a função de cada um ainda vai ser decidida. Medidas em unidades do mundo (1600 x 900); a arte é desenhada na metade.
 // ============================================================
 const Praca = (() => {
-  const W = 800, H = 450, LW = W * 2, LH = H * 2, VEL = 230, POR_SALA = 30, FALA_T = 6000;
+  const W = 800, H = 450, LW = W * 2, LH = H * 2, VEL = 230, PASSO = 95 /* ms por quadro: passo de quem anda */, POR_SALA = 30, FALA_T = 6000;
   const LIMITE = { x0: 40, x1: 1560, y0: 112, y1: 880 };
   // o que barra o caminho, na altura dos pés: [x0, y0, x1, y1] ou [cx, cy, rx, ry, 'e']
   const SOLIDO = [[40, 60, 432, 424], [1168, 60, 1552, 424], [536, 264, 26, 14, 'e'], [1068, 264, 26, 14, 'e'], [446, 378, 522, 424], [1086, 398, 1158, 458], [800, 470, 114, 54, 'e'],
@@ -20,6 +20,8 @@ const Praca = (() => {
     { nome: 'Ferreiro', cls: 'arqueiro', x: 1424, y: 656, tom: -95, v: 1, barraca: 1, fala: 'O carvão ainda não chegou. Passe aqui outro dia.' },
     { nome: 'Feirante', x: 488, y: 792, tom: 125, barraca: 1, fala: 'Fruta fresquinha! Quer dizer... quando a feira abrir.' },
     { nome: 'Alquimista', x: 1112, y: 792, tom: -90, v: 1, barraca: 1, fala: 'Não encoste nos vidros, por favor. Ainda estou testando.' }];
+
+  for (const n of NPCS) n.fase = n.x * 7;
 
   let aberta = false, box = null, cv, out, chao, luzes, pecas = null, luz = [], placas = [], raf = 0, ult = 0, cam = { x: 0, y: 0, z: 1 };
   let deve = null; // personagem que chegou com caçada aberta no servidor, de quando o jogo estava fechado
@@ -204,7 +206,8 @@ const Praca = (() => {
   // ---------- desenho ----------
   function boneco(p, t) {
     const cls = p.cls || 'mago', F = Hero.anim(cls, p.out || ''); if (!F) return;
-    const L = F[p.corre ? 'run' : 'idle'], n = p.corre ? L.length : 2, q = L[Math.floor((t + (p.fase || p.x * 7)) / (p.corre ? 70 : 420)) % n], k = 1.12 * (p.k || 1) * (F.tam || 1);
+    // o ritmo dos passos só depende do tempo: igual para todo lado. A fase (só para não respirarem todos juntos) não pode mudar com a posição
+    const L = F[p.corre ? 'run' : 'idle'], n = p.corre ? L.length : 2, q = L[Math.floor((t + (p.fase || 0)) / (p.corre ? PASSO : 420)) % n], k = 1.12 * (p.k || 1) * (F.tam || 1);
     out.save(); out.translate(p.x, p.y); out.fillStyle = '#05060c66'; out.beginPath(); out.ellipse(0, -2, 30 * (p.k || 1), 9, 0, 0, 7); out.fill(); if (p.v) out.scale(-1, 1);
     out.drawImage(p.tom ? tinge(q, cls, p.tom) : q.cv, -q.ax * k, -q.ay * k, q.w * k, q.h * k); out.restore();
   }
