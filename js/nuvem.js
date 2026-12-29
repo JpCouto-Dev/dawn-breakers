@@ -26,6 +26,9 @@ const Nuvem = (() => {
     if (/Email not confirmed/i.test(m)) return 'Confirme o e-mail antes de entrar (veja sua caixa de entrada)';
     if (/already registered|already been registered/i.test(m)) return 'Este e-mail já tem conta. Use Entrar.';
     if (/Password should be at least/i.test(m)) return 'A senha precisa de pelo menos 6 caracteres';
+    if (/should be different from the old/i.test(m)) return 'A senha nova precisa ser diferente da antiga';
+    if (/session missing|session_not_found|session from session_id/i.test(m)) return 'O link venceu. Volte ao login e peça outro.';
+    if (/you can only request this after/i.test(m)) return 'O link acabou de ser pedido. Espere um minuto para pedir outro.';
     if (/rate limit|too many/i.test(m)) return 'Muitas tentativas. Espere um pouco e tente de novo.';
     if (/Failed to fetch|NetworkError/i.test(m)) return 'Sem conexão com o servidor';
     return m;
@@ -38,7 +41,7 @@ const Nuvem = (() => {
   // As chaves não começam com musgo_ para não subirem com as preferências da conta.
   // Cada aba tem a sua sessão (ram), para 4 contas poderem jogar no mesmo navegador. No disco (CHAVE) fica só a do último
   // Entrar com a caixinha marcada; na tela de login a aba lê direto do disco, porque outra aba pode ter renovado.
-  const LEMBRA = 'db_login_salvar', EMAIL = 'db_login_email', ram = {};
+  const LEMBRA = 'db_login_salvar', EMAIL = 'db_login_email', SOLTOS = 'db_soltos_de' /* conta dona dos personagens de antes da separação */, ram = {};
   const lembra = () => Store.get(LEMBRA) === '1';
   const cofre = {
     disco: k => CHAVE + k.slice(ABA.length),
@@ -58,8 +61,9 @@ const Nuvem = (() => {
     if (sim) { if (v) Store.set(CHAVE, v); if (!liberado) delete ram[ABA]; } else { Store.del(CHAVE); if (v) ram[ABA] = v; }
   }
   function libera(u) {
+    recupera = linkRuim = false; // entrou: o link do e-mail já cumpriu o papel
     if (!(ABA in ram)) ram[ABA] = Store.get(CHAVE);
-    const antes = Store.get(EMAIL); meusLocais = !antes || antes === u.email;
+    if (!Store.get(SOLTOS)) Store.set(SOLTOS, Store.get(EMAIL) || u.email || ''); meusLocais = Store.get(SOLTOS) === u.email;
     liberado = true; Store.set(EMAIL, u.email || ''); sb.auth.startAutoRefresh(); aoMudarSessao(u);
   }
   async function entrar(email, senha) {
@@ -76,6 +80,19 @@ const Nuvem = (() => {
       guardada = data.session.user; Entrada.guardou(); throw new Error('O login salvo agora é de outra conta. Digite a senha.');
     }
     libera(data.session.user);
+  }
+  // Esqueceu a senha: o link do e-mail volta para o jogo com uma sessão no endereço (type=recovery), que o cliente do
+  // Supabase guarda ao abrir. Lido aqui antes, porque ele limpa o endereço.
+  const link = new URLSearchParams(location.hash.slice(1));
+  let recupera = link.get('type') === 'recovery' && link.has('access_token'), linkRuim = link.has('error_code');
+  async function esqueci(email) {
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    if (error) throw new Error(erroPt(error));
+  }
+  async function novaSenha(senha) {
+    const { data, error } = await sb.auth.updateUser({ password: senha });
+    if (error) throw new Error(erroPt(error));
+    libera(data.user);
   }
   async function criar(email, senha, apelido) {
     apelido = String(apelido || '').trim();
@@ -120,12 +137,16 @@ const Nuvem = (() => {
     return { dono: user.id, slot: sl.id, classe: sl.cls, nome: sl.name, ordem: i, save };
   };
   // personagens que estavam soltos neste navegador (de antes da separação por conta, ou de quem jogou sem conta) passam para a conta:
-  // os que ela já tem na nuvem e, se a última conta usada aqui foi ela, os outros também. Se há um jogo sem conta aberto, fica para depois
+  // os que ela já tem na nuvem, os criados sem conta (pedido do Sato, 2026-12-29) e, se era ela a conta usada aqui antes da separação (SOLTOS), os outros também.
+  // Se há um jogo sem conta aberto em outra aba, fica para depois
+  // Depois de SEPAROU, quem está na lista solta só pode ter sido criado sem conta (a hora da criação está no id, ver Slots.create);
+  // os mais antigos podem ser de outra conta que ainda não voltou a entrar aqui
+  const SEPAROU = 1798513132000, semConta = id => /^p[0-9a-z]{8,}$/.test(id) && parseInt(id.slice(1), 36) > SEPAROU;
   async function adotar(nuvem) {
     const dono = Slots.dono; if (!dono) return false;
     const faz = () => {
       let L = []; try { L = JSON.parse(Store.get(SLOTS_KEY)) || []; } catch (e) { }
-      const vem = Array.isArray(L) ? L.filter(s => s && CLASSES[s.cls] && (meusLocais || nuvem.some(c => c.slot === s.id))) : [], foi = new Set();
+      const vem = Array.isArray(L) ? L.filter(s => s && CLASSES[s.cls] && (meusLocais || semConta(s.id) || nuvem.some(c => c.slot === s.id))) : [], foi = new Set(), cheia = [], novos = [];
       if (!vem.length) return false;
       if (Store.get('db_antes_de_separar') === null) { // cópia de segurança, uma vez só
         const o = { [SLOTS_KEY]: Store.get(SLOTS_KEY) }; for (const s of L) o[Slots.key(s.id, '')] = Store.get(Slots.key(s.id, ''));
@@ -135,12 +156,15 @@ const Nuvem = (() => {
       for (const s of vem) {
         const de = Slots.key(s.id, ''), para = Slots.key(s.id), v = Store.get(de), sl = Slots.get(s.id);
         // vaga para o que já é da conta na nuvem e ainda não desceu
-        if (!sl && Slots.list.length + nuvem.filter(c => c.slot !== s.id && !Slots.get(c.slot)).length >= MAX_SLOTS) continue;
+        if (!sl && Slots.list.length + nuvem.filter(c => c.slot !== s.id && !Slots.get(c.slot)).length >= MAX_SLOTS) { cheia.push(s.name); continue; }
         if (v && (!sl || hora(v) > hora(Store.get(para)))) { Store.set(para, v); if (Store.get(para) !== v) continue; } // sem espaço no navegador: fica onde estava
-        if (!sl) Slots.list.push(s);
+        if (!sl) { Slots.list.push(s); if (!nuvem.some(c => c.slot === s.id)) novos.push(s.name); }
         foi.add(s.id);
       }
+      const nomes = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1] : a[0];
+      if (cheia.length) toast(`Sua conta já tem ${MAX_SLOTS} personagens: ${nomes(cheia)} ${cheia.length > 1 ? 'continuam' : 'continua'} no modo sem conta`, 'warn');
       if (!foi.size) return false;
+      if (novos.length) toast(`${nomes(novos)} ${novos.length > 1 ? 'agora são' : 'agora é'} da sua conta`);
       Slots.save(true);
       for (const k of ['musgo_last_slot', 'musgo_online']) if (foi.has(Store.get(k))) { Store.set(Slots.k(k), Store.get(k)); Store.del(k); }
       Store.set(SLOTS_KEY, JSON.stringify(L.filter(s => !foi.has(s.id)))); for (const id of foi) Store.del(Slots.key(id, ''));
@@ -380,6 +404,7 @@ const Nuvem = (() => {
     } catch (e) { }
   }
   function iniciar() {
+    if (linkRuim) history.replaceState(history.state, '', location.pathname + location.search); // recarregar não repete o aviso
     migrarLogin();
     if (Store.get(LEMBRA) === null) Store.set(LEMBRA, Store.get(CHAVE) ? '1' : '0'); // quem já estava conectado continua salvo
     if (!Store.get(EMAIL) && quem(Store.get(CHAVE)).email) Store.set(EMAIL, quem(Store.get(CHAVE)).email);
@@ -398,5 +423,5 @@ const Nuvem = (() => {
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', iniciar); else iniciar();
 
-  return { entrar, retomar, lembrar, get lembra() { return lembra(); }, get guardado() { return guardada && guardada.email || ''; }, get ultimoEmail() { return Store.get(EMAIL) || ''; }, criar, salvou, slotsMudaram, apagou, chatOnline, enviar, sincronizar, abrirRanking, get logado() { return ok(); }, desliga, get cliente() { return sb; }, get uid() { return user && user.id; }, get apelido() { return perfil && perfil.apelido; } };
+  return { entrar, retomar, esqueci, novaSenha, get recupera() { return recupera; }, get linkRuim() { return linkRuim; }, lembrar, get lembra() { return lembra(); }, get guardado() { return guardada && guardada.email || ''; }, get ultimoEmail() { return Store.get(EMAIL) || ''; }, criar, salvou, slotsMudaram, apagou, chatOnline, enviar, sincronizar, abrirRanking, get logado() { return ok(); }, desliga, get cliente() { return sb; }, get uid() { return user && user.id; }, get apelido() { return perfil && perfil.apelido; } };
 })();

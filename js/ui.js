@@ -191,10 +191,6 @@ const UI = {
       if (!this.sure('del_' + sl.id, `Apagar ${sl.name} de vez? Não dá para desfazer.`)) return;
       Slots.remove(sl.id); Sfx.play('ui'); this.toast(`${sl.name} foi apagado`, 'info'); this.showTitle();
     });
-    // exportar / importar saves: copia de segurança em arquivo (o jogo só guarda no navegador)
-    $('t-exp').addEventListener('click', () => this.exportSaves());
-    $('t-imp').addEventListener('click', () => $('t-imp-file').click());
-    $('t-imp-file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) this.importSaves(f); });
     $('pf-res').addEventListener('click', e => { if (e.target.closest('[data-shop]')) { if (!this.visible('p-loja')) this.togglePanel('p-loja'); } });
     $('t-new').addEventListener('click', () => this.openCreate(false));
 
@@ -739,46 +735,6 @@ const UI = {
   },
   // confirmação sem janela do navegador (algumas páginas bloqueiam confirm):
   // o primeiro clique avisa, o segundo em até 4s confirma
-  // todas as chaves do jogo (personagens, saves, painéis, teclas, som) num arquivo .json
-  // chaves que são de personagem têm o dono no nome (Slots.k). O arquivo leva só os da conta aberta, com o nome simples
-  chavesSave() {
-    const L = [];
-    for (const k of Object.keys(localStorage)) {
-      if (!k.startsWith('musgo_')) continue;
-      const [nome, dono = ''] = k.split('@');
-      if (!/^musgo_(save|slots|online|last_)/.test(nome) || dono === Slots.dono) L.push([k, nome]);
-    }
-    return L;
-  },
-  exportSaves() {
-    if (Game.mode !== 'title') writeSave();
-    const data = {};
-    for (const [k, nome] of this.chavesSave()) data[nome] = localStorage.getItem(k);
-    const d = new Date(), p = n => String(n).padStart(2, '0');
-    const name = `dawn-breakers-saves-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
-    const blob = new Blob([JSON.stringify({ game: 'dawn-breakers', when: d.toISOString(), data }, null, 1)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    this.toast(`Saves exportados (${Slots.list.length} personagens)`, 'info');
-  },
-  importSaves(file) {
-    const r = new FileReader();
-    r.onload = () => {
-      let o = null; try { o = JSON.parse(r.result); } catch (e) { }
-      const data = o && (o.game === 'dawn-breakers' || o.game === 'hollow-jp') && o.data; // 'hollow-jp' = backups de antes da troca de nome
-      let list = null; try { list = JSON.parse(data && data.musgo_slots); } catch (e) { }
-      if (!data || !Array.isArray(list)) return this.toast('Esse arquivo não é um save do Dawn Breakers', 'warn');
-      const names = list.map(x => x && x.name).filter(Boolean).join(', ') || 'nenhum';
-      if (!confirm(`Importar ${list.length} personagens (${names})?
-
-Os ${Slots.list.length} personagens que estão agora neste navegador serão trocados pelos do arquivo.`)) return;
-      window.writeSave = () => { }; // não grava o jogo atual por cima antes de recarregar
-      for (const [k] of this.chavesSave()) localStorage.removeItem(k);
-      for (const k in data) if (k.startsWith('musgo_') && typeof data[k] === 'string') localStorage.setItem(/^musgo_(save|slots|online|last_)/.test(k) ? Slots.k(k) : k, data[k]);
-      location.reload();
-    };
-    r.readAsText(file);
-  },
   sure(key, msg) {
     const now = performance.now();
     if (this._sure && this._sure.key === key && now - this._sure.t < 4000) { this._sure = null; return true; }

@@ -766,6 +766,8 @@ body.framed .en-jan { inset: auto; left: var(--gx); top: var(--gy); width: var(-
 .en-form input { display: block; width: 100%; padding: .4em 0; border: 0; border-bottom: 1px solid #8a744a; border-radius: 0; background: none; color: #f4ead2; font: max(15px, 1.3em) Georgia, serif; outline: none; user-select: text; }
 .en-form input::placeholder { color: #f4ead2; opacity: 1; }
 .en-form .en-salva { display: flex; align-items: center; gap: .6em; width: max-content; cursor: pointer; }
+.en-linha { display: flex; justify-content: space-between; align-items: flex-start; gap: 1em; } .en-linha button { font-size: max(11px, 1.3em); line-height: 1.25; color: #d9bd84; } .en-linha button:hover { color: #ffd98a; text-decoration: underline; }
+.en-form input[readonly] { color: #b3a78c; border-color: #ffffff22; }
 .en-form .en-salva input { width: 1.25em; height: 1.25em; margin: 0; padding: 0; flex: none; color-scheme: dark; accent-color: #e3b75c; cursor: pointer; }
 .en-form input:focus { border-color: #ffd98a; box-shadow: 0 1px 0 #ffd98a; }
 .en-form input:-webkit-autofill { -webkit-text-fill-color: #f4ead2; transition: background-color 99999s; }
@@ -775,10 +777,11 @@ body.framed .en-jan { inset: auto; left: var(--gx); top: var(--gy); width: var(-
 .espera button { pointer-events: none; opacity: .6; }
 .en-pe { display: flex; justify-content: space-between; margin-top: 1.3em; }
 .en-pe button { padding: .4em 0; font-size: max(13px, 1.45em); color: #efe4cc; } .en-pe button:hover { color: #ffd98a; text-decoration: underline; }
+.en-aviso { margin-bottom: 1.6em; font-size: max(12px, 1.4em); line-height: 1.4; } .en-aviso b { display: block; font-size: 1.3em; color: #f2d08a; } .en-aviso p { margin: .6em 0 .3em; } .en-aviso ul { margin: 0; padding-left: 1.2em; color: #cbbf9f; }
 #entrada button:focus-visible { outline: 2px solid #ffd98a; outline-offset: 3px; }
 @media (max-width: 640px) { .en-lado { left: 0; right: 0; width: auto; padding: 0 8%; } .en-logo { max-width: 300px; margin-left: auto; margin-right: auto; } .en-veu { background: #060604b3; } }
 @container (max-height: 330px) { .en-logo { display: none !important; } .en-form { margin-top: auto !important; } }
-@container (max-height: 450px) { .en-logo { width: 44%; margin-left: auto; margin-right: auto; padding-top: 2px; } .en-form { margin-top: .6em; padding-bottom: 0; } .en-abas { margin-bottom: .6em; } .en-form label { margin-bottom: .5em; } .en-form input { padding: 1px 0; } .en-msg { min-height: 0; margin: 0 0 .3em; } .en-ok { padding: .35em 0; } .en-pe { margin-top: .3em; } }
+@container (max-height: 450px) { .en-logo { width: 44%; margin-left: auto; margin-right: auto; padding-top: 2px; } .en-form { margin-top: .6em; padding-bottom: 0; } .en-abas { margin-bottom: .6em; } .en-form label { margin-bottom: .5em; } .en-form input { padding: 1px 0; } .en-msg { min-height: 0; margin: 0 0 .3em; } .en-aviso { margin-bottom: .6em; line-height: 1.25; } .en-aviso p { margin: .25em 0 .1em; } .en-ok { padding: .35em 0; } .en-pe { margin-top: .3em; } }
 /* Cidade (js/cidade.js): cobre a janela do jogo; chat, painéis e barra ficam por cima */
 .pr-topo { position: absolute; top: 8px; left: 8px; padding: 5px 16px; border: 2px solid #a87c38; border-radius: 8px; background: #0e0b08e0; text-align: center; white-space: nowrap; pointer-events: none; }
 .pr-topo b { display: block; font-size: 15px; color: #f2d08a; } .pr-topo small { font-size: 12px; color: #cbbf9f; }
