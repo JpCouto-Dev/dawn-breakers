@@ -328,5 +328,5 @@ const Praca = (() => {
   Sfx.play = function (n) { if (aberta && n !== 'ui') return; return som.apply(this, arguments); };
   document.getElementById('nav-praca').addEventListener('click', e => { e.currentTarget.blur(); Sfx.play('ui'); entrar(); });
 
-  return { entrar, sair, fala, get aberta() { return aberta; }, get eu() { return eu; }, get gente() { return gente; } };
+  return { entrar, sair, fala, get aberta() { return aberta; }, get deve() { return deve; }, get eu() { return eu; }, get gente() { return gente; } };
 })();

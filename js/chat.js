@@ -93,7 +93,7 @@ const Chat = (() => {
       inp.value = '';
       return;
     }
-    if (cur === 'local' && !Praca.fala(txt)) return; // na Praça, o Local é ouvido por todos que estão lá (js/praca.js)
+    if (cur === 'local' && (!Praca.fala(txt) || !Cidade.fala(txt))) return; // na Praça e na Cidade, o Local é ouvido por todos que estão lá (js/praca.js, js/cidade.js)
     inp.value = '';
     add(cur, me(), txt);
   }

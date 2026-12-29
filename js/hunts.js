@@ -57,7 +57,7 @@ const Hunts = {
   },
   entra() {
     const { sel, d } = this;
-    if ((this.ehAtual(sel, d) && !Praca.aberta) || this.bloqueada(sel, d)) return this.render();
+    if ((this.ehAtual(sel, d) && !Praca.aberta && !Cidade.aberta) || this.bloqueada(sel, d)) return this.render();
     Game.travel(sel, true, d);
   },
 
@@ -74,7 +74,7 @@ const Hunts = {
     this.html($('hunt-diffs'), HUNT_DIFFS.map((D, i) => { const lv = huntLevel(HUNTS[0], i), lk = S.level < lv; return `<button class="ht-aba${i === d ? ' on' : ''}" data-hd="${i}" aria-pressed="${i === d}" title="${D.name}: a partir do Nv. ${lv}">${D.name}${lk ? `<small>Nv. ${lv}</small>` : ''}</button>`; }).join(''));
     const t = $('ht-trilha'); if (t.dataset.d !== String(d)) { t.dataset.d = d; for (const i of t.querySelectorAll('.ht-foto')) i.style.backgroundImage = `url("img/hunts/nos-${d}.webp?v=${this.V}")`; }
     for (const b of t.querySelectorAll('.ht-no')) {
-      const id = b.dataset.area, lk = this.bloqueada(id, d), at = this.ehAtual(id, d) && !Praca.aberta;
+      const id = b.dataset.area, lk = this.bloqueada(id, d), at = this.ehAtual(id, d) && !Praca.aberta && !Cidade.aberta;
       b.classList.toggle('sel', id === sel); b.classList.toggle('lock', lk); b.classList.toggle('cur', at);
       b.setAttribute('aria-pressed', id === sel); b.title = lk ? `Requer nível ${huntLevel(id, d)}` : '';
       put(b.querySelector('small'), `Nv. ${huntLevel(id, d)}`);
@@ -84,7 +84,7 @@ const Hunts = {
     put($('hunt-pin'), S.autoAdvance === false ? 'Desligado: continua na área atual.' : S.huntPinned ? 'Área escolhida à mão: fica aqui até liberar uma área nova.' : 'Vai sozinho para a melhor área liberada.');
   },
   detalhe(put) {
-    const { sel, d } = this, r = ROOMS[sel], lv = huntLevel(sel, d), lk = this.bloqueada(sel, d), at = this.ehAtual(sel, d) && !Praca.aberta, key = huntKey(sel, d);
+    const { sel, d } = this, r = ROOMS[sel], lv = huntLevel(sel, d), lk = this.bloqueada(sel, d), at = this.ehAtual(sel, d) && !Praca.aberta && !Cidade.aberta, key = huntKey(sel, d);
     put($('ht-nome'), r.name); put($('ht-sub'), `Nv. ${lv}+ · ${HUNT_DIFFS[d].name}`);
     const img = $('ht-img'), src = `img/hunts/${sel}-${d}.webp?v=${this.V}`;
     if (img.getAttribute('src') !== src) { img.hidden = false; $('ht-semimg').hidden = true; img.src = src; img.alt = `Mapa ${r.name}`; }
