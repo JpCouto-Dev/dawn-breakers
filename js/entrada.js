@@ -2,7 +2,7 @@
 // ============================================================
 //  Tela de login (pedido do Sato, 2026-12-28): na janela do jogo, depois do loading, com o Pântano animado ao fundo.
 //  Aparece toda vez que o jogo abre (pedido do Sato, 2026-12-29), com o e-mail salvo e a senha se a caixinha estiver marcada; "Jogar sem conta" segue para a escolha de personagem, como antes.
-//  A conta em si (entrar, criar, sessão) é de js/nuvem.js. O vídeo só baixa depois que o jogo abriu.
+//  A conta em si (entrar, criar, sessão) é de js/nuvem.js. O vídeo baixa quando as imagens do jogo já chegaram, com o loading ainda na frente.
 // ============================================================
 const Entrada = {
   FOTO: 'img/loading/pantano.webp?v=1', VIDEO: 'img/cenarios/pantano/fundo.mp4?v=1', CRUZA: 1.4,
@@ -29,7 +29,7 @@ const Entrada = {
     f.addEventListener('change', e => { if (e.target.name === 'salvar') Nuvem.lembrar(e.target.checked); });
     this.olho = Moldura.letra(b.querySelector('.en-jan'));
     Moldura.canto(b.querySelector('.jan-rz'), b.querySelector('.en-jan'), () => UI.gameScale(), (s, fim) => UI.setGameScale(s, fim));
-    this.pinta(); Loader.aoAbrir(() => { if (this.box !== b) return; this.anima(); if (this.salva()) b.querySelector('.en-ok').focus({ focusVisible: false }); });
+    this.pinta(); this.anima(); Loader.aoAbrir(() => { if (this.box === b && this.salva()) b.querySelector('.en-ok').focus({ focusVisible: false }); });
   },
   fecha() {
     const b = this.box; if (!b) return; this.box = null; this.olho.disconnect();
@@ -83,7 +83,11 @@ const Entrada = {
     });
     passa(a, z); passa(z, a);
     a.addEventListener('playing', () => { a.classList.add('on'); if (!z.src) z.src = this.VIDEO; }, { once: true });
-    fundo.append(a, z); a.src = this.VIDEO; a.play().catch(() => { }); // não tocou: fica a foto
+    fundo.append(a, z); a.src = this.VIDEO;
+    // o navegador não deixou tocar sozinho: fica a foto e tenta de novo no primeiro toque ou quando a aba volta
+    const toca = () => { if (this.box !== b) return fim.abort(); if (!vs.some(v => !v.paused)) (vs.find(v => v.classList.contains('on')) || a).play().catch(() => { }); };
+    const fim = new AbortController(), o = { signal: fim.signal, capture: true };
+    addEventListener('pointerdown', toca, o); addEventListener('keydown', toca, o); document.addEventListener('visibilitychange', toca, o); toca();
   },
 };
 // sem servidor vai direto para a escolha de personagem
