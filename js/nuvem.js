@@ -13,7 +13,7 @@ const Nuvem = (() => {
   // preferências que acompanham a conta (teclas, layout, som); saves, slots e chat não entram aqui
   const PREF = k => k.startsWith('musgo_') && !/^musgo_(save|slots|chat|online|last_)/.test(k);
 
-  let sb = null, user = null, perfil = null, canal = null, sync = false;
+  let sb = null, user = null, guardada = null, liberado = false, perfil = null, canal = null, sync = false;
   const fila = {}, ultimo = {};
   let prefsJSON = '';
 
@@ -32,9 +32,33 @@ const Nuvem = (() => {
   };
 
   // ---------- conta ----------
+  // Toda abertura do jogo passa pela tela de login (js/entrada.js). A sessão guardada neste navegador fica em "guardada"
+  // e só vale depois do Entrar (liberado). "Salvar senha" guarda a sessão, nunca a senha: sem a caixinha, a sessão
+  // vive só na memória e some ao fechar ou recarregar a página.
+  // As chaves não começam com musgo_ para não subirem com as preferências da conta.
+  const LEMBRA = 'db_login_salvar', EMAIL = 'db_login_email', ram = {};
+  const lembra = () => Store.get(LEMBRA) === '1';
+  const cofre = {
+    getItem: k => k in ram ? ram[k] : Store.get(k),
+    setItem(k, v) { if (lembra()) { delete ram[k]; Store.set(k, v); } else { ram[k] = v; Store.del(k); } },
+    removeItem(k) { delete ram[k]; Store.del(k); },
+  };
+  function lembrar(sim) {
+    const v = cofre.getItem(CHAVE); Store.set(LEMBRA, sim ? '1' : '0');
+    if (v) cofre.setItem(CHAVE, v);
+  }
+  function libera(u) { liberado = true; Store.set(EMAIL, u.email || ''); aoMudarSessao(u); }
   async function entrar(email, senha) {
-    const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: senha });
     if (error) throw new Error(erroPt(error));
+    libera(data.user);
+  }
+  // Entrar com a senha salva
+  async function retomar() {
+    const { data, error } = await sb.auth.getSession();
+    if (error) throw new Error(erroPt(error));
+    if (!data.session) { guardada = null; Entrada.guardou(); throw new Error('O login salvo venceu. Digite a senha de novo.'); }
+    libera(data.session.user);
   }
   async function criar(email, senha, apelido) {
     apelido = String(apelido || '').trim();
@@ -48,11 +72,15 @@ const Nuvem = (() => {
     });
     if (error) throw new Error(erroPt(error));
     if (data.user && data.user.identities && !data.user.identities.length) throw new Error('Este e-mail já tem conta. Use Entrar.');
+    Store.set(EMAIL, email);
+    if (data.session) libera(data.user);
     return !data.session; // true = precisa confirmar o e-mail
   }
   async function sair() {
-    subirTudo();
-    await sb.auth.signOut();
+    const envios = subirTudo();
+    if (lembra()) { liberado = false; solta(); } // senha salva: volta para o login, sem esquecer a conta
+    else { await envios; const { error } = await sb.auth.signOut({ scope: 'local' }); if (error) throw error; } // só este navegador
+    Entrada.abre();
   }
 
   // perfil (apelido): criado no primeiro login, com o apelido escolhido no cadastro
@@ -127,7 +155,7 @@ const Nuvem = (() => {
     const { error } = await sb.from('personagens').upsert(linha(Slots.list[i], i), { onConflict: 'dono,slot' });
     if (error) console.warn('Nuvem: save não subiu', error.message);
   }
-  function subirTudo() { for (const id of Object.keys(fila)) subir(id); if (ok() && SLOT && Game.mode !== 'title') subir(SLOT); }
+  function subirTudo() { const L = Object.keys(fila).map(subir); if (ok() && SLOT && Game.mode !== 'title') L.push(subir(SLOT)); return Promise.allSettled(L); }
   // criou, renomeou ou reordenou personagens
   function slotsMudaram() {
     if (!ok() || sync) return;
@@ -246,10 +274,13 @@ const Nuvem = (() => {
   }
 
   // ---------- início ----------
+  function solta() { user = perfil = null; if (canal) { sb.removeChannel(canal); canal = null; } pintar(); }
   async function aoMudarSessao(u) {
+    guardada = u || null;
+    if (!u) { liberado = false; solta(); }
+    if (!liberado) return Entrada.guardou(); // espera o Entrar
     const antes = user && user.id;
-    user = u || null;
-    if (!user) { perfil = null; if (canal) { sb.removeChannel(canal); canal = null; } pintar(); return; }
+    user = u;
     Entrada.fecha();
     if (antes === user.id) return pintar();
     try { await garantirPerfil(); } catch (e) { toast(erroPt(e), 'warn'); }
@@ -271,9 +302,11 @@ const Nuvem = (() => {
   }
   function iniciar() {
     migrarLogin();
+    if (Store.get(LEMBRA) === null) Store.set(LEMBRA, Store.get(CHAVE) ? '1' : '0'); // quem já estava conectado continua salvo
+    if (!lembra()) Store.del(CHAVE);
     try {
       if (typeof supabase === 'undefined') throw new Error('biblioteca não carregou');
-      sb = supabase.createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: CHAVE } });
+      sb = supabase.createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: CHAVE, storage: cofre } });
     } catch (e) { console.warn('Nuvem desligada:', e.message); sb = null; }
     montar();
     if (!sb) return;
@@ -282,8 +315,5 @@ const Nuvem = (() => {
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', iniciar); else iniciar();
 
-  // logado, ou com o login guardado e ainda carregando
-  const temConta = () => ok() || !!Store.get(CHAVE);
-
-  return { temConta, entrar, criar, salvou, slotsMudaram, apagou, chatOnline, enviar, sincronizar, abrirRanking, get logado() { return ok(); }, get cliente() { return sb; }, get uid() { return user && user.id; }, get apelido() { return perfil && perfil.apelido; } };
+  return { entrar, retomar, lembrar, get lembra() { return lembra(); }, get guardado() { return guardada && guardada.email || ''; }, get ultimoEmail() { return Store.get(EMAIL) || ''; }, criar, salvou, slotsMudaram, apagou, chatOnline, enviar, sincronizar, abrirRanking, get logado() { return ok(); }, get cliente() { return sb; }, get uid() { return user && user.id; }, get apelido() { return perfil && perfil.apelido; } };
 })();

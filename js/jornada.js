@@ -1,6 +1,7 @@
 // ---------- tela de loading "Jornada pelos mapas" (pedido do Sato, 2026-12-28) ----------
 // Só o desenho e o som: quem baixa e conta as imagens é js/loader.js, que chama mostra(feitas, total) e fim().
-// Carrega antes do loader.js. Cena, barra, pontos e contador saem do mesmo feitas/total; nada anda por tempo.
+// Carrega antes do loader.js. Cada cena fica CENA_MS na tela (pedido do Sato, 2026-12-29), mesmo com tudo já baixado:
+// a barra, os pontos e o contador andam pelo que vier depois, o tempo das cenas ou as imagens que chegaram.
 // Artes leves em img/loading (feitas dos fundos do jogo), fora da contagem. Cena que falhar: fica a anterior.
 
 // Tamanho e lugar da janela do jogo dentro do palco (W x H, sem a barra de título). null = tela pequena, sem moldura.
@@ -54,20 +55,20 @@ const Poeira = {
 
 const Jornada = {
   CENAS: [
-    { id: 'clareira', n: 1, nome: 'Clareira Musgosa', frase: 'A jornada começa na clareira…', nota: 329.63 },
-    { id: 'santuario', n: 3, nome: 'Santuário Esquecido', frase: 'As ruínas do santuário despertam…', nota: 392 },
-    { id: 'jardim', n: 3, nome: 'Jardim de Cristal', frase: 'Os cristais cantam no jardim…', nota: 440 },
-    { id: 'cidadela', n: 3, nome: 'Cidadela Esquecida', frase: 'A cidadela abre os portões…', nota: 523.25 },
-    { id: 'trono', n: 3, nome: 'Trono do Vazio', frase: 'O vazio observa. Quase lá…', nota: 587.33 },
+    { id: 'santuario', frase: 'Algo antigo desperta…', nota: 392 },
+    { id: 'jardim', frase: 'Os cristais começam a cantar…', nota: 440 },
+    { id: 'cidadela', frase: 'Os portões se abrem…', nota: 523.25 },
+    { id: 'trono', frase: 'Quase lá…', nota: 587.33 },
   ],
+  CENA_MS: 3000, ESPERA_MS: 5000, // tempo de cada cena; quanto esperar por uma que ainda não baixou antes de pular
   // só o que já vale no jogo. Guardadas para quando valerem: chave de masmorra, limite de jogadores na cidade
   DICAS: ['Dica: Elite marcado só cai na mão. O AUTO ignora ele.', 'Dica: Espírito deixa Q e E mais fortes e mais baratos.', 'Dica: dash não ganha altura. Pulo duplo, sim.'],
   PONTOS: 13, // um por hunt
-  feitas: 0, total: 0, vis: 0, cena: -1, pressa: 0, mx: 0, my: 0, px: 0, py: 0, acabou: null,
+  feitas: 0, total: 0, vis: 0, cena: -1, tCena: 0, pressa: 0, mx: 0, my: 0, px: 0, py: 0, acabou: null,
 
   liga(tela) {
     this.tela = tela; this.jan = tela.querySelector('.jr'); const q = s => tela.querySelector(s);
-    this.el = { fundo: q('.jr-fundo'), po: q('.jr-po'), area: q('.jr-area'), frase: q('.jr-frase'), barra: q('.jr-barra i'), pts: q('.jr-pts'), n: q('.jr-n'), dica: q('.jr-dica'), som: q('.jr-som') };
+    this.el = { fundo: q('.jr-fundo'), po: q('.jr-po'), frase: q('.jr-frase'), barra: q('.jr-barra i'), pts: q('.jr-pts'), n: q('.jr-n'), dica: q('.jr-dica'), som: q('.jr-som') };
     this.el.pts.innerHTML = '<i></i>'.repeat(this.PONTOS);
     this.g = this.el.po.getContext('2d');
     this.graos = Poeira.cria(48);
@@ -83,12 +84,12 @@ const Jornada = {
     this.Som.pinta(); this.ajusta();
     this.CENAS.forEach((c, i) => this.baixa(c, i));
     this.dica = Math.floor(Math.random() * this.DICAS.length); this.el.dica.textContent = this.DICAS[this.dica]; this.tDica = performance.now();
-    this.ult = performance.now(); this.raf = requestAnimationFrame(t => this.quadro(t));
+    this.ult = this.tCena = performance.now(); this.raf = requestAnimationFrame(t => this.quadro(t));
   },
   async baixa(c, i) {
     const d = document.createElement('div'); d.className = 'jr-cena';
-    const ims = Array.from({ length: c.n }, (_, j) => { const im = new Image(); im.alt = ''; im.draggable = false; if (!i) im.fetchPriority = 'high'; im.src = `img/loading/${c.id}${c.n > 1 ? '-' + (j + 1) : ''}.webp?v=1`; d.append(im); return im; });
-    try { await Promise.all(ims.map(im => im.decode())); } catch (e) { console.warn('Loading: a cena ' + c.id + ' não carregou, segue com a anterior'); return; }
+    const ims = Array.from({ length: 3 }, (_, j) => { const im = new Image(); im.alt = ''; im.draggable = false; if (!i) im.fetchPriority = 'high'; im.src = `img/loading/${c.id}-${j + 1}.webp?v=1`; d.append(im); return im; });
+    try { await Promise.all(ims.map(im => im.decode())); } catch (e) { console.warn('Loading: a cena ' + c.id + ' não carregou, segue sem ela'); c.falhou = true; return; }
     if (this.acabou === 'saiu') return;
     c.ims = ims; c.el = d; this.el.fundo.append(d);
   },
@@ -111,7 +112,7 @@ const Jornada = {
   },
 
   // chamado pelo Loader a cada imagem que chega
-  mostra(n, total) { this.feitas = n; this.total = total; this.el.n.textContent = `Carregando… ${n}/${total} · ${Math.round(n / total * 100)}%`; },
+  mostra(n, total) { this.feitas = n; this.total = total; },
   troca(el, txt) { // some, troca o texto e volta
     if (el._alvo === txt) return; const vazio = !el.textContent; el._alvo = txt;
     if (vazio) { el.textContent = txt; return; }
@@ -121,29 +122,37 @@ const Jornada = {
   quadro(t) {
     this.raf = requestAnimationFrame(x => this.quadro(x));
     const dt = Math.min(.1, (t - this.ult) / 1000); this.ult = t;
-    const real = this.total ? this.feitas / this.total : 0;
+    const N = this.CENAS.length, passou = t - this.tCena, dura = this.cena < 0 ? 0 : this.CENA_MS;
+    const real = Math.min(this.total ? this.feitas / this.total : 0, this.cena < 0 ? 0 : (this.cena + Math.min(1, passou / dura)) / N);
     this.vis += (real - this.vis) * (1 - Math.exp(-dt * (this.acabou ? 14 : this.pressa ? 16 : 6)));
     if (real - this.vis < .002) { this.vis = real; this.pressa = 0; }
     this.el.barra.style.transform = `scaleX(${this.vis})`;
+    const txt = `Carregando… ${Math.floor(this.vis * this.total + 1e-6)}/${this.total} · ${Math.floor(this.vis * 100 + 1e-6)}%`; if (txt !== this.txt) this.el.n.textContent = this.txt = txt;
     const P = this.el.pts.children; for (let i = 0; i < P.length; i++) P[i].classList.toggle('on', this.vis >= (i + 1) / P.length - 1e-6);
-    // a cena mais adiantada que o progresso permite e que já baixou
-    let k = Math.min(4, Math.floor(this.vis * 5 + 1e-6)); while (k > this.cena && !this.CENAS[k].el) k--;
-    if (k > this.cena) {
-      const c = this.CENAS[k]; this.cena = k; this.el.fundo.append(c.el); c.el.offsetWidth; c.el.classList.add('on');
-      this.troca(this.el.area, c.nome); this.Som.nota(c.nota); if (!this.cheio) this.troca(this.el.frase, c.frase);
+    // acabou o tempo desta cena: entra a próxima que já baixou
+    if (passou >= dura && this.cena < N - 1) {
+      let k = this.cena + 1; while (k < N && !this.CENAS[k].el && (this.CENAS[k].falhou || passou > dura + this.ESPERA_MS)) k++;
+      const c = this.CENAS[k];
+      if (!c) { this.cena = N - 1; this.tCena = t - this.CENA_MS; } // nenhuma das que faltam veio
+      else if (c.el) {
+        this.cena = k; this.tCena = t; this.el.fundo.append(c.el); c.el.offsetWidth; c.el.classList.add('on');
+        this.Som.nota(c.nota); if (!this.cheio) this.troca(this.el.frase, c.frase);
+      }
     }
     if (this.vis === 1 && !this.cheio) { this.cheio = true; this.troca(this.el.frase, 'O amanhecer chegou.'); this.Som.acorde(); }
     if (t - this.tDica > 5000) { this.tDica = t; this.dica = (this.dica + 1) % this.DICAS.length; this.troca(this.el.dica, this.DICAS[this.dica]); }
     // fundo acompanha o mouse: cada camada anda mais que a de trás
     this.px += (this.mx - this.px) * Math.min(1, dt * 4); this.py += (this.my - this.py) * Math.min(1, dt * 4);
-    for (const c of this.CENAS) if (c.el && c.el.classList.contains('on')) c.ims.forEach((im, j) => { const a = c.n > 1 ? [4, 8, 14][j] : 8; im.style.transform = `translate(${-this.px * a * this.u}px,${-this.py * a * .45 * this.u}px)`; });
+    for (const c of this.CENAS) if (c.el && c.el.classList.contains('on')) c.ims.forEach((im, j) => { const a = [4, 8, 14][j]; im.style.transform = `translate(${-this.px * a * this.u}px,${-this.py * a * .45 * this.u}px)`; });
     Poeira.pinta(this.g, this.graos, this.w, this.h, t / 1000, dt, this.u);
   },
 
-  // tudo carregado: a barra completa rápido (no máximo 0,9 s) e o Loader segue a saída normal
+  // tudo carregado: espera as cenas terminarem o seu tempo e o Loader segue a saída normal.
+  // Aba escondida não desenha nada, então não espera; o limite é só para nunca prender ninguém aqui
   async fim() {
-    this.acabou = 'fim'; const t0 = performance.now();
-    while (this.vis < 1 && this.feitas === this.total && performance.now() - t0 < 600) await new Promise(r => setTimeout(r, 30));
+    this.acabou = 'fim'; if (this.feitas < this.total) this.feitas = this.total; // conexão parada: abre com o que chegou
+    const t0 = performance.now(), max = this.CENAS.length * (this.CENA_MS + this.ESPERA_MS) + 1000;
+    while (!this.cheio && !document.hidden && performance.now() - t0 < max) await new Promise(r => setTimeout(r, 30));
     await new Promise(r => setTimeout(r, 300));
   },
   // a tela saiu: nada do loading continua rodando

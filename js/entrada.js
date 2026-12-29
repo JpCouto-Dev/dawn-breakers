@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================
 //  Tela de login (pedido do Sato, 2026-12-28): na janela do jogo, depois do loading, com o Pântano animado ao fundo.
-//  Aparece para quem está sem conta conectada; "Jogar sem conta" segue para a escolha de personagem, como antes.
+//  Aparece toda vez que o jogo abre (pedido do Sato, 2026-12-29), com o e-mail salvo e a senha se a caixinha estiver marcada; "Jogar sem conta" segue para a escolha de personagem, como antes.
 //  A conta em si (entrar, criar, sessão) é de js/nuvem.js. O vídeo só baixa depois que o jogo abriu.
 // ============================================================
 const Entrada = {
@@ -23,10 +23,13 @@ const Entrada = {
     });
     // o que se digita aqui não vai para o jogo
     b.addEventListener('keydown', e => e.stopPropagation());
-    b.querySelector('form').addEventListener('submit', e => { e.preventDefault(); this.envia(); });
+    const f = b.querySelector('form');
+    f.addEventListener('submit', e => { e.preventDefault(); this.envia(); });
+    f.addEventListener('input', e => { if (e.target.name === 'email') this.pontos(); });
+    f.addEventListener('change', e => { if (e.target.name === 'salvar') Nuvem.lembrar(e.target.checked); });
     this.olho = Moldura.letra(b.querySelector('.en-jan'));
     Moldura.canto(b.querySelector('.jan-rz'), b.querySelector('.en-jan'), () => UI.gameScale(), (s, fim) => UI.setGameScale(s, fim));
-    this.pinta(); Loader.aoAbrir(() => this.anima());
+    this.pinta(); Loader.aoAbrir(() => { if (this.box !== b) return; this.anima(); if (this.salva()) b.querySelector('.en-ok').focus({ focusVisible: false }); });
   },
   fecha() {
     const b = this.box; if (!b) return; this.box = null; this.olho.disconnect();
@@ -35,26 +38,36 @@ const Entrada = {
   },
 
   pinta(msg = '') {
-    const c = this.modo === 'criar', f = this.box.querySelector('form'), email = (f.elements.email || {}).value || '';
+    const c = this.modo === 'criar', f = this.box.querySelector('form'), email = f.elements.email ? f.elements.email.value : Nuvem.guardado || Nuvem.ultimoEmail;
     const campo = (nome, rotulo, extra) => `<label>${rotulo}<input name="${nome}" ${extra} spellcheck="false"></label>`;
     f.innerHTML = `<div class="en-abas"><button type="button" data-en="entrar" class="${c ? '' : 'on'}">Entrar</button><button type="button" data-en="criar" class="${c ? 'on' : ''}">Criar conta</button></div>
       ${c ? campo('apelido', 'Apelido (aparece no chat e no ranking)', 'maxlength="14" autocomplete="nickname"') : ''}
       ${campo('email', 'E-mail', 'type="email" autocomplete="email"')}
       ${campo('senha', c ? 'Senha (mínimo 6)' : 'Senha', `type="password" autocomplete="${c ? 'new-password' : 'current-password'}"`)}
+      ${c ? '' : `<label class="en-salva"><input type="checkbox" name="salvar" ${Nuvem.lembra ? 'checked' : ''}>Salvar senha</label>`}
       <div class="en-msg" role="status"></div><button class="en-ok">${c ? 'Criar conta' : 'Entrar'}</button>
       <div class="en-pe"><button type="button" data-en="sem">Jogar sem conta</button><button type="button" data-en="rank">Ranking</button></div>`;
-    f.elements.email.value = email; this.diz(msg);
+    f.elements.email.value = email; this.pontos(); this.diz(msg);
+  },
+  // a senha está salva para o e-mail que está no campo? Então o campo mostra pontinhos e o Entrar não pede para digitar
+  salva() { const f = this.box.querySelector('form'), g = Nuvem.guardado; return this.modo === 'entrar' && !!g && f.elements.email.value.trim().toLowerCase() === g.toLowerCase(); },
+  pontos() { this.box.querySelector('form').elements.senha.placeholder = this.salva() ? '••••••••' : ''; },
+  // a sessão guardada chegou, mudou ou venceu (js/nuvem.js)
+  guardou() {
+    if (!this.box) return; const e = this.box.querySelector('form').elements.email;
+    if (!e.value && this.modo === 'entrar') e.value = Nuvem.guardado; this.pontos();
   },
   diz(t) { const m = this.box && this.box.querySelector('.en-msg'); if (m) m.textContent = t; },
   async envia() {
     const b = this.box, f = b.querySelector('form'), v = n => f.elements[n] ? f.elements[n].value : '', email = v('email').trim(), senha = v('senha'), criar = this.modo === 'criar';
     if (this.ocupado) return;
-    if (!email || !senha) return this.diz('Preencha e-mail e senha');
+    const salva = !senha && this.salva();
+    if (!salva && (!email || !senha)) return this.diz('Preencha e-mail e senha');
     this.ocupado = true; f.classList.add('espera'); this.diz('Aguarde...');
     try {
       if (criar) {
         if (await Nuvem.criar(email, senha, v('apelido')) && this.box === b) { this.modo = 'entrar'; this.pinta('Conta criada! Abra o e-mail que chegou, confirme e depois entre aqui.'); }
-      } else await Nuvem.entrar(email, senha); // a sessão nova fecha esta tela (js/nuvem.js)
+      } else await (salva ? Nuvem.retomar() : Nuvem.entrar(email, senha)); // a sessão nova fecha esta tela (js/nuvem.js)
     } catch (e) { this.diz(e.message); }
     this.ocupado = false; f.classList.remove('espera');
   },
@@ -73,5 +86,5 @@ const Entrada = {
     fundo.append(a, z); a.src = this.VIDEO; a.play().catch(() => { }); // não tocou: fica a foto
   },
 };
-// quem já está conectado (ou sem servidor) vai direto para a escolha de personagem
-Loader.aoCarregar(() => { if (Nuvem.cliente && !Nuvem.temConta()) Entrada.abre(); });
+// sem servidor vai direto para a escolha de personagem
+Loader.aoCarregar(() => { if (Nuvem.cliente) Entrada.abre(); });

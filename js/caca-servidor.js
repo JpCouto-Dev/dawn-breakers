@@ -129,7 +129,7 @@ const CacaServidor = {
   rollRare = function () { return CacaServidor.ativo() ? CacaServidor.raro() : rara(); };
   Game.spawnEnemy = function (sp) { CacaServidor.aRara = null; const r = nasce.apply(this, arguments); if (CacaServidor.aRara && sp.e && sp.e.rare) sp.e.svRaro = CacaServidor.aRara; return r; };
   // tempo fora: quem já caça pelo servidor recebe a conta dele quando a conexão responder
-  Game.applyOffline = function (s) { if (Nuvem.temConta() && S.sv && S.sv.marca) return; return off.call(this, s); };
+  Game.applyOffline = function (s) { if (Nuvem.logado && S.sv && S.sv.marca) return; return off.call(this, s); };
   setInterval(() => CacaServidor.segundo(), 1000);
   addEventListener('pagehide', () => CacaServidor.fechando());
   Store.del('db_cacada_fila'); Store.del('db_cacada_tela'); // do período de teste separado
