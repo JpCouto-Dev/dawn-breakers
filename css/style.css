@@ -779,6 +779,22 @@ body.framed .en-jan { inset: auto; left: var(--gx); top: var(--gy); width: var(-
 @media (max-width: 640px) { .en-lado { left: 0; right: 0; width: auto; padding: 0 8%; } .en-logo { max-width: 300px; margin-left: auto; margin-right: auto; } .en-veu { background: #060604b3; } }
 @container (max-height: 330px) { .en-logo { display: none !important; } .en-form { margin-top: auto !important; } }
 @container (max-height: 450px) { .en-logo { width: 44%; margin-left: auto; margin-right: auto; padding-top: 2px; } .en-form { margin-top: .6em; padding-bottom: 0; } .en-abas { margin-bottom: .6em; } .en-form label { margin-bottom: .5em; } .en-form input { padding: 1px 0; } .en-msg { min-height: 0; margin: 0 0 .3em; } .en-ok { padding: .35em 0; } .en-pe { margin-top: .3em; } }
+/* Praça (js/praca.js): cobre a janela do jogo; chat, painéis e barra ficam por cima */
+#praca { display: none; position: absolute; z-index: 12; left: var(--gx, 0px); top: var(--gy, 0px); width: var(--gw, 100%); height: var(--gh, 100%); overflow: hidden; background: #1a1c26; color: #efe4cc; font-family: Georgia, serif; }
+.na-praca #praca { display: block; } .na-praca :is(#skillbar, #elite-hud, #nf-abre, #bossbar, #area-pill, #touchpad) { display: none !important; }
+#praca canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
+.pr-topo { position: absolute; top: 8px; left: 8px; padding: 5px 16px; border: 2px solid #a87c38; border-radius: 8px; background: #0e0b08e0; text-align: center; white-space: nowrap; pointer-events: none; }
+.pr-topo b { display: block; font-size: 15px; color: #f2d08a; } .pr-topo small { font-size: 12px; color: #cbbf9f; }
+.pr-sai { position: absolute; top: 8px; right: 8px; padding: 7px 14px; border: 1px solid #a87c38; border-radius: 6px; background: #1a130ce8; color: #f2d08a; font: 700 14px Georgia, serif; }
+.pr-sai:hover, .pr-npc:hover, .pr-dlg button:hover { filter: brightness(1.25); }
+.pr-caca { position: absolute; right: 26px; bottom: 6px; font-size: 12px; color: #cbbf9f; text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none; }
+.pr-npc { display: none; position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border: 2px solid #a87c38; border-radius: 8px; background: #0e0b08f0; color: #efe4cc; font: 15px Georgia, serif; white-space: nowrap; }
+.pr-npc.on { display: flex; } .pr-npc kbd { padding: 1px 7px; border-radius: 4px; background: #e3b75c; color: #1a1208; font: 700 14px Georgia, serif; }
+.pr-dlg { display: none; position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(440px, calc(100% - 24px)); padding: 12px 16px; border: 2px solid #a87c38; border-radius: 9px; background: #0e0b08f5; }
+.pr-dlg.on { display: block; } .pr-dlg b { color: #8fd6ff; font-size: 16px; } .pr-dlg p { margin: 5px 0 10px; font-size: 14px; line-height: 1.4; }
+.pr-dlg button { padding: 5px 16px; border: 1px solid #a87c38; border-radius: 6px; background: #2a200e; color: #f2d08a; font: 700 13px Georgia, serif; }
+.small .pr-topo { max-width: calc(50% - 58px); padding: 4px 8px; white-space: normal; } .small .pr-topo b { font-size: 13px; } .small .pr-topo small { display: block; font-size: 11px; line-height: 1.2; }
+.small .pr-caca { top: 46px; right: 8px; bottom: auto; max-width: 110px; font-size: 11px; line-height: 1.2; text-align: right; }
 /* aviso do limite de clientes (js/clientes.js) */
 #cli-aviso { position: absolute; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 16px; background: #080605e6; color: #efe4cc; font: 16px/1.5 Georgia, serif; text-align: center; }
 #cli-aviso div { max-width: 460px; padding: 26px 30px; background: linear-gradient(#17120d, #0d0a07); border: 2px solid #8a6a32; box-shadow: 0 10px 40px #000; }

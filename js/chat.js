@@ -93,6 +93,7 @@ const Chat = (() => {
       inp.value = '';
       return;
     }
+    if (cur === 'local' && !Praca.fala(txt)) return; // na Praça, o Local é ouvido por todos que estão lá (js/praca.js)
     inp.value = '';
     add(cur, me(), txt);
   }
@@ -132,5 +133,5 @@ const Chat = (() => {
     if (el) el.style.visibility = playing ? '' : 'hidden';
   }, 400);
 
-  return { show, hide, add, carregar, get open() { return open; } };
+  return { show, hide, add, canal(id) { if (!el) hide(); setCh(id); }, carregar, get open() { return open; } };
 })();
