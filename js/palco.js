@@ -66,7 +66,7 @@ const Palco = {
       const cls = cv.dataset.arte || cv.dataset.por, out = cv.dataset.out || '', a = this.arte(cls, out), q = a || this.parado(cls, out, t, i * 37 + 20); if (!q || cv._q === q) return;
       cv._q = q; const c = cv.getContext('2d'), s = Math.round(34 * HERO_SIZE / Hero.K), z = cv.width, [rx, ry, r] = this.ARTE.ROSTO; // boneco: o recorte de Art.portrait
       c.clearRect(0, 0, z, z); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-      if (a) c.drawImage(a, rx, ry, r, r, 0, 0, z, z); else c.drawImage(q.cv, q.ax - s / 2, 3, s, s, 0, 0, z, z);
+      if (a) c.drawImage(a, rx, ry, r, r, 0, 0, z, z); else { const n = q.cv.dn || 1; c.drawImage(q.cv, (q.ax - s / 2) * n, 3 * n, s * n, s * n, 0, 0, z, z); }
     });
   },
   sombra(x, y, r) { const g = this.g; g.save(); g.translate(x, y); g.scale(1, .16); const s = g.createRadialGradient(0, 0, 0, 0, 0, r); s.addColorStop(0, '#000c'); s.addColorStop(1, '#0000'); g.fillStyle = s; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); },
@@ -85,7 +85,7 @@ const Palco = {
       if (Q) {
         const k = H * this.K, x = W / 2, y = H * this.PE;
         this.sombra(x, y, 44 * k);
-        g.drawImage(this.nitido(Q.cv, k), Math.round(x - Q.ax * k), Math.round(y - (Q.ay + 1) * k));
+        g.drawImage(this.nitido(Q.cv, k / (Q.cv.dn || 1)), Math.round(x - Q.ax * k), Math.round(y - (Q.ay + 1) * k));
       }
     }
   },

@@ -14,7 +14,7 @@ const Hero = {
   K: .78,
   // quadro do parado em que o boneco descansa (e o do retrato): o #05 do Sacerdote está de olhos abertos
   PAUSA: { sacerdote: 5 },
-  SRC: { andarilho: 'img/herois/andarilho-v2.png', arqueiro: 'img/herois/arqueiro-v2.png', mago: 'img/herois/mago-v2.png', sacerdote: 'img/herois/sacerdote-v2.png' },
+  SRC: { andarilho: 'img/herois/andarilho-v2.png', arqueiro: 'img/herois/arqueiro-v2.png', mago: 'img/herois/mago-v3.webp', sacerdote: 'img/herois/sacerdote-v2.png' },
   // quadros: [x0, y0, x1, y1, ax, ay]; ax/ay = eixo do corpo e chão, contados do canto da caixa
   // solto: golpe para frente, cima e baixo; flecha para frente, cima e baixo (o Andarilho não atira)
   Q: {
@@ -87,6 +87,29 @@ const Hero = {
       solto: [[375, 1667, 468, 1746, 0, 0], [540, 1663, 632, 1743, 0, 0], [709, 1670, 796, 1750, 0, 0], [854, 1667, 978, 1745, 0, 0], [1039, 1659, 1130, 1751, 0, 0], [1206, 1663, 1299, 1752, 0, 0]],
     },
   },
+  // prancha em alta (arte do satochato, 2026-12-29): dn = pixels da imagem por pixel da grade antiga. Quadros: [x, y, w, h] na
+  // imagem e [ax, ay] na medida antiga; h/ay, tamanho e posição em cena não mudam, só a nitidez. A metade de baixo da imagem
+  // (a partir de MASC) marca a magia, no alfa: 128 = ganha a cor do anel; 255 = também some na pose das skills.
+  // mao: de onde sai a magia, igual ao da prancha antiga (Hero.maoDe). Q.mago continua valendo para os outfits do Mago. O parado #00 repete o #05 (o #00 da arte tem outra pose e dava um pulo)
+  HQ: {
+    mago: { dn: 2, mao: { fwd: [12.48, -6.28], up: [6.24, -2.38], down: [6.24, -1.6] }, MASC: 1210, Q: {
+      idle: [[1350, 220, 148, 174, 28.1, 83], [776, 220, 148, 174, 26.6, 83], [926, 220, 140, 174, 25.6, 83], [1068, 220, 138, 174, 24.6, 82.5], [1208, 220, 140, 174, 26.6, 82.5], [1350, 220, 148, 174, 28.1, 83]],
+      run: [[0, 578, 204, 170, 54.1, 81.5], [206, 578, 202, 170, 53.6, 81.5], [0, 750, 214, 168, 59.6, 81.5], [950, 750, 208, 164, 56.1, 81], [426, 402, 204, 172, 55.1, 81], [410, 578, 204, 170, 54.6, 81], [1500, 220, 204, 174, 54.6, 81.5], [616, 578, 206, 170, 56.1, 81], [632, 402, 204, 172, 54.1, 81], [1706, 220, 206, 174, 56.1, 81.5], [838, 402, 214, 172, 58.6, 81], [824, 578, 208, 170, 55.1, 81.5]],
+      lookUp: [[1034, 578, 152, 170, 29.6, 82.5], [618, 750, 156, 166, 31.6, 80], [1160, 750, 156, 164, 32.1, 79]],
+      lookDown: [[1188, 578, 154, 170, 30.1, 82.5], [1344, 578, 162, 170, 29.1, 82], [1318, 750, 166, 164, 31.1, 79]],
+      jump: [[1914, 220, 184, 174, 45.8, 83.5], [392, 220, 186, 176, 45.3, 87], [580, 220, 194, 176, 48.3, 92], [2100, 220, 208, 174, 55.3, 91]],
+      dj: [[1358, 0, 182, 180, 41.6, 85.5], [418, 0, 198, 200, 45.1, 94.5], [618, 0, 200, 200, 46.6, 94.5], [0, 0, 230, 218, 54.1, 98.5], [232, 0, 184, 202, 41.6, 98.5], [820, 0, 172, 198, 37.6, 97]],
+      fall: [[0, 402, 224, 174, 60.6, 86], [1054, 402, 212, 172, 51.1, 82.5], [682, 920, 228, 154, 61.1, 73]],
+      land: [[1288, 920, 226, 146, 64.1, 70], [912, 920, 212, 154, 64.6, 74.5], [1516, 920, 196, 142, 61.6, 68]],
+      atk0: [[1268, 402, 156, 172, 32.8, 83.5], [1728, 750, 196, 162, 55.3, 79.5], [1926, 750, 224, 160, 57.8, 78], [1486, 750, 240, 164, 59.3, 79], [0, 920, 258, 160, 61.8, 78], [260, 920, 254, 160, 60.3, 77.5], [216, 750, 226, 168, 49.3, 81], [1426, 402, 236, 172, 42.8, 83]],
+      up: [[1664, 402, 148, 172, 30.8, 83.5], [1162, 0, 194, 182, 36.8, 88], [1542, 0, 172, 180, 35.8, 88], [1716, 0, 164, 180, 34.8, 88], [1882, 0, 170, 180, 36.8, 88]],
+      down: [[226, 402, 198, 174, 54.8, 84.5], [172, 220, 218, 178, 54.3, 86], [1814, 402, 226, 172, 52.8, 82.5], [1508, 578, 218, 170, 59.3, 82], [1728, 578, 198, 170, 58.3, 81.5]],
+      hit: [[1928, 578, 174, 170, 34.3, 84.5], [994, 0, 166, 184, 45.8, 89.5], [2054, 0, 176, 180, 42.8, 87.5], [0, 220, 170, 180, 42.3, 87.5]],
+      sombra: [[2104, 578, 156, 170, 32.8, 83]],
+      death: [[2042, 402, 160, 172, 30.1, 83.5], [1714, 920, 204, 142, 39.6, 68.5], [2074, 920, 216, 128, 42.6, 55.5], [0, 1082, 210, 126, 43.6, 54.5], [648, 1082, 220, 120, 46.6, 51], [212, 1082, 212, 124, 48.6, 53.5]],
+      solto: [[1920, 920, 152, 134, 0, 0], [1126, 920, 160, 154, 0, 0], [516, 920, 164, 160, 0, 0], [426, 1082, 220, 122, 0, 0], [776, 750, 172, 166, 0, 0], [444, 750, 172, 168, 0, 0]],
+    } },
+  },
   SOLTO: ['slash', 'slash_up', 'slash_down', 'arrow', 'arrow_up', 'arrow_down'],
 
   load() {
@@ -94,7 +117,17 @@ const Hero = {
       Loader.usa(this.SRC[cls], im => { this.build(cls, im); this.pronto(cls); });
     }
   },
-  build(cls, im) { this.cache['anim:' + cls] = this.corta(cls, im); },
+  build(cls, im) { this.cache['anim:' + cls] = this.HQ[cls] ? this.cortaHQ(this.HQ[cls], im) : this.corta(cls, im); },
+  cortaHQ({ dn, MASC, Q, mao }, im) {
+    const out = {}, ler = (x, y, w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x, y, w, h, 0, 0, w, h); return cv; };
+    for (const a in Q) out[a] = Q[a].map(([x, y, w, h, ax, ay]) => {
+      const cv = ler(x, y, w, h), d = ler(x, y + MASC, w, h).getContext('2d').getImageData(0, 0, w, h).data, azul = new Uint8Array(w * h), marca = new Uint8Array(w * h);
+      for (let p = 0; p < azul.length; p++) { const k = d[p * 4 + 3]; if (k > 60) azul[p] = 1; if (k > 200) marca[p] = 1; }
+      cv.dn = dn; return { cv, ax, ay, w: w / dn, h: h / dn, azul, marca };
+    });
+    out.solto.forEach((q, i) => { out[this.SOLTO[i]] = q; });
+    out._mao = mao; return out;
+  },
   // recorta uma prancha na grade da classe (a padrão ou a de um outfit, js/skins.js). texto = pedaços de cada
   // quadro em que aparece a etiqueta da prancha, deixados de fora. folga = quanto alargar a caixa de um quadro
   // ([esq, cima, dir, baixo]), para arte maior que a padrão: os pés e o eixo continuam no mesmo lugar
@@ -151,7 +184,7 @@ const Hero = {
   // máscara do efeito num quadro: certo (2) entra; a cor dúbia (1) entra se for semitransparente (brilho) ou estiver
   // ligada a um efeito certo; no Guerreiro também o miolo claro do corte (até 4 px do efeito achado)
   mascara(q, F, cls) {
-    if (q.marca) return { m: q.marca, d: q.cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, q.w, q.h).data, w: q.w, h: q.h }; // outfit que já traz o efeito marcado (js/skins.js)
+    if (q.marca) return { m: q.marca, d: q.cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, q.cv.width, q.cv.height).data, w: q.cv.width, h: q.cv.height }; // arte que já traz o efeito marcado (cortaHQ e js/skins.js)
     const ef = this.efeito(F), w = q.cv.width, h = q.cv.height, N = w * h, m = new Uint8Array(N), t = new Uint8Array(N);
     const d = q.cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, st = [];
     for (let p = 0; p < N; p++) { const i = p * 4; if (!d[i + 3]) continue; const e = ef(d[i], d[i + 1], d[i + 2]); t[p] = e; if (e === 2 || (e === 1 && d[i + 3] < 250)) { m[p] = 1; st.push(p); }
@@ -206,7 +239,7 @@ const Hero = {
     const sk = cls === 'andarilho-skill'; if (sk) cls = 'andarilho';
     const A = this.anim(cls); if (A && A.fica) return this.golpeAnel(q, A); // outfit que guarda o efeito pintado (fica em js/skins.js)
     const tira = cls === 'andarilho' && !sk, r = !tira && typeof Rings !== 'undefined' && Rings.equipped(), el = r && StaffOrb.PAL[r.el] ? r.el : null;
-    if (!tira && !el) return q;
+    if (!tira && !el || q.azul) return q; // azul: a cor do anel entra de uma vez só, em StaffOrb
     const C = q._golpe || (q._golpe = {}), k = (sk ? 's' : '') + (el || 'x'); if (C[k]) return C[k];
     try {
       const { m, d, w, h } = this.mascara(q, this.anim(cls), sk ? '' : cls), P = el && StaffOrb.PAL[el].map(StaffOrb.rgb);
@@ -238,8 +271,8 @@ const Hero = {
       if (!L) continue;
       for (const q of L) {
         if (!q || !q.cv) continue;
-        const { m, w } = this.mascara(q, F, ''), xs = [], ys = [];
-        for (let p = 0; p < m.length; p++) if (m[p]) { xs.push(p % w); ys.push(p / w | 0); }
+        const { m, w } = this.mascara(q, F, ''), xs = [], ys = [], dn = q.cv.dn || 1;
+        for (let p = 0; p < m.length; p++) if (m[p]) { xs.push((p % w) / dn); ys.push((p / w | 0) / dn); }
         if (xs.length < 30) continue;
         // mediana em y (o brilho no rosto/olho não puxa o ponto); sem o zoom do herói (Hero.mao aplica)
         const md = (A, f = .5) => A.sort((a, b) => a - b)[Math.floor(A.length * f)];
@@ -287,9 +320,9 @@ const Hero = {
       }
       if (best < 0) return (q._corpo = q);
       const m = new Uint8Array(N); for (let p = 0; p < N; p++) if (lab[p] === best) m[p] = 1;
-      for (let it = 0; it < 2; it++) { const m2 = m.slice(); for (let p = 0; p < N; p++) if (m[p]) { const x = p % w; for (const v of [p - 1, p + 1, p - w, p + w]) if (v >= 0 && v < N && Math.abs((v % w) - x) <= 1) m2[v] = 1; } m.set(m2); }
+      for (let it = 0; it < 2 * (q.cv.dn || 1); it++) { const m2 = m.slice(); for (let p = 0; p < N; p++) if (m[p]) { const x = p % w; for (const v of [p - 1, p + 1, p - w, p + w]) if (v >= 0 && v < N && Math.abs((v % w) - x) <= 1) m2[v] = 1; } m.set(m2); }
       for (let p = 0; p < N; p++) if (!m[p]) d[p * 4 + 3] = 0;
-      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(id, 0, 0);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(id, 0, 0); cv.dn = q.cv.dn;
       return (q._corpo = Object.assign({}, q, { cv, _corpo: null }));
     } catch (e) { return (q._corpo = q); }
   },
@@ -341,9 +374,9 @@ const Hero = {
   deAnel(q) {
     const r = typeof Rings !== 'undefined' && Rings.equipped(); if (!r || !StaffOrb.PAL[r.el]) return q.cv;
     const C = q._el || (q._el = {}); if (C[r.el]) return C[r.el];
-    const P = StaffOrb.PAL[r.el].map(StaffOrb.rgb), cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h;
+    const P = StaffOrb.PAL[r.el].map(StaffOrb.rgb), cv = document.createElement('canvas'), W = cv.width = q.cv.width, H = cv.height = q.cv.height;
     const g = cv.getContext('2d'); g.drawImage(q.cv, 0, 0);
-    const id = g.getImageData(0, 0, q.w, q.h), d = id.data;
+    const id = g.getImageData(0, 0, W, H), d = id.data;
     for (let i = 0; i < d.length; i += 4) {
       if (!d[i + 3]) continue;
       const l = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255 * 3, k = Math.min(2, Math.floor(l)), f = l - k;
@@ -401,7 +434,7 @@ Hero.hi = cv => {
 };
 Hero.blit = (c, cv, x, y) => {
   const sm = c.imageSmoothingEnabled, q = c.imageSmoothingQuality; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-  c.drawImage(Hero.hi(cv), x, y, cv.width, cv.height);
+  const dn = cv.dn || 1; c.drawImage(dn > 1 ? cv : Hero.hi(cv), x, y, cv.width / dn, cv.height / dn); // arte em alta já reduz suave, sem a cópia 3x
   c.imageSmoothingEnabled = sm; c.imageSmoothingQuality = q;
 };
 
@@ -442,7 +475,7 @@ Object.assign(Art, {
     const F = Hero.anim(cls, out); if (!F) return;
     const Q = F.idle[Hero.PAUSA[cls] || 0], s = Math.round(34 * HERO_SIZE / Hero.K);
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    c.drawImage(Q.cv, Q.ax - s / 2, 3, s, s, 0, 0, size, size);
+    const n = Q.cv.dn || 1; c.drawImage(Q.cv, (Q.ax - s / 2) * n, 3 * n, s * n, s * n, 0, 0, size, size);
     c.restore();
   },
 });
@@ -466,10 +499,11 @@ const StaffOrb = {
   isOrb(r, g, b) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = this.hue(r, g, b); return mx >= 120 && (mx - mn) / mx >= .35 && h >= 185 && h <= 232; },
   isBlue(r, g, b) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = this.hue(r, g, b); return mx >= 50 && (mx - mn) / mx >= .25 && h >= 180 && h <= 240; },
   recolor(q, el) {
-    const P = this.PAL[el].map(this.rgb), { w, h } = q;
+    const P = this.PAL[el].map(this.rgb), w = q.cv.width, h = q.cv.height;
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(q.cv, 0, 0);
     const id = g.getImageData(0, 0, w, h), d = id.data, on = new Uint8Array(w * h);
+    if (q.azul) return this.pinta(q, P, q.azul, c, g, id);
     for (let p = 0; p < w * h; p++) { const i = p * 4; if (d[i + 3] && this.isOrb(d[i], d[i + 1], d[i + 2])) on[p] = 1; }
     // grupos de pixels azuis da magia (bolinha do cajado e efeitos desenhados na prancha)
     const lab = new Int32Array(w * h).fill(-1), comps = [];
@@ -497,14 +531,18 @@ const StaffOrb = {
       let near = false; for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < w && ny < h && keep[ny * w + nx] === 1) { near = true; break; } }
       if (near) keep[p] = 2;
     }
-    for (let p = 0; p < w * h; p++) {
+    return this.pinta(q, P, keep, c, g, id);
+  },
+  pinta(q, P, keep, c, g, id) {
+    const d = id.data;
+    for (let p = 0; p < keep.length; p++) {
       if (!keep[p]) continue; const i = p * 4;
       // brilho do pixel -> degradê da cor do anel (escuro, cor, claro, brilho)
       const t = Math.max(0, Math.min(1, (Math.max(d[i], d[i + 1], d[i + 2]) / 255 - .25) / .75)) * 3;
       const k = Math.min(2, Math.floor(t)), f = t - k, A = P[k], B = P[k + 1];
       d[i] = A[0] + (B[0] - A[0]) * f; d[i + 1] = A[1] + (B[1] - A[1]) * f; d[i + 2] = A[2] + (B[2] - A[2]) * f;
     }
-    g.putImageData(id, 0, 0);
+    g.putImageData(id, 0, 0); c.dn = q.cv.dn;
     return Object.assign({}, q, { cv: c });
   },
   frame(q, el) {

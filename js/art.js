@@ -1245,8 +1245,8 @@ Object.assign(Art, {
     const sil = (M, col) => {
       let R = M.get(Q.cv);
       if (!R) {
-        R = document.createElement('canvas'); R.width = Q.w; R.height = Q.h;
-        const g = R.getContext('2d'); g.drawImage(Q.cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, Q.w, Q.h);
+        R = document.createElement('canvas'); R.width = Q.cv.width; R.height = Q.cv.height; R.dn = Q.cv.dn;
+        const g = R.getContext('2d'); g.drawImage(Q.cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, R.width, R.height);
         M.set(Q.cv, R);
       }
       return R;
