@@ -17,7 +17,7 @@ const SKINS = [
   { id: 'prototipo', nome: 'Protótipo de Ferro', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-prototipo-v1.png', mini: 'img/outfits/mini-prototipo-v1.png',
     formas: ['prototipo-patriota', 'prototipo-rubro', 'prototipo-colosso', 'prototipo-platina'] },
   { id: 'brasa', nome: 'Aprendiz da Brasa', cls: 'mago', rar: 2, preco: 600, fim: null, src: 'img/outfits/mago-brasa-v1.png', mini: 'img/outfits/mini-brasa-v1.png' },
-  { id: 'carmesim', nome: 'Arquimaga Carmesim', cls: 'mago', rar: 3, preco: 900, fim: null, src: 'img/outfits/mago-carmesim-v1.png', mini: 'img/outfits/mini-carmesim-v1.png', fica: true, efeito: 'img/outfits/mago-carmesim-efeito-v1.png' },
+  { id: 'carmesim', nome: 'Arquimaga Carmesim', cls: 'mago', rar: 3, preco: 900, fim: null, src: 'img/outfits/mago-carmesim-v2.webp', mini: 'img/outfits/mini-carmesim-v2.png' },
   { id: 'profano', nome: 'Pálido Profano', cls: 'sacerdote', rar: 4, preco: 1200, fim: null, src: 'img/outfits/sacerdote-profano-v1.png', mini: 'img/outfits/mini-profano-v1.png' },
 ];
 // pranchas que um outfit veste durante a transformação (formas: uma por índice de TRANSFORMS). Não são outfits:
@@ -32,9 +32,29 @@ const SKIN_FORMAS = [
   { id: 'prototipo-colosso', cls: 'arqueiro', src: 'img/outfits/arqueiro-prototipo-colosso-v4.png', pe: 3, brilho: 0 },
   { id: 'prototipo-platina', cls: 'arqueiro', src: 'img/outfits/arqueiro-prototipo-platina-v1.png' },
 ];
+// outfit em alta resolução: a própria grade, no formato de Hero.HQ (js/hero.js), já com a magia marcada na imagem.
+// Fora da lista: parado #00 (repete o #05) e corrida #04 (soltava a mão do cajado), como no Mago
+const SKIN_HQ = {
+  carmesim: { dn: 2, mao: { fwd: [20, -5], up: [15.6, -11.35], down: [14.04, 4.25] }, MASC: 1238, Q: {
+    idle: [[668, 408, 162, 174, 30.1, 83], [1288, 226, 158, 176, 28.6, 83.5], [204, 408, 154, 174, 27.1, 83], [360, 408, 154, 174, 26.1, 83], [516, 408, 150, 174, 27.1, 83], [668, 408, 162, 174, 30.1, 83]],
+    run: [[1734, 408, 214, 172, 54.6, 81.5], [1674, 586, 214, 170, 54.1, 82], [1890, 586, 226, 170, 60.6, 82], [1000, 760, 220, 166, 57.1, 81.5], [1950, 408, 214, 172, 55.1, 81.5], [832, 408, 216, 174, 55.6, 82], [1050, 408, 218, 174, 56.6, 82], [2166, 408, 216, 172, 54.6, 81.5], [1270, 408, 218, 174, 57.1, 81.5], [0, 586, 224, 172, 59.1, 81.5], [2118, 586, 218, 170, 56.1, 82]],
+    lookUp: [[226, 586, 162, 172, 30.1, 83.5], [178, 760, 168, 168, 32.1, 81], [1222, 760, 166, 166, 32.1, 80]],
+    lookDown: [[390, 586, 164, 172, 30.6, 83.5], [556, 586, 178, 172, 30.1, 82.5], [1390, 760, 180, 166, 31.6, 79.5]],
+    jump: [[1448, 226, 196, 176, 46.3, 83.5], [422, 226, 200, 178, 45.8, 87.5], [624, 226, 204, 178, 48.8, 92], [1646, 226, 220, 176, 55.8, 91.5]],
+    dj: [[0, 226, 188, 180, 41.6, 86], [460, 0, 204, 212, 47.1, 94.5], [236, 0, 222, 214, 52.1, 94.5], [0, 0, 234, 224, 55.1, 98.5], [666, 0, 204, 204, 48.1, 98.5], [872, 0, 182, 200, 37.6, 97.5]],
+    fall: [[1868, 226, 236, 176, 61.1, 86.5], [830, 226, 226, 178, 51.6, 85], [924, 932, 238, 156, 61.6, 73.5]],
+    land: [[1540, 932, 236, 148, 64.6, 70], [698, 932, 224, 158, 65.1, 74.5], [1778, 932, 212, 144, 62.1, 68.5]],
+    atk0: [[736, 586, 174, 172, 33.8, 83.5], [1572, 760, 206, 166, 55.3, 80], [348, 760, 244, 168, 58.3, 78.5], [1954, 760, 252, 164, 59.8, 79], [0, 932, 266, 162, 61.8, 78], [268, 932, 262, 162, 60.8, 78], [594, 760, 230, 168, 49.3, 81.5], [1490, 408, 242, 174, 43.3, 83.5]],
+    up: [[912, 586, 170, 172, 32.3, 83.5], [1056, 0, 204, 196, 36.8, 95.5], [1262, 0, 176, 196, 38.3, 95], [1440, 0, 172, 194, 37.8, 94.5], [1614, 0, 176, 192, 37.3, 93]],
+    down: [[2106, 226, 222, 176, 55.3, 84.5], [190, 226, 230, 180, 54.8, 86.5], [1084, 586, 228, 172, 53.3, 82.5], [1058, 226, 228, 178, 59.3, 82], [0, 408, 202, 176, 58.3, 81.5]],
+    hit: [[1314, 586, 184, 172, 34.8, 85], [1792, 0, 182, 188, 48.3, 91.5], [1976, 0, 190, 186, 45.3, 90.5], [2168, 0, 184, 186, 44.3, 90]],
+    sombra: [[0, 760, 176, 170, 33.8, 83]],
+    death: [[1500, 586, 172, 172, 32.1, 83.5], [1326, 932, 212, 152, 39.6, 70], [1992, 932, 222, 140, 43.1, 58], [226, 1096, 216, 138, 44.1, 56.5], [444, 1096, 226, 134, 47.1, 54.5], [0, 1096, 224, 140, 48.6, 56.5]],
+    solto: [[672, 1096, 152, 134, 0, 0], [1164, 932, 160, 154, 0, 0], [532, 932, 164, 160, 0, 0], [826, 1096, 220, 122, 0, 0], [1780, 760, 172, 166, 0, 0], [826, 760, 172, 168, 0, 0]],
+  } },
+};
 // quadros em que a arte passa da caixa da classe: quanto alargar, [esq, cima, dir, baixo] (Hero.corta)
 const SKIN_FOLGA = {
-  carmesim: {idle0:[11,0,0,0],sombra0:[6,0,0,0],idle1:[12,0,0,0],idle2:[13,0,0,0],idle3:[15,0,0,0],idle4:[12,0,0,0],idle5:[10,0,0,0],run0:[0,1,2,0],run1:[0,1,0,0],run2:[0,1,1,0],run3:[0,1,0,0],run4:[0,2,1,0],run5:[0,2,0,0],run6:[0,2,0,0],run7:[0,2,0,0],run8:[0,2,0,0],run9:[0,2,2,0],run10:[0,2,1,0],run11:[0,1,0,0],jump1:[0,0,0,1],jump2:[0,0,0,8],jump3:[0,0,0,7],fall2:[0,7,0,0],dj2:[0,0,0,3],dj5:[6,0,0,5],land0:[0,14,0,0],land1:[0,0,7,0],land2:[0,0,12,0],lookUp0:[0,1,0,0],lookUp1:[0,2,0,0],lookUp2:[0,3,1,0],lookDown0:[0,3,0,0],lookDown1:[0,4,0,0],lookDown2:[0,3,0,0],atk00:[5,0,0,0],atk01:[0,2,0,0],atk05:[0,1,0,0],atk07:[0,0,12,0],up0:[4,0,1,0],up2:[4,0,0,0],up3:[6,0,0,0],up4:[1,0,2,0],down0:[0,1,0,0],down3:[0,2,0,0],down4:[0,2,7,0],hit0:[2,0,0,0],hit1:[0,4,0,0],hit2:[0,1,0,0],hit3:[1,0,0,0],death0:[0,2,0,0],death1:[0,7,0,0],death2:[0,9,0,0],death3:[0,9,0,0],death4:[0,7,0,0],death5:[10,0,0,0]},
   geraldinha: {run8:[0,0,2,0],run11:[0,0,2,0],jump0:[0,0,9,0],jump1:[0,0,8,1],jump2:[0,0,9,1],jump3:[0,1,9,1],fall0:[0,0,10,0],fall1:[0,0,11,0],fall2:[0,3,12,0],dj2:[3,0,0,0],dj3:[2,0,0,0],dj4:[5,0,0,0],land1:[0,0,14,0],land2:[0,0,12,0],lookDown1:[0,5,0,0],lookDown2:[0,7,0,0],atk07:[0,0,2,0],up0:[0,2,0,0],up3:[0,5,0,0],up4:[0,5,4,0],down0:[0,0,2,0],hit1:[0,0,4,0],hit2:[2,0,0,0],hit3:[3,0,4,0]},
   trovao: {idle3:[0,0,2,0],idle4:[0,0,4,0],idle5:[0,0,6,0],jump0:[0,0,6,0],jump1:[0,0,5,0],jump2:[0,0,6,0],jump3:[0,0,5,0],fall0:[0,0,8,0],fall1:[2,0,8,0],fall2:[0,0,9,0],dj2:[4,0,0,0],dj3:[3,0,0,0],dj4:[7,0,0,0],land1:[0,0,11,0],land2:[0,0,9,0],lookDown1:[0,3,0,0],lookDown2:[0,5,0,0],atk07:[3,0,1,0],up3:[0,3,0,0],up4:[0,2,1,0],hit3:[0,0,1,0],death0:[13,0,0,0],death1:[3,0,0,0],death2:[1,0,0,0],death3:[1,0,0,0]},
   'prototipo-patriota': {dj2:[0,7,0,0],dj3:[0,0,2,0],atk01:[0,0,6,0],atk02:[0,0,7,0],atk03:[0,0,4,0],up1:[0,0,3,0],hit1:[0,0,4,0],death2:[0,2,0,0],death5:[0,23,0,0],solto0:[0,3,0,0]},
@@ -94,7 +114,7 @@ const Skins = {
     n.p = Promise.all([Loader.img(s.src), s.efeito && Loader.img(s.efeito)]).then(([im, ef]) => {
       Loader.itens.delete(s.src); if (s.efeito) Loader.itens.delete(s.efeito);
       if (!im || (s.efeito && !ef)) throw new Error('não carregou ' + (im ? s.efeito : s.src));
-      n.F = Hero.corta(s.cls, im, SKIN_TEXTO[id], SKIN_FOLGA[id]);
+      n.F = SKIN_HQ[id] ? Hero.cortaHQ(SKIN_HQ[id], im) : Hero.corta(s.cls, im, SKIN_TEXTO[id], SKIN_FOLGA[id]);
       for (const [a, i, j] of s.repete || []) n.F[a][i] = n.F[a][j];
       if (s.pe) for (const a in n.F) if (Array.isArray(n.F[a])) for (const q of n.F[a]) q.ay += s.pe;
       n.F.tam = s.tam || 1; n.F.fica = !!s.fica; // fica: o efeito pintado nos golpes não é apagado (o cabelo tem a mesma cor dele)
