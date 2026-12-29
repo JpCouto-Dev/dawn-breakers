@@ -1035,7 +1035,7 @@ const Game = {
   newGame() {
     S = defaultSave();
     mageKit(S); // todas as classes começam com Mana cheia e 20 Poções de Mana
-    Store.set('musgo_online', SLOT || '');
+    Store.set(Slots.k('musgo_online'), SLOT || '');
     ensureWeek();
     Session.reset();
     this.arena = null; this.walk = null;
@@ -1062,8 +1062,8 @@ const Game = {
     UI.dirty = true; UI.full = true;
     // só o personagem que estava conectado continua farmando enquanto o jogo fica fechado;
     // quem foi trocado por outro personagem fica parado (pedido do usuário)
-    const on = Store.get('musgo_online'), earn = on === null ? SLOT === Store.get('musgo_last_cls') : on === SLOT;
-    Store.set('musgo_online', SLOT);
+    const on = Store.get(Slots.k('musgo_online')), earn = on === null ? SLOT === Store.get('musgo_last_cls') : on === SLOT;
+    Store.set(Slots.k('musgo_online'), SLOT);
     if (earn) this.applyOffline(away);
   },
 

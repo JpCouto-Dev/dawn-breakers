@@ -13,7 +13,7 @@ const Nuvem = (() => {
   // preferências que acompanham a conta (teclas, layout, som); saves, slots e chat não entram aqui
   const PREF = k => k.startsWith('musgo_') && !/^musgo_(save|slots|chat|online|last_)/.test(k);
 
-  let sb = null, user = null, guardada = null, liberado = false, perfil = null, canal = null, sync = false;
+  let sb = null, user = null, guardada = null, liberado = false, meusLocais = false, perfil = null, canal = null, sync = false;
   const fila = {}, ultimo = {};
   let prefsJSON = '';
 
@@ -36,18 +36,32 @@ const Nuvem = (() => {
   // e só vale depois do Entrar (liberado). "Salvar senha" guarda a sessão, nunca a senha: sem a caixinha, a sessão
   // vive só na memória e some ao fechar ou recarregar a página.
   // As chaves não começam com musgo_ para não subirem com as preferências da conta.
+  // Cada aba tem a sua sessão (ram), para 4 contas poderem jogar no mesmo navegador. No disco (CHAVE) fica só a do último
+  // Entrar com a caixinha marcada; na tela de login a aba lê direto do disco, porque outra aba pode ter renovado.
   const LEMBRA = 'db_login_salvar', EMAIL = 'db_login_email', ram = {};
   const lembra = () => Store.get(LEMBRA) === '1';
   const cofre = {
-    getItem: k => k in ram ? ram[k] : Store.get(k),
-    setItem(k, v) { if (lembra()) { delete ram[k]; Store.set(k, v); } else { ram[k] = v; Store.del(k); } },
-    removeItem(k) { delete ram[k]; Store.del(k); },
+    disco: k => CHAVE + k.slice(ABA.length),
+    // o que está no disco é desta aba? (antes do Entrar, sim)
+    minha(v) { return !liberado || quem(v).id === quem(Store.get(CHAVE)).id; },
+    getItem(k) { return k in ram ? ram[k] : Store.get(this.disco(k)); },
+    setItem(k, v) {
+      const guarda = lembra();
+      if (guarda && (k !== ABA || this.minha(v))) Store.set(this.disco(k), v);
+      if (liberado || !guarda) ram[k] = v; else delete ram[k];
+    },
+    removeItem(k) { if (this.minha(ram[ABA])) Store.del(this.disco(k)); delete ram[k]; },
   };
+  const quem = v => { try { return JSON.parse(v).user || {}; } catch (e) { return {}; } };
   function lembrar(sim) {
-    const v = cofre.getItem(CHAVE); Store.set(LEMBRA, sim ? '1' : '0');
-    if (v) cofre.setItem(CHAVE, v);
+    const v = cofre.getItem(ABA); Store.set(LEMBRA, sim ? '1' : '0');
+    if (sim) { if (v) Store.set(CHAVE, v); if (!liberado) delete ram[ABA]; } else { Store.del(CHAVE); if (v) ram[ABA] = v; }
   }
-  function libera(u) { liberado = true; Store.set(EMAIL, u.email || ''); aoMudarSessao(u); }
+  function libera(u) {
+    if (!(ABA in ram)) ram[ABA] = Store.get(CHAVE);
+    const antes = Store.get(EMAIL); meusLocais = !antes || antes === u.email;
+    liberado = true; Store.set(EMAIL, u.email || ''); sb.auth.startAutoRefresh(); aoMudarSessao(u);
+  }
   async function entrar(email, senha) {
     const { data, error } = await sb.auth.signInWithPassword({ email, password: senha });
     if (error) throw new Error(erroPt(error));
@@ -58,6 +72,9 @@ const Nuvem = (() => {
     const { data, error } = await sb.auth.getSession();
     if (error) throw new Error(erroPt(error));
     if (!data.session) { guardada = null; Entrada.guardou(); throw new Error('O login salvo venceu. Digite a senha de novo.'); }
+    if (guardada && data.session.user.id !== guardada.id) { // outra aba salvou outra conta depois que esta tela abriu
+      guardada = data.session.user; Entrada.guardou(); throw new Error('O login salvo agora é de outra conta. Digite a senha.');
+    }
     libera(data.session.user);
   }
   async function criar(email, senha, apelido) {
@@ -72,13 +89,13 @@ const Nuvem = (() => {
     });
     if (error) throw new Error(erroPt(error));
     if (data.user && data.user.identities && !data.user.identities.length) throw new Error('Este e-mail já tem conta. Use Entrar.');
-    Store.set(EMAIL, email);
+    if (!Store.get(EMAIL)) Store.set(EMAIL, email); // já tinha outra conta aqui: os personagens deste navegador continuam sendo dela
     if (data.session) libera(data.user);
     return !data.session; // true = precisa confirmar o e-mail
   }
   async function sair() {
     const envios = subirTudo();
-    if (lembra()) { liberado = false; solta(); } // senha salva: volta para o login, sem esquecer a conta
+    if (lembra()) { if (ram[ABA]) Store.set(CHAVE, ram[ABA]); delete ram[ABA]; sb.auth.stopAutoRefresh(); liberado = false; solta(); } // senha salva: volta para o login, sem esquecer a conta
     else { await envios; const { error } = await sb.auth.signOut({ scope: 'local' }); if (error) throw error; } // só este navegador
     Entrada.abre();
   }
@@ -102,6 +119,35 @@ const Nuvem = (() => {
     let save = {}; try { save = raw ? JSON.parse(raw) : {}; } catch (e) { }
     return { dono: user.id, slot: sl.id, classe: sl.cls, nome: sl.name, ordem: i, save };
   };
+  // personagens que estavam soltos neste navegador (de antes da separação por conta, ou de quem jogou sem conta) passam para a conta:
+  // os que ela já tem na nuvem e, se a última conta usada aqui foi ela, os outros também. Se há um jogo sem conta aberto, fica para depois
+  async function adotar(nuvem) {
+    const dono = Slots.dono; if (!dono) return false;
+    const faz = () => {
+      let L = []; try { L = JSON.parse(Store.get(SLOTS_KEY)) || []; } catch (e) { }
+      const vem = Array.isArray(L) ? L.filter(s => s && CLASSES[s.cls] && (meusLocais || nuvem.some(c => c.slot === s.id))) : [], foi = new Set();
+      if (!vem.length) return false;
+      if (Store.get('db_antes_de_separar') === null) { // cópia de segurança, uma vez só
+        const o = { [SLOTS_KEY]: Store.get(SLOTS_KEY) }; for (const s of L) o[Slots.key(s.id, '')] = Store.get(Slots.key(s.id, ''));
+        Store.set('db_antes_de_separar', JSON.stringify(o));
+      }
+      const hora = v => { try { return JSON.parse(v).lastSeen || 0; } catch (e) { return 0; } };
+      for (const s of vem) {
+        const de = Slots.key(s.id, ''), para = Slots.key(s.id), v = Store.get(de), sl = Slots.get(s.id);
+        // vaga para o que já é da conta na nuvem e ainda não desceu
+        if (!sl && Slots.list.length + nuvem.filter(c => c.slot !== s.id && !Slots.get(c.slot)).length >= MAX_SLOTS) continue;
+        if (v && (!sl || hora(v) > hora(Store.get(para)))) { Store.set(para, v); if (Store.get(para) !== v) continue; } // sem espaço no navegador: fica onde estava
+        if (!sl) Slots.list.push(s);
+        foi.add(s.id);
+      }
+      if (!foi.size) return false;
+      Slots.save(true);
+      for (const k of ['musgo_last_slot', 'musgo_online']) if (foi.has(Store.get(k))) { Store.set(Slots.k(k), Store.get(k)); Store.del(k); }
+      Store.set(SLOTS_KEY, JSON.stringify(L.filter(s => !foi.has(s.id)))); for (const id of foi) Store.del(Slots.key(id, ''));
+      return true;
+    };
+    return Clientes.travas ? Clientes.travas.request('db-conta-local', { ifAvailable: true }, t => t && Slots.dono === dono ? faz() : false) : faz();
+  }
   // junta o que está neste navegador com o que está na nuvem
   async function sincronizar() {
     if (!ok()) return;
@@ -109,6 +155,9 @@ const Nuvem = (() => {
     try {
       const { data: nuvem, error } = await sb.from('personagens').select('slot, classe, nome, ordem, save').order('ordem');
       if (error) throw error;
+      if (!ok()) return;
+      if (await adotar(nuvem)) Slots.escolhe();
+      if (!ok()) return;
       const jogando = typeof Game !== 'undefined' && Game.mode !== 'title';
       const local = new Map(Slots.list.map(s => [s.id, s]));
       let mudou = false;
@@ -127,6 +176,7 @@ const Nuvem = (() => {
         if (tN > tL) { Store.set(Slots.key(c.slot), JSON.stringify(c.save)); sl.name = Slots.nomeNovo(sl.cls, c.nome); mudou = true; }
       }
       if (mudou) Slots.save(true);
+      if (!Slots.get()) Slots.escolhe();
       // sobe tudo o que é mais novo aqui (ou que a nuvem ainda não tem)
       const nv = new Map(nuvem.map(c => [c.slot, c]));
       const subir = Slots.list.map(linha).filter(r => {
@@ -153,6 +203,7 @@ const Nuvem = (() => {
     const i = Slots.list.findIndex(s => s.id === id); if (i < 0) return;
     ultimo[id] = Date.now();
     const { error } = await sb.from('personagens').upsert(linha(Slots.list[i], i), { onConflict: 'dono,slot' });
+    if (error && /aberta em outro lugar/.test(error.message)) return Clientes.cai();
     if (error) console.warn('Nuvem: save não subiu', error.message);
   }
   function subirTudo() { const L = Object.keys(fila).map(subir); if (ok() && SLOT && Game.mode !== 'title') L.push(subir(SLOT)); return Promise.allSettled(L); }
@@ -273,23 +324,51 @@ const Nuvem = (() => {
     } catch (e) { rk.querySelector('.rk-list').textContent = 'Não deu para carregar: ' + e.message; }
   }
 
+  // ---------- um cliente por conta (js/clientes.js), entre navegadores e PCs ----------
+  let entrou = false;
+  async function tomaConta() {
+    const { error } = await sb.rpc('cliente_entrar', { p_cliente: Clientes.id });
+    entrou = !error; if (error) console.warn('Nuvem: não registrou este cliente', error.message);
+  }
+  setInterval(async () => {
+    if (!ok()) return;
+    const u = user.id; if (!entrou) return tomaConta();
+    const { data, error } = await sb.rpc('cliente_vivo', { p_cliente: Clientes.id });
+    if (!error && data === false && user && user.id === u && entrou) Clientes.cai();
+  }, 20000);
+  // a conta foi para outro cliente: esta aba larga tudo sem encerrar a sessão, que pode ser a mesma de lá
+  function desliga() {
+    for (const id in fila) { clearTimeout(fila[id]); delete fila[id]; }
+    if (!sb) return; sb.auth.stopAutoRefresh(); liberado = false; entrou = false; user = perfil = null; if (canal) { sb.removeChannel(canal); canal = null; }
+  }
+
   // ---------- início ----------
-  function solta() { user = perfil = null; if (canal) { sb.removeChannel(canal); canal = null; } pintar(); }
+  // saiu da conta: some a lista dela e volta a de quem joga sem conta
+  function solta() {
+    if (user) {
+      if (Game.mode !== 'title') { writeSave(); UI.togglePause(false); Game.mode = 'title'; Entrada.abre(); toast('Seu login venceu. Entre de novo.', 'warn'); }
+      for (const id in fila) { clearTimeout(fila[id]); delete fila[id]; }
+      Clientes.larga(); entrou = false; Slots.troca(''); UI.showTitle();
+    }
+    user = perfil = null; if (canal) { sb.removeChannel(canal); canal = null; } pintar(); }
   async function aoMudarSessao(u) {
     guardada = u || null;
-    if (!u) { liberado = false; solta(); }
+    if (Clientes.parado) return;
+    if (!u) { liberado = false; delete ram[ABA]; solta(); }
     if (!liberado) return Entrada.guardou(); // espera o Entrar
     const antes = user && user.id;
     user = u;
     Entrada.fecha();
     if (antes === user.id) return pintar();
+    Clientes.conta(user.id); Slots.troca(user.id); UI.showTitle();
+    await tomaConta(); if (!ok()) return;
     try { await garantirPerfil(); } catch (e) { toast(erroPt(e), 'warn'); }
     pintar();
     await sincronizar();
     ligarChat();
   }
   // o jogo se chamava Hollow JP: quem já estava logado passa para a chave nova sem precisar entrar de novo
-  const CHAVE = 'dawnbreakers-auth', CHAVE_ANTIGA = 'hollowjp-auth';
+  const CHAVE = 'dawnbreakers-auth', ABA = CHAVE + '-' + Clientes.id, CHAVE_ANTIGA = 'hollowjp-auth';
   function migrarLogin() {
     try {
       for (const fim of ['', '-code-verifier', '-user']) {
@@ -303,10 +382,14 @@ const Nuvem = (() => {
   function iniciar() {
     migrarLogin();
     if (Store.get(LEMBRA) === null) Store.set(LEMBRA, Store.get(CHAVE) ? '1' : '0'); // quem já estava conectado continua salvo
+    if (!Store.get(EMAIL) && quem(Store.get(CHAVE)).email) Store.set(EMAIL, quem(Store.get(CHAVE)).email);
     if (!lembra()) Store.del(CHAVE);
     try {
       if (typeof supabase === 'undefined') throw new Error('biblioteca não carregou');
-      sb = supabase.createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: CHAVE, storage: cofre } });
+      sb = supabase.createClient(URL_, KEY, { // a sessão só se renova sozinha depois do Entrar (libera); x-cliente: o banco recusa save de quem perdeu a conta para outro cliente
+        auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: true, storageKey: ABA, storage: cofre },
+        global: { fetch: (url, o = {}) => { if (!String(url).includes('/rest/v1/')) return fetch(url, o); const headers = new Headers(o.headers); headers.set('x-cliente', Clientes.id); return fetch(url, { ...o, headers }); } },
+      });
     } catch (e) { console.warn('Nuvem desligada:', e.message); sb = null; }
     montar();
     if (!sb) return;
@@ -315,5 +398,5 @@ const Nuvem = (() => {
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', iniciar); else iniciar();
 
-  return { entrar, retomar, lembrar, get lembra() { return lembra(); }, get guardado() { return guardada && guardada.email || ''; }, get ultimoEmail() { return Store.get(EMAIL) || ''; }, criar, salvou, slotsMudaram, apagou, chatOnline, enviar, sincronizar, abrirRanking, get logado() { return ok(); }, get cliente() { return sb; }, get uid() { return user && user.id; }, get apelido() { return perfil && perfil.apelido; } };
+  return { entrar, retomar, lembrar, get lembra() { return lembra(); }, get guardado() { return guardada && guardada.email || ''; }, get ultimoEmail() { return Store.get(EMAIL) || ''; }, criar, salvou, slotsMudaram, apagou, chatOnline, enviar, sincronizar, abrirRanking, get logado() { return ok(); }, desliga, get cliente() { return sb; }, get uid() { return user && user.id; }, get apelido() { return perfil && perfil.apelido; } };
 })();

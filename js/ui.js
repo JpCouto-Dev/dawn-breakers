@@ -170,7 +170,7 @@ const UI = {
       if (m === 'resume') this.togglePause(false);
       if (m === 'keys') this.showKeys(true);
       if (m === 'layout') { Store.del(LAYOUT_KEY); this.layout = {}; document.querySelectorAll('.panel').forEach(p => this.applyLayout(p)); this.updateNav(); resize(); }
-      if (m === 'switch') { writeSave(); Store.set('musgo_online', ''); this.togglePause(false); Game.mode = 'title'; this.showTitle(); } // quem sai para trocar fica parado
+      if (m === 'switch') { writeSave(); Store.set(Slots.k('musgo_online'), ''); this.togglePause(false); Game.mode = 'title'; this.showTitle(); } // quem sai para trocar fica parado
       if (m === 'newgame' && this.sure('newgame', 'O progresso salvo será apagado.')) { this.togglePause(false); Game.newGame(); }
     }));
     $('t-continue').addEventListener('click', () => this.startFromTitle(true));
@@ -740,10 +740,20 @@ const UI = {
   // confirmação sem janela do navegador (algumas páginas bloqueiam confirm):
   // o primeiro clique avisa, o segundo em até 4s confirma
   // todas as chaves do jogo (personagens, saves, painéis, teclas, som) num arquivo .json
+  // chaves que são de personagem têm o dono no nome (Slots.k). O arquivo leva só os da conta aberta, com o nome simples
+  chavesSave() {
+    const L = [];
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith('musgo_')) continue;
+      const [nome, dono = ''] = k.split('@');
+      if (!/^musgo_(save|slots|online|last_)/.test(nome) || dono === Slots.dono) L.push([k, nome]);
+    }
+    return L;
+  },
   exportSaves() {
     if (Game.mode !== 'title') writeSave();
     const data = {};
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('musgo_')) data[k] = localStorage.getItem(k); }
+    for (const [k, nome] of this.chavesSave()) data[nome] = localStorage.getItem(k);
     const d = new Date(), p = n => String(n).padStart(2, '0');
     const name = `dawn-breakers-saves-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
     const blob = new Blob([JSON.stringify({ game: 'dawn-breakers', when: d.toISOString(), data }, null, 1)], { type: 'application/json' });
@@ -763,8 +773,8 @@ const UI = {
 
 Os ${Slots.list.length} personagens que estão agora neste navegador serão trocados pelos do arquivo.`)) return;
       window.writeSave = () => { }; // não grava o jogo atual por cima antes de recarregar
-      for (const k of Object.keys(localStorage)) if (k.startsWith('musgo_')) localStorage.removeItem(k);
-      for (const k in data) if (k.startsWith('musgo_') && typeof data[k] === 'string') localStorage.setItem(k, data[k]);
+      for (const [k] of this.chavesSave()) localStorage.removeItem(k);
+      for (const k in data) if (k.startsWith('musgo_') && typeof data[k] === 'string') localStorage.setItem(/^musgo_(save|slots|online|last_)/.test(k) ? Slots.k(k) : k, data[k]);
       location.reload();
     };
     r.readAsText(file);
@@ -939,7 +949,7 @@ Os ${Slots.list.length} personagens que estão agora neste navegador serão troc
     Art.portrait($('portrait').getContext('2d'), 44);
     Art.portrait($('nav-portrait').getContext('2d'), 40);
   },
-  titleConfirm() { if (Entrada.aberta) return; if ($('title').classList.contains('creating')) return this.confirmCreate(); if (SLOT) this.startFromTitle(!!readSave()); },
+  titleConfirm() { if (Entrada.aberta || Clientes.parado) return; if ($('title').classList.contains('creating')) return this.confirmCreate(); if (SLOT) this.startFromTitle(!!readSave()); },
   startFromTitle(cont) {
     if (!SLOT) return this.openCreate(false);
     Sfx.init();

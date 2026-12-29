@@ -17,20 +17,25 @@ const CLASSES = {
 // primeiros personagens, com o id igual à classe, e continuam nas mesmas chaves.
 const SLOTS_KEY = 'musgo_slots', MAX_SLOTS = 10, NAME_MAX = 14;
 const LEGACY_KEY = { andarilho: 'musgo_save_v2', arqueiro: 'musgo_save_v2_arqueiro', mago: 'musgo_save_v2_mago' };
+// Cada conta tem a sua lista e os seus saves neste navegador (2026-12-28): as chaves ganham "@id da conta". Sem conta, ficam como sempre foram.
 const Slots = {
-  list: [],
+  list: [], dono: '',
+  k(chave, dono = this.dono) { return dono ? chave + '@' + dono : chave; },
   load() {
-    try { const l = JSON.parse(Store.get(SLOTS_KEY) || 'null'); if (Array.isArray(l)) this.list = l.filter(x => x && x.id && CLASSES[x.cls]).slice(0, MAX_SLOTS); for (const x of this.list) x.name = this.nomeNovo(x.cls, x.name); } catch (e) { }
-    if (!Store.get(SLOTS_KEY)) { // primeira vez: traz os saves antigos
-      for (const c in LEGACY_KEY) if (Store.get(LEGACY_KEY[c])) this.list.push({ id: c, cls: c, name: CLASSES[c].name });
-      this.save();
+    try { const l = JSON.parse(Store.get(this.k(SLOTS_KEY)) || 'null'); if (Array.isArray(l)) this.list = l.filter(x => x && x.id && CLASSES[x.cls]).slice(0, MAX_SLOTS); for (const x of this.list) x.name = this.nomeNovo(x.cls, x.name); } catch (e) { }
+    if (!Store.get(this.k(SLOTS_KEY))) { // primeira vez: traz os saves antigos
+      if (!this.dono) for (const c in LEGACY_KEY) if (Store.get(LEGACY_KEY[c])) this.list.push({ id: c, cls: c, name: CLASSES[c].name });
+      this.save(true);
     }
   },
-  save(quiet) { Store.set(SLOTS_KEY, JSON.stringify(this.list)); if (!quiet && typeof Nuvem !== 'undefined') Nuvem.slotsMudaram(); },
+  save(quiet) { Store.set(this.k(SLOTS_KEY), JSON.stringify(this.list)); if (!quiet && typeof Nuvem !== 'undefined') Nuvem.slotsMudaram(); },
   get(id = SLOT) { return this.list.find(x => x.id === id) || null; },
   // a classe Andarilho virou Guerreiro (pedido do usuário, 2026-12-16): quem usava o nome padrão antigo acompanha
   nomeNovo(cls, name) { return cls === 'andarilho' && name === 'Andarilho' ? CLASSES[cls].name : name; },
-  key(id) { return LEGACY_KEY[id] || 'musgo_save_v3_' + id; },
+  key(id, dono) { return this.k(LEGACY_KEY[id] || 'musgo_save_v3_' + id, dono); },
+  // entrou ou saiu de uma conta: troca a lista de personagens
+  troca(dono) { this.dono = dono; this.list = []; this.load(); this.escolhe(); },
+  escolhe() { const u = Store.get(this.k('musgo_last_slot')); setSlot(this.get(u) ? u : (this.list[0] || {}).id); },
   clean(name) { return String(name || '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX); },
   create(cls, name) {
     if (this.list.length >= MAX_SLOTS || !CLASSES[cls]) return null;
@@ -52,7 +57,7 @@ let SLOT = null, CLS = 'andarilho';
 function setSlot(id) {
   const sl = Slots.get(id);
   SLOT = sl ? sl.id : null; CLS = sl ? sl.cls : 'andarilho';
-  Store.set('musgo_last_slot', SLOT || '');
+  Store.set(Slots.k('musgo_last_slot'), SLOT || '');
 }
 setSlot(Slots.get(Store.get('musgo_last_slot')) ? Store.get('musgo_last_slot') : Slots.get(Store.get('musgo_last_cls')) ? Store.get('musgo_last_cls') : (Slots.list[0] || {}).id);
 function saveKey(id = SLOT) { return id ? Slots.key(id) : null; }
