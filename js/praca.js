@@ -1,8 +1,8 @@
 'use strict';
 // ============================================================
 //  Praça do Amanhecer (pedido do JP, 2026-12-29): lugar visto de cima onde os jogadores online se encontram.
-//  Abre por cima da tela do jogo, pelo botão Praça da barra. Com o AUTO ligado, o personagem segue caçando atrás;
-//  com o AUTO desligado, a caçada fica parada até voltar.
+//  Abre por cima da tela do jogo, pelo botão Praça da barra. Quem está na praça não caça: sem XP, item nem Gold,
+//  nem do servidor, nem de tempo fora se fechar o jogo aqui (pedido do JP). A caçada volta de onde parou ao sair.
 //  Quem está na praça vem da presença do canal de tempo real do Supabase; o andar vai por mensagem só quando muda a
 //  direção, quando para e a cada 1,2 s andando (os outros calculam o meio do caminho), para gastar pouco do plano.
 //  Os NPCs só cumprimentam: a função de cada um ainda vai ser decidida. Medidas em unidades do mundo (1600 x 900); a arte é desenhada na metade.
@@ -245,7 +245,7 @@ const Praca = (() => {
     if (!box) return; const n = gente.size + 1;
     box.querySelector('.pr-t').textContent = 'Praça do Amanhecer' + (sala > 1 ? ' ' + sala : '');
     box.querySelector('.pr-s').textContent = !Nuvem.logado ? 'Entre na sua conta para ver os outros jogadores' : !ligado ? 'Conectando...' : n === 1 ? 'Só você aqui por enquanto' : `${n} jogadores aqui`;
-    box.querySelector('.pr-caca').textContent = S.auto ? 'O AUTO segue caçando' : 'Caçada parada: o AUTO está desligado';
+    box.querySelector('.pr-caca').textContent = 'Caçada parada enquanto você está aqui';
     const b = box.querySelector('.pr-npc'); b.classList.toggle('on', !!box.perto && !dlg); if (box.perto) b.querySelector('span').textContent = 'Conversar com ' + box.perto.nome;
     const d = box.querySelector('.pr-dlg'); d.classList.toggle('on', !!dlg); if (dlg) { d.querySelector('b').textContent = dlg.nome; d.querySelector('p').textContent = dlg.fala; }
   }
@@ -273,12 +273,14 @@ const Praca = (() => {
     if (!pecas) monta(); if (!box) cria();
     let x, y; do { x = 620 + Math.random() * 360; y = 700 + Math.random() * 80; } while (!livre(x, y));
     eu = { x, y, vx: 0, vy: 0, v: Math.random() < .5, get cls() { return CLS; }, get out() { return Outfits.of(); }, get nome() { return (Slots.get() || {}).name || ''; }, get nivel() { return S.level; } };
+    writeSave(); Store.set(Slots.k('musgo_online'), ''); // fechou o jogo na praça: não conta como tempo caçando
+    CacaServidor.fora = 14; // o servidor para de pagar a hunt no próximo segundo, sem a espera de quem só passa por uma porta
     aberta = true; desde = Date.now(); sala = 1; alvo = quer = dlg = null; teclas.clear(); env = { t: 0, vx: 0, vy: 0 };
     document.body.classList.add('na-praca'); document.getElementById('nav-praca').classList.add('on'); Chat.canal('local');
     entraCanal(); pinta(); ult = performance.now(); raf = requestAnimationFrame(quadro);
   }
   function sair() {
-    if (!aberta) return; aberta = false; cancelAnimationFrame(raf); saiCanal(); teclas.clear(); dlg = null; box.perto = null;
+    if (!aberta) return; aberta = false; if (Game.mode !== 'title' && !Clientes.parado) Store.set(Slots.k('musgo_online'), SLOT || ''); cancelAnimationFrame(raf); saiCanal(); teclas.clear(); dlg = null; box.perto = null;
     document.body.classList.remove('na-praca'); document.getElementById('nav-praca').classList.remove('on');
   }
   setInterval(() => {
@@ -303,11 +305,11 @@ const Praca = (() => {
   addEventListener('keyup', e => { for (const d of ['left', 'right', 'up', 'down']) if (Input.map[d].includes(e.code)) teclas.delete(d); });
   addEventListener('blur', () => teclas.clear());
 
-  // o jogo atrás: sem AUTO fica parado e não conta como caçada; coberto, não precisa ser desenhado nem fazer barulho
+  // o jogo atrás fica parado e não conta como caçada; coberto, não precisa ser desenhado nem fazer barulho
   const passo = Game.update, tela = Game.render, onde = CacaServidor.onde, som = Sfx.play;
-  Game.update = function () { if (aberta && !S.auto) return; return passo.apply(this, arguments); };
+  Game.update = function () { if (aberta) return; return passo.apply(this, arguments); };
   Game.render = function () { if (aberta) return; return tela.apply(this, arguments); };
-  CacaServidor.onde = function () { return aberta && !S.auto ? '' : onde.apply(this, arguments); };
+  CacaServidor.onde = function () { return aberta ? '' : onde.apply(this, arguments); };
   Sfx.play = function (n) { if (aberta && n !== 'ui') return; return som.apply(this, arguments); };
   document.getElementById('nav-praca').addEventListener('click', e => { e.currentTarget.blur(); Sfx.play('ui'); entrar(); });
 
