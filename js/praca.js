@@ -2,7 +2,8 @@
 // ============================================================
 //  Praça do Amanhecer (pedido do JP, 2026-12-29): lugar visto de cima onde os jogadores online se encontram.
 //  Todo mundo começa por ela ao entrar no jogo; depois, pelo botão Praça da barra. Abre por cima da tela do jogo. Quem está na praça não caça: sem XP, item nem Gold,
-//  nem do servidor, nem de tempo fora se fechar o jogo aqui (pedido do JP). A caçada volta de onde parou ao sair.
+//  nem do servidor, nem de tempo fora se fechar o jogo aqui (pedido do JP). Só sai daqui quem escolhe
+//  uma área na janela Hunts (ou um chefe, em Bosses): nem o Esc nem o botão Praça tiram (pedido do JP).
 //  Quem está na praça vem da presença do canal de tempo real do Supabase; o andar vai por mensagem só quando muda a
 //  direção, quando para e a cada 1,2 s andando (os outros calculam o meio do caminho), para gastar pouco do plano.
 //  Os NPCs só cumprimentam: a função de cada um ainda vai ser decidida. Medidas em unidades do mundo (1600 x 900); a arte é desenhada na metade.
@@ -257,10 +258,10 @@ const Praca = (() => {
   function cria() {
     box = document.createElement('div'); box.id = 'praca';
     box.innerHTML = `<canvas></canvas><div class="pr-topo"><b class="pr-t"></b><small class="pr-s" role="status"></small></div>
-      <button class="pr-sai" title="Sair da Praça e caçar (Esc)">Ir caçar</button><small class="pr-caca"></small>
+      <button class="pr-sai" title="Abrir a janela Hunts e escolher onde caçar">Escolher hunt</button><small class="pr-caca"></small>
       <button class="pr-npc"><kbd>E</kbd><span></span></button><div class="pr-dlg"><b></b><p></p><button>Fechar</button></div>`;
     document.getElementById('stage').append(box); cv = box.querySelector('canvas'); out = cv.getContext('2d');
-    box.querySelector('.pr-sai').addEventListener('click', () => sair());
+    box.querySelector('.pr-sai').addEventListener('click', e => { e.currentTarget.blur(); Sfx.play('ui'); if (!UI.visible('p-hunts')) UI.togglePanel('p-hunts'); });
     box.querySelector('.pr-npc').addEventListener('click', e => { e.currentTarget.blur(); if (box.perto) conversa(box.perto); });
     box.querySelector('.pr-dlg button').addEventListener('click', () => { dlg = null; pinta(); });
     // clique ou toque: anda até lá; em cima de um NPC, vai até ele e conversa
@@ -271,7 +272,7 @@ const Praca = (() => {
     });
   }
   function entrar(chegou) { // chegou: acabou de entrar no jogo (a janela do tempo fora pode estar aberta)
-    if (aberta) return chegou ? null : sair();
+    if (aberta) return chegou ? null : UI.toast('Você já está na Praça. Para caçar, abra Hunts e escolha a área', 'info');
     if (Game.mode !== 'play' && !(chegou && Game.mode === 'popup')) return UI.toast('Entre no jogo com um personagem primeiro', 'warn');
     if (Game.pvp || Game.arena) return UI.toast('Termine a luta antes de ir para a Praça', 'warn');
     if (!pecas) monta(); if (!box) cria();
@@ -295,7 +296,7 @@ const Praca = (() => {
   }
   setInterval(() => {
     if (!aberta) return;
-    if (Game.mode === 'title' || Game.pvp || Clientes.parado) return sair(); // trocou de personagem, aceitou duelo ou a conta abriu em outro lugar
+    if (Game.mode === 'title' || Game.pvp || Game.arena || Clientes.parado) return sair(); // trocou de personagem, aceitou duelo ou a conta abriu em outro lugar
     if ((Nuvem.logado ? Nuvem.uid : null) !== (canal ? uid : null)) entraCanal();
     acerta(); marcaLugar(); pinta();
   }, 1000);
@@ -306,7 +307,7 @@ const Praca = (() => {
     if (!aberta || Input.capture || Game.mode !== 'play' || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
     const M = Input.map, eh = a => M[a] && M[a].includes(e.code), dir = ['left', 'right', 'up', 'down'].find(eh);
     if (dir) { teclas.add(dir); dlg && (dlg = null, pinta()); }
-    else if (e.code === 'Escape') { if (dlg) { dlg = null; pinta(); } else sair(); }
+    else if (e.code === 'Escape') { dlg = null; pinta(); }
     else if (e.code === 'KeyE') { if (dlg) { dlg = null; pinta(); } else if (box.perto) conversa(box.perto); }
     else if (!['jump', 'attack', 'dash', 'heal', 'skill', 'skill2', 'pause'].some(eh)) return;
     else if (e.target && e.target.closest && e.target.closest('button') && e.code === 'Space') { e.stopImmediatePropagation(); return; } // espaço num botão em foco continua clicando
@@ -320,6 +321,10 @@ const Praca = (() => {
   Game.update = function () { if (aberta) return; return passo.apply(this, arguments); };
   Game.render = function () { if (aberta) return; return tela.apply(this, arguments); };
   CacaServidor.onde = function () { return aberta ? '' : onde.apply(this, arguments); };
+  // escolheu a área ou o chefe e a viagem foi aceita: aí sim sai da Praça
+  const viaja = Game.travel, chefe = Game.enterBoss;
+  Game.travel = function () { const r = viaja.apply(this, arguments); if (aberta && this.fade.phase) sair(); return r; };
+  Game.enterBoss = function () { const r = chefe.apply(this, arguments); if (aberta && this.arena) sair(); return r; };
   Sfx.play = function (n) { if (aberta && n !== 'ui') return; return som.apply(this, arguments); };
   document.getElementById('nav-praca').addEventListener('click', e => { e.currentTarget.blur(); Sfx.play('ui'); entrar(); });
 
