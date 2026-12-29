@@ -70,7 +70,7 @@ const Admin = {
         </div>
         <div class="ad-page" data-page="rec">
         <fieldset><legend>Gold e Fragmentos Dourados</legend>
-          <div class="ad-row ad-qtd"><button class="ad-mini" data-q="1000">1 mil</button><button class="ad-mini" data-q="100000">100 mil</button><button class="ad-mini" data-q="10000000">10 mi</button><input type="number" id="ad-frags" min="1" max="1000000000" value="1000"></div>
+          <div class="ad-row ad-qtd"><button class="ad-mini" data-q="1000">1 mil</button><button class="ad-mini" data-q="100000">100 mil</button><button class="ad-mini" data-q="10000000">10 mi</button><button class="ad-mini" data-q="1000000000000" title="1 trilhão">1T</button><input type="number" id="ad-frags" min="1" max="1000000000000" value="1000"></div>
           <div class="ad-row"><button class="ad-btn" data-ad="frags">◆ Dar Gold</button><button class="ad-btn gold" data-ad="gold">✦ Dar dourados</button></div>
         </fieldset>
         <fieldset><legend>Outfits (teste)</legend>
