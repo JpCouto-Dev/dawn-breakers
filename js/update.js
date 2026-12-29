@@ -21,13 +21,14 @@ const Update = {
     if (v !== this.cur) this.show();
   },
   show() {
+    if (this.shown) return; // duas conferidas ao mesmo tempo (minuto + volta para a aba) criavam dois avisos
     this.shown = true;
     const d = document.createElement('div');
     d.id = 'update-bar';
     d.innerHTML = `<span>✦ Nova atualização disponível!</span><button id="upd-go">Atualizar cliente</button><button id="upd-later" title="Depois">✕</button>`;
     (document.getElementById('stage') || document.body).appendChild(d);   // dentro da tela do jogo
     document.body.classList.add('has-upd');
-    // na tela de personagens (título) a posição da tela do jogo não vale: o aviso fica fixo embaixo, no centro
+    // na tela de personagens (título) a posição da tela do jogo não vale: o aviso fica fixo em cima, no centro
     const place = () => { if (!d.isConnected) return clearInterval(this._pl); d.classList.toggle('upd-title', this.onTitle()); };
     place(); clearInterval(this._pl); this._pl = setInterval(place, 400);
     d.querySelector('#upd-go').addEventListener('click', () => {
