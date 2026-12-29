@@ -90,11 +90,11 @@ const Hero = {
   // prancha em alta (arte do satochato, 2026-12-29): dn = pixels da imagem por pixel da grade antiga. Quadros: [x, y, w, h] na
   // imagem e [ax, ay] na medida antiga; h/ay, tamanho e posição em cena não mudam, só a nitidez. A metade de baixo da imagem
   // (a partir de MASC) marca a magia, no alfa: 128 = ganha a cor do anel; 255 = também some na pose das skills.
-  // mao: de onde sai a magia, igual ao da prancha antiga (Hero.maoDe). Q.mago continua valendo para os outfits do Mago. O parado #00 repete o #05 (o #00 da arte tem outra pose e dava um pulo)
+  // mao: de onde sai a magia, igual ao da prancha antiga (Hero.maoDe). Q.mago continua valendo para os outfits do Mago. O parado #00 repete o #05 (o #00 da arte tem outra pose e dava um pulo). A corrida pula o #04 da arte: nele a mão solta o cajado
   HQ: {
     mago: { dn: 2, mao: { fwd: [12.48, -6.28], up: [6.24, -2.38], down: [6.24, -1.6] }, MASC: 1214, Q: {
       idle: [[744, 220, 148, 176, 28.1, 83], [594, 220, 148, 176, 26.6, 83.5], [1908, 220, 140, 174, 25.6, 83], [2050, 220, 138, 174, 24.6, 83], [2190, 220, 140, 174, 26.6, 83], [744, 220, 148, 176, 28.1, 83]],
-      run: [[1236, 402, 204, 172, 54.6, 81.5], [1228, 578, 204, 170, 54.1, 82], [0, 752, 214, 168, 60.1, 82], [776, 752, 210, 166, 56.6, 81.5], [0, 402, 206, 174, 55.6, 81.5], [1442, 402, 206, 172, 55.1, 81.5], [208, 402, 204, 174, 55.1, 81.5], [1650, 402, 206, 172, 56.1, 81.5], [1858, 402, 204, 172, 54.1, 81.5], [414, 402, 206, 174, 56.6, 81.5], [2064, 402, 214, 172, 58.6, 81.5], [1434, 578, 208, 170, 55.6, 81.5]],
+      run: [[1236, 402, 204, 172, 54.6, 81.5], [1228, 578, 204, 170, 54.1, 82], [0, 752, 214, 168, 60.1, 82], [776, 752, 210, 166, 56.6, 81.5], [1442, 402, 206, 172, 55.1, 81.5], [208, 402, 204, 174, 55.1, 81.5], [1650, 402, 206, 172, 56.1, 81.5], [1858, 402, 204, 172, 54.1, 81.5], [414, 402, 206, 174, 56.6, 81.5], [2064, 402, 214, 172, 58.6, 81.5], [1434, 578, 208, 170, 55.6, 81.5]],
       lookUp: [[0, 578, 152, 172, 29.6, 83], [216, 752, 156, 168, 31.6, 80.5], [1330, 752, 158, 164, 32.6, 79.5]],
       lookDown: [[154, 578, 154, 172, 30.6, 83], [1644, 578, 164, 170, 29.6, 82], [988, 752, 166, 166, 31.1, 79.5]],
       jump: [[894, 220, 186, 176, 46.3, 83.5], [1082, 220, 186, 176, 45.3, 87.5], [398, 220, 194, 178, 48.8, 92.5], [1270, 220, 208, 176, 55.3, 91.5]],
