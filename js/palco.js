@@ -2,11 +2,15 @@
 // ============================================================
 //  Tela de personagens "Palco" (pedido do Sato, 2026-12-28): na janela do jogo, o personagem escolhido grande à esquerda
 //  e a lista à direita, no desenho do login. Os botões e a lista são de js/ui.js (showTitle, openCreate, renderPick);
-//  aqui ficam o boneco parado (idle) do palco e da lista, o texto embaixo dele e o tamanho da letra.
+//  aqui ficam a arte grande da classe (ou o boneco parado, para quem usa outfit) no palco e na lista, o texto embaixo dele e o tamanho da letra.
 // ============================================================
 const Palco = {
   PE: .81, K: 3.1 / 589, // chão e tamanho do boneco, em relação à altura do palco
   PASSO: 60, ult: 0,
+  // arte grande de cada classe (pedido do Sato, 2026-12-29), todas no mesmo recorte de 900x894: X e Y = entre os pés, no chão; ALT = altura no palco.
+  // Quem está com um outfit continua com o boneco do jogo, para o outfit aparecer
+  ARTE: { X: 450, Y: 868, ALT: .66, ROSTO: [228, 46, 445] },
+  arte(cls, out) { if (out || !CLASSES[cls]) return null; const im = Loader.el(`img/selecao/${cls}.webp?v=1`); return im.complete && im.naturalWidth ? im : null; },
   monta() {
     const t = this.t = document.getElementById('title'), j = t.querySelector('.en-jan');
     this.cv = document.getElementById('tp-heroi'); this.g = this.cv.getContext('2d');
@@ -56,20 +60,34 @@ const Palco = {
   },
   calmo: matchMedia('(prefers-reduced-motion: reduce)'),
   pinta(t) {
-    const g = this.g, W = this.cv.width, H = this.cv.height, q = this.quem(), Q = q && W && this.parado(q.cls, q.out, t, 0);
+    const g = this.g, W = this.cv.width, H = this.cv.height, q = this.quem(), A = q && W && this.arte(q.cls, q.out);
+    if (A) this.pintaArte(A, t); else this.pintaBoneco(q, t);
+    document.querySelectorAll(this.t.classList.contains('creating') ? '#t-pick canvas' : '#t-classes canvas').forEach((cv, i) => {
+      const cls = cv.dataset.arte || cv.dataset.por, out = cv.dataset.out || '', a = this.arte(cls, out), q = a || this.parado(cls, out, t, i * 37 + 20); if (!q || cv._q === q) return;
+      cv._q = q; const c = cv.getContext('2d'), s = Math.round(34 * HERO_SIZE / Hero.K), z = cv.width, [rx, ry, r] = this.ARTE.ROSTO; // boneco: o recorte de Art.portrait
+      c.clearRect(0, 0, z, z); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      if (a) c.drawImage(a, rx, ry, r, r, 0, 0, z, z); else c.drawImage(q.cv, q.ax - s / 2, 3, s, s, 0, 0, z, z);
+    });
+  },
+  sombra(x, y, r) { const g = this.g; g.save(); g.translate(x, y); g.scale(1, .16); const s = g.createRadialGradient(0, 0, 0, 0, 0, r); s.addColorStop(0, '#000c'); s.addColorStop(1, '#0000'); g.fillStyle = s; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); },
+  // a arte é um desenho só: respira esticando de leve a partir dos pés
+  pintaArte(A, t) {
+    const g = this.g, W = this.cv.width, H = this.cv.height, { X, Y, ALT } = this.ARTE, r = this.calmo.matches ? 0 : Math.sin(t / 620) * .007;
+    const k = Math.min(H * ALT / A.naturalHeight, W * .96 / A.naturalWidth), x = W / 2, y = H * this.PE;
+    this._q = A; g.clearRect(0, 0, W, H); this.sombra(x, y - 8 * k, 330 * k);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(A, x - X * k * (1 - r * .5), y - Y * k * (1 + r), A.naturalWidth * k * (1 - r * .5), A.naturalHeight * k * (1 + r));
+  },
+  pintaBoneco(q, t) {
+    const g = this.g, W = this.cv.width, H = this.cv.height, Q = q && W && this.parado(q.cls, q.out, t, 0);
     if (Q !== this._q || W !== this._w || H !== this._h) {
       this._q = Q; this._w = W; this._h = H; g.clearRect(0, 0, W, H);
       if (Q) {
         const k = H * this.K, x = W / 2, y = H * this.PE;
-        g.save(); g.translate(x, y); g.scale(1, .16); const s = g.createRadialGradient(0, 0, 0, 0, 0, 44 * k); s.addColorStop(0, '#000c'); s.addColorStop(1, '#0000'); g.fillStyle = s; g.fillRect(-44 * k, -44 * k, 88 * k, 88 * k); g.restore();
+        this.sombra(x, y, 44 * k);
         g.drawImage(this.nitido(Q.cv, k), Math.round(x - Q.ax * k), Math.round(y - (Q.ay + 1) * k));
       }
     }
-    document.querySelectorAll(this.t.classList.contains('creating') ? '#t-pick canvas' : '#t-classes canvas').forEach((cv, i) => {
-      const q = this.parado(cv.dataset.por, cv.dataset.out || '', t, i * 37 + 20); if (!q || cv._q === q) return;
-      cv._q = q; const c = cv.getContext('2d'), s = Math.round(34 * HERO_SIZE / Hero.K), z = cv.width; // o recorte de Art.portrait
-      c.clearRect(0, 0, z, z); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(q.cv, q.ax - s / 2, 3, s, s, 0, 0, z, z);
-    });
   },
   quadro(t) {
     requestAnimationFrame(x => this.quadro(x));

@@ -7,6 +7,8 @@ const Loader = {
   ASSETS: [
     // heróis
     ['img/herois/andarilho-v2.png', 958], ['img/herois/arqueiro-v2.png', 997], ['img/herois/mago-v2.png', 1134], ['img/herois/sacerdote-v2.png', 1104],
+    // artes da seleção de personagem (js/palco.js)
+    ['img/selecao/andarilho.webp?v=1', 75], ['img/selecao/arqueiro.webp?v=1', 94], ['img/selecao/mago.webp?v=1', 113], ['img/selecao/sacerdote.webp?v=1', 80],
     // auras da transformação (a Azul é pintada a partir da Dourada)
     ['img/vfx/aura-dourada-v3.png?v=1', 2466], ['img/vfx/aura-instinto-v3.png?v=1', 4255], ['img/vfx/aura-kaioken-v4.png?v=1', 3565],
     // cenários, enfeites e plataformas

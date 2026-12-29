@@ -846,7 +846,7 @@ const UI = {
     for (const sl of Slots.list) {
       const sv = readSave(sl.id), c = CLASSES[sl.cls];
       html += `<button class="tp-item ${sl.id === SLOT ? 'sel' : ''}" data-slot="${sl.id}">
-        <canvas width="96" height="96" data-por="${sl.cls}" data-out="${(sv && sv.outfit) || ''}"></canvas>
+        <canvas width="96" height="96" data-${sv && sv.outfit ? 'por' : 'arte'}="${sl.cls}" data-out="${(sv && sv.outfit) || ''}"></canvas>
         <span><b>${sl.name}</b><em>${c.name}</em></span><i>${sv ? `Nv. <b>${sv.level}</b>` : 'Novo'}</i></button>`;
     }
     const lista = $('t-classes'), rol = lista.scrollTop; lista.innerHTML = html; lista.scrollTop = rol;
@@ -879,7 +879,7 @@ const UI = {
   renderPick() {
     let html = '';
     for (const [id, c] of Object.entries(CLASSES)) html += `<button class="tp-item ${id === this._newCls ? 'sel' : ''}" data-cls="${id}">
-        <canvas width="96" height="96" data-por="${id}"></canvas><span><b>${c.name}</b><em>${c.tag}</em></span></button>`;
+        <canvas width="96" height="96" data-arte="${id}"></canvas><span><b>${c.name}</b><em>${c.tag}</em></span></button>`;
     $('t-pick').innerHTML = html;
     $('t-name').placeholder = CLASSES[this._newCls].name; Palco.texto(); Palco.pinta(performance.now());
     // escolher outfit (só das classes que têm outfit; por enquanto o Guerreiro)
