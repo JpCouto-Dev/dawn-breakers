@@ -11,13 +11,14 @@ const Numeros = {
   troca() { this.curto = !this.curto; Store.set('db_numeros', this.curto ? 'curto' : 'completo'); this.botao(); UI.dirty = UI.full = true; },
   botao() { $('m-numeros').textContent = 'Números: ' + (this.curto ? 'K, M, B' : 'completos'); },
 };
-const fmtTudo = n => Math.floor(n).toLocaleString('pt-BR');
+const fmtGigante = n => n.toExponential(1).replace('.', ',').replace('e+', 'e'); // de 1e21 para cima (níveis altos do ADMIN): 2,3e45
+const fmtTudo = n => n >= 1e21 ? fmtGigante(n) : Math.floor(n).toLocaleString('pt-BR');
 const fmt = n => Numeros.curto && n >= 10000 ? fmtK(n) : fmtTudo(n);
 // número curto no Analyzer (pedido do usuário): mil = K, milhão = M, bilhão = B, trilhão = T
 // (depois: Qa quatrilhão, Qi quintilhão); até 3 algarismos e 1 casa decimal com vírgula (ex.: 3,4T)
 const FMTK_UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
 function fmtK(n) {
-  n = Math.max(0, Math.floor(n || 0));
+  n = Math.max(0, Math.floor(n || 0)); if (n >= 1e21) return fmtGigante(n);
   let k = 0; while (n >= 1000 && k < FMTK_UNITS.length - 1) { n /= 1000; k++; }
   if (!k) return String(n);
   const v = n >= 100 ? Math.floor(n) : Math.floor(n * 10) / 10;

@@ -39,7 +39,7 @@ const Admin = {
         <fieldset><legend>Velocidade do jogo</legend><div class="ad-row" id="ad-speed"></div></fieldset>
         <fieldset><legend>Nível</legend>
           <div class="ad-row" id="ad-level"></div>
-          <div class="ad-row"><label class="ad-inl">Ir para o nível <input type="number" id="ad-lv" min="1" max="200" value="50"></label><button class="ad-btn gold" data-ad="lv">Aplicar</button></div>
+          <div class="ad-row"><label class="ad-inl">Ir para o nível <input type="number" id="ad-lv" min="1" max="10000" value="50"></label><button class="ad-btn gold" data-ad="lv">Aplicar</button></div>
         </fieldset>
         <fieldset><legend>Recarga das skills · <span id="ad-cdcls"></span></legend>
           <div class="ad-grid">

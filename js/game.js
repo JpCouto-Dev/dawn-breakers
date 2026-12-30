@@ -145,7 +145,8 @@ const Stats = {
   luck() { return Math.min(60, this.attr('frt')) * .01 + Gear.sum('luck') / 100; },
   // até o Nv20: x1,42 por nível; depois x1,25 (Nv50 no AUTO 1x com compra automática de Status)
   // até o Nv50 igual a antes; depois do 50 cada nível pede +11,5% (antes +25%), acompanhando as hunts Médio/Difícil
-  xpNeed(l = S.level) { const b = 30 * Math.pow(1.42, Math.min(l, 20) - 1); return Math.floor(l <= 20 ? b : l <= 50 ? b * Math.pow(1.25, l - 20) : b * Math.pow(1.25, 30) * Math.pow(1.115, l - 50)); },
+  // teto de 1e300: perto do Nv 6.500 (só pelo ADMIN) a conta passaria do maior número possível e viraria infinito
+  xpNeed(l = S.level) { const b = 30 * Math.pow(1.42, Math.min(l, 20) - 1); return Math.min(1e300, Math.floor(l <= 20 ? b : l <= 50 ? b * Math.pow(1.25, l - 20) : b * Math.pow(1.25, 30) * Math.pow(1.115, l - 50))); },
 };
 
 function gainFrags(n, noQuest) {
