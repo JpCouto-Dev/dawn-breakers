@@ -138,12 +138,13 @@ const Hero = {
     }
   },
   build(cls, im) { this.cache['anim:' + cls] = this.HQ[cls] ? this.cortaHQ(this.HQ[cls], im) : this.corta(cls, im); },
-  cortaHQ({ dn, MASC, Q, mao, passo, skill, ouro }, im) {
+  // rosto: [x a partir do eixo, y] do recorte do retrato, para arte com algo acima da cabeça (asas)
+  cortaHQ({ dn, MASC, Q, mao, passo, skill, ouro, rosto = [0, 3] }, im) {
     const out = {}, ler = (x, y, w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x, y, w, h, 0, 0, w, h); return cv; };
     for (const a in Q) out[a] = Q[a].map(([x, y, w, h, ax, ay]) => {
       const cv = ler(x, y, w, h), d = ler(x, y + MASC, w, h).getContext('2d').getImageData(0, 0, w, h).data, azul = new Uint8Array(w * h), marca = new Uint8Array(w * h);
       for (let p = 0; p < azul.length; p++) { const k = d[p * 4 + 3]; if (k > 60) azul[p] = 1; if (k > 200) marca[p] = 1; }
-      cv.dn = dn; return { cv, ax, ay, w: w / dn, h: h / dn, azul, marca, ouro };
+      cv.dn = dn; return { cv, ax, ay, w: w / dn, h: h / dn, azul, marca, ouro, rosto };
     });
     out.solto.forEach((q, i) => { out[this.SOLTO[i]] = q; });
     for (const a in skill) out[a].forEach((q, i) => { const n = skill[a][i]; q.pose = n.length ? out[n[0]][n[1]] : out[a][n]; }); // pose das skills: outro quadro (Hero.corpo)
@@ -497,7 +498,7 @@ Object.assign(Art, {
     const F = Hero.anim(cls, out); if (!F) return;
     const Q = F.idle[Hero.PAUSA[cls] || 0], s = Math.round(34 * HERO_SIZE / Hero.K);
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    const n = Q.cv.dn || 1; c.drawImage(Q.cv, (Q.ax - s / 2) * n, 3 * n, s * n, s * n, 0, 0, size, size);
+    const n = Q.cv.dn || 1, [rx, ry] = Q.rosto || [0, 3]; c.drawImage(Q.cv, (Q.ax + rx - s / 2) * n, ry * n, s * n, s * n, 0, 0, size, size);
     c.restore();
   },
 });
