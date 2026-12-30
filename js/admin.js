@@ -206,7 +206,7 @@ const Admin = {
       this.cdSync(); if (typeof Bar !== 'undefined') Bar._key = null;
       return this.done(a === 'cdreset' ? `recarga normal (${CLASSES[CLS].name})` : `recarga ${CLASSES[CLS].name}: Q ${Skills.cdOf('q')} s${Skills.def2() ? ' · E ' + Skills.cdOf('e') + ' s' : ''}`);
     }
-    if (a === 'frags') { const n = this.num('ad-frags'); S.frags += n; return this.done(`+◆ ${fmt(n)}`); }
+    if (a === 'frags') { const n = this.num('ad-frags'); S.frags += n; Ouro.faz({ tipo: 'admin', v: n }, n); return this.done(`+◆ ${fmt(n)}`); }
     if (a === 'gold') { const n = this.num('ad-frags'); S.gold = (S.gold || 0) + n; return this.done(`+✦ ${fmt(n)} dourados`); }
     if (a === 'ofsim' || a === 'ofnao') {
       Conta.testeLiberar(a === 'ofsim');
@@ -230,6 +230,7 @@ const Admin = {
     if (g.bag.length + need > GEAR_BAG_MAX) return UI.toast(`Mochila de equipamentos cheia (${GEAR_BAG_MAX}). Venda algo antes.`, 'warn');
     for (const s of slots) {
       const it = Gear.make(tier, r, s, CLS); it.test = true; if (up) it.up = up;
+      Ouro.faz({ tipo: 'cria', id: Ouro.ref(it), peca: it.slot, t: it.t, r: it.r, forja: up, atributos: [it.main, ...it.aff] });
       if (!wear) { g.bag.push(it); continue; }
       if (g.equip[s] && g.equip[s].test) g.equip[s] = null;
       Gear.equip(it, false);

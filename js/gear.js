@@ -143,7 +143,7 @@ const Gear = {
     const c = this.upCost(it);
     if (S.frags < c) return false;
     const hp0 = Stats.maxHp();
-    S.frags -= c; it.spent = (it.spent || 0) + c; it.up = (it.up || 0) + 1;
+    S.frags -= c; it.spent = (it.spent || 0) + c; it.up = (it.up || 0) + 1; Ouro.faz({ tipo: 'forja', id: Ouro.ref(it), n: 1 }, -c);
     const gain = Stats.maxHp() - hp0, p = Game.player;
     if (gain > 0) p.hp = Math.min(Stats.maxHp(), p.hp + gain);
     if (!auto) { Sfx.play('buy'); writeSave(); }
@@ -164,7 +164,7 @@ const Gear = {
       // mochila cheia: vende o pior entre o novo e os guardados. Favorito nunca é vendido
       let worst = it, ws = this.score(it) + it.r * 1000; const fav = Inv.favs();
       for (const b of g.bag) { if (fav['g:' + b.id]) continue; const s = this.score(b) + b.r * 1000; if (s < ws) { ws = s; worst = b; } }
-      const v = this.sellValue(worst); gainFrags(v, true);
+      const v = this.sellValue(worst); gainFrags(v, true); Ouro.vende([worst], v);
       UI.toast(`Mochila cheia (${GEAR_BAG_MAX}): vendido ${this.title(worst)} · +◆ ${fmt(v)}`, 'sold', RARITIES[worst.r].color);
       if (worst === it) return;
       g.bag.splice(g.bag.indexOf(worst), 1);
@@ -199,7 +199,7 @@ const Gear = {
   },
   sell(it) {
     const g = this.ensure(), i = g.bag.indexOf(it); if (i < 0) return;
-    g.bag.splice(i, 1); const v = this.sellValue(it);
+    g.bag.splice(i, 1); const v = this.sellValue(it); Ouro.vende([it], v);
     gainFrags(v, true); UI.toast(`Vendido: ${this.title(it)} · +◆ ${fmt(v)}`, 'info');
     writeSave(); UI.full = true; UI.dirty = true;
   },
@@ -216,7 +216,7 @@ const Gear = {
   // ---------- drops ----------
   tierHere() { return (World.room && World.room.tier) || 1; },
   onKill(e) {
-    if (e.minion || e.isBoss) return;
+    if (e.minion || e.isBoss || Ouro.vale()) return; // com a conta, os itens vêm do servidor (js/caca-servidor.js)
     if (e.rare) { this.give(this.make(this.tierHere(), this.rollRarity(1, 1.6)), e); return; }
     if (Math.random() < GEAR_DROP_CHANCE) this.give(this.make(this.tierHere(), this.rollRarity()), e);
   },

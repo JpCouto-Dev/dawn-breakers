@@ -3,7 +3,7 @@
 //  Mercado entre jogadores (pedido do Sato, 2026-12-27; valendo desde a versão 2026-12-27-20). Botão na barra de cima; precisa de conta.
 //  Um jogador anuncia um item da mochila e outro compra, em Gold ou Rubi (funções mercado_* no banco).
 //  - Só dá para vender item que veio do servidor: o que caiu em hunt com a conta conectada (it.sv) ou foi comprado aqui (it.mk).
-//  - Gold: é o do personagem, no save. O jogo desconta na compra e soma o que as vendas renderam. Rubi: carteira da conta, no servidor.
+//  - Gold: carteira do personagem, no servidor (js/ouro.js): sai de quem compra e entra em quem vende na mesma operação. Rubi: carteira da conta.
 //  - Anéis (2026-12-27): os sorteados pelo servidor (r.sv, js/rings.js) e os comprados aqui (r.mk).
 //  S.mk guarda o que já foi acertado com o servidor: { tem: [itens comprados que estão comigo], pg: [vendas já pagas ou recebidas],
 //  an: [anéis do servidor comigo], fora: [anéis descartados], tg: gasto em transformações, tgS: tg já avisado, cob: invocações já descontadas }
@@ -53,16 +53,17 @@ const Mercado = {
     for (const i of j.itens) {
       if (m.tem.includes(i.id) || !this.tipo(i.peca)) continue;
       const v = j.vendas.find(x => !x.vendi && x.item.id === i.id && !m.pg.includes(x.id));
-      if (v) { m.pg.push(v.id); if (v.moeda === 'gold') S.frags = Math.max(0, S.frags - v.preco); }
+      if (v) { m.pg.push(v.id); if (v.moeda === 'gold' && !Ouro.vale()) S.frags = Math.max(0, S.frags - v.preco); }
       if (i.peca === 'anel') { m.tem.push(i.id); m.an.push(i.id); RG.list.push({ id: RG.seq++, el: i.el, r: i.r, mk: i.id }); continue; }
       const it = { ...this.peca2(i), id: g.seq++, mk: i.id }; if (!it.cls) delete it.cls; if (!it.up) { delete it.up; delete it.spent; } it.name = ITENS_ARTE.nome(it);
       m.tem.push(i.id); g.bag.push(it);
     }
     let ouro = 0; for (const v of j.receber) if (!m.pg.includes(v.id)) { m.pg.push(v.id); ouro += v.gold; }
-    if (ouro) { S.frags += ouro; UI.toast(`Venda no Mercado: +◆ ${fmt(ouro)} Gold`, 'gold'); Sfx.play('coin'); }
+    if (ouro) { if (Ouro.vale()) Ouro.pede(); else S.frags += ouro; UI.toast(`Venda no Mercado: +◆ ${fmt(ouro)} Gold`, 'gold'); Sfx.play('coin'); }
     m.pg = m.pg.slice(-200); m.tem = m.tem.filter(n => !saiu.includes(n)); writeSave(); UI.full = UI.dirty = true;
     if (j.receber.length) this.rpc('mercado_recebi', { p_vendas: j.receber.map(v => v.id) }).catch(() => { });
-    if (saiu.length) this.rpc('mercado_sairam', { p_itens: saiu }).catch(() => { m.tem.push(...saiu); });
+    if (saiu.length && Ouro.vale()) m.tem.push(...saiu); // a venda ainda vai chegar lá (js/ouro.js)
+    else if (saiu.length) this.rpc('mercado_sairam', { p_itens: saiu }).catch(() => { m.tem.push(...saiu); });
   },
   // ao entrar na hunt e a cada renovação da caçada (js/caca-servidor.js): recebe as vendas sem precisar abrir o Mercado
   async sync() { const s = SLOT; if (this.box || this.ocupado) return; try { const j = await this.puxa(true); if (SLOT === s && Game.mode !== 'title' && !this.box) this.acerta(j); await Rings.sync(); } catch (e) { console.warn('Mercado:', e.message); } },
@@ -86,7 +87,7 @@ const Mercado = {
   },
   async faz(fn, args, ok) {
     if (this.ocupado) return; this.ocupado = true; this.diz('Enviando...');
-    let deu = false; try { await this.rpc(fn, args); deu = true; this.diz(ok); } catch (e) { this.diz(e.message, 1); }
+    let deu = false; try { if (!await Ouro.descarrega()) throw new Error('Sem conexão com o servidor. Tente de novo'); await this.rpc(fn, args); deu = true; Ouro.pede(); this.diz(ok); } catch (e) { this.diz(e.message, 1); }
     this.ocupado = false;
     if (deu && fn === 'mercado_anunciar') { this.sel = null; this.aba = 'meus'; }
     if (!this.box) return this.sync();

@@ -209,7 +209,7 @@ function addAttr(id, n = 1) {
   while (bought < n && !Stats.attrMaxed(a)) {
     const c = Stats.attrCost(a);
     if (S.frags < c) break;
-    S.frags -= c; S.attr[id] = Stats.attr(id) + 1; bought++;
+    S.frags -= c; S.attr[id] = Stats.attr(id) + 1; bought++; Ouro.faz({ tipo: 'status', id, n: 1 }, -c);
   }
   if (!bought) return false;
   const gain = Stats.maxHp() - hp0;
@@ -1359,8 +1359,10 @@ const Game = {
       if (def.first.item) { S.items[def.first.item] = true; extra = `\n\nItem raro: ${ITEMS[def.first.item].icon} ${ITEMS[def.first.item].name}\n${ITEMS[def.first.item].desc}`; }
     }
     const ch = Quests.bossDone(b.kind, a || { fightT: 0, hurt: 1, heals: 1 });
-    const drop = Gear.onBoss(b);
-    extra += `\n\nEquipamento: ${GEAR_SLOTS[drop.slot].icon} ${Gear.title(drop)} (${RARITIES[drop.r].name}${Gear.serve(drop) ? '' : ', só ' + CLASSES[drop.cls].name})`;
+    // com a conta, o servidor confere a vitória, paga e manda o equipamento (js/ouro.js)
+    const sv = Ouro.vale(), drop = sv ? null : Gear.onBoss(b);
+    if (sv) { Ouro.faz({ tipo: 'venci', id: b.kind, dif: di, desafios: ch.tipos }, fr + ch.frags); Ouro.pede(); extra += '\n\nO equipamento chega na mochila em instantes'; }
+    else extra += `\n\nEquipamento: ${GEAR_SLOTS[drop.slot].icon} ${Gear.title(drop)} (${RARITIES[drop.r].name}${Gear.serve(drop) ? '' : ', só ' + CLASSES[drop.cls].name})`;
     if (ch.done.length) extra += `\n\nDesafios cumpridos:\n${ch.done.join('\n')}`;
     writeSave();
     UI.popup({
@@ -1482,7 +1484,7 @@ const Game = {
       const spot = p.lastSafe || { x: p.x, y: p.y };
       S.echo = { room: World.id, x: spot.x, y: spot.y - 4, frags: S.frags + prev };
       UI.toast(`Você deixou ◆ ${fmt(S.frags)} no seu eco. Toque nele para recuperar.`, 'warn');
-      S.frags = 0;
+      Ouro.faz({ tipo: 'morte', id: World.id }, -S.frags); S.frags = 0;
     }
     UI.bossBar(false);
     writeSave();
@@ -1631,12 +1633,12 @@ const Game = {
         o.gone = true; S.flags[o.key] = true;
         const crate = Art.bgKey && !!Art.bgKey(World.id); // nas hunts do Normal é uma caixa: lascas de madeira
         FX.burst(o.x + 8, o.y + 8, 12, crate ? (Art.bgKey(World.id) === 'D' ? ['#ff7a2a', '#ffc060', '#2a1a14'] : ['#a0703a', '#e0b070', '#5a3a1a']) : ['#7fe0ff', '#ffffff'], { speed: 2, life: 25, glow: !crate });
-        this.dropCoins(o.x + 8, o.y + 4, Math.round(5 * tierMul(World.room.tier, 1.7)));
+        const cx = Math.round(5 * tierMul(World.room.tier, 1.7)); this.dropCoins(o.x + 8, o.y + 4, cx); Ouro.faz({ tipo: 'caixa', id: o.key }, cx);
       }
       if (o.type === 'echo' && overlap(p, { x: o.x, y: o.y, w: 12, h: 16 }) && p.state === 'normal') {
         o.gone = true;
         const f = S.echo.frags;
-        S.echo = null;
+        Ouro.faz({ tipo: 'eco', id: S.echo.room }, f); S.echo = null;
         S.frags += f;
         UI.toast(`Eco recuperado · ◆ ${fmt(f)}`, 'gold');
         writeSave();

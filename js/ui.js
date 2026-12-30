@@ -58,7 +58,7 @@ function buyPotion(id) {
   const pt = POTIONS.find(x => x.id === id); if (!pt) return;
   const q = Math.max(1, Math.min(POT_QTY_MAX, Math.floor(potQty[id] || 1)));
   if (S.frags < pt.cost * q) return UI.toast('Gold insuficiente', 'warn');
-  S.frags -= pt.cost * q; S.potions = S.potions || {}; S.potions[id] = (S.potions[id] || 0) + q;
+  S.frags -= pt.cost * q; S.potions = S.potions || {}; S.potions[id] = (S.potions[id] || 0) + q; Ouro.faz({ tipo: 'poção', id, n: q }, -pt.cost * q);
   UI.toast(`+${fmt(q)} ${pt.name}`, 'info');
   Sfx.play('buy'); writeSave(); UI.dirty = true; UI.full = true;
 }
@@ -95,7 +95,7 @@ function potionAutoBuy() {
     if ((S.potions && S.potions[pt.id]) > 0) continue;
     const q = Math.min(Math.max(1, Math.floor(ab.qty || 1)), Math.floor(S.frags / pt.cost));
     if (q < 1) { Automacao.semFrags(pt); continue; }
-    S.frags -= pt.cost * q; S.potions = S.potions || {}; S.potions[pt.id] = q;
+    S.frags -= pt.cost * q; S.potions = S.potions || {}; S.potions[pt.id] = q; Ouro.faz({ tipo: 'poção', id: pt.id, n: q }, -pt.cost * q);
     UI.toast(`Compra automática: +${fmt(q)} ${pt.name}`, 'info'); UI.dirty = true; UI.full = true; writeSave();
   }
 }

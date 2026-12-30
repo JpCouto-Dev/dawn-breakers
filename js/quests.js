@@ -125,7 +125,7 @@ const Quests = {
     const t = S.daily.tasks[i];
     if (!t || t.claimed || t.p < t.n) return;
     t.claimed = true;
-    gainFrags(t.frags, true); gainXP(t.xp, false, true);
+    gainFrags(t.frags, true); gainXP(t.xp, false, true); Ouro.faz({ tipo: 'tarefa', id: String(i), v: t.frags }, t.frags);
     UI.toast(`Recompensa: ◆ ${fmt(t.frags)} · ${fmt(t.xp)} XP`, 'gold');
     Sfx.play('coin');
     if (S.autoClaim && this.bonusReady()) setTimeout(() => this.claimBonus(), 600);
@@ -134,7 +134,7 @@ const Quests = {
   claimBonus() {
     if (!this.bonusReady()) return;
     S.daily.bonus = true;
-    gainFrags(S.daily.bonusFrags, true); gainGold(1);
+    gainFrags(S.daily.bonusFrags, true); gainGold(1); Ouro.faz({ tipo: 'baú', v: S.daily.bonusFrags }, S.daily.bonusFrags);
     UI.toast(`🎁 Baú diário: ◆ ${fmt(S.daily.bonusFrags)} + 1 Fragmento Dourado`, 'gold');
     Sfx.play('relic');
     writeSave(); UI.full = true; UI.dirty = true;
@@ -143,7 +143,7 @@ const Quests = {
   // ---------- desafios ----------
   // chamado quando um chefe cai; retorna o texto dos desafios cumpridos agora
   bossDone(id, a) {
-    const def = BOSSES[id], done = [];
+    const def = BOSSES[id], done = [], tipos = []; let frags = 0;
     const secs = a.fightT / 60;
     const ok = { fast: secs <= CHALLENGE_TIME[id], nohit: !a.hurt, noheal: !a.heals };
     for (const [k, c] of Object.entries(CHALLENGE_KINDS)) {
@@ -151,10 +151,10 @@ const Quests = {
       if (!ok[k] || S.challenges[cid]) continue;
       S.challenges[cid] = Date.now();
       const fr = Math.round(def.frags * c.frags);
-      gainFrags(fr, true); gainGold(c.gold);
+      gainFrags(fr, true); gainGold(c.gold); tipos.push(k); frags += fr;
       done.push(`${c.icon} ${c.txt(id)}: +◆ ${fmt(fr)} · +${c.gold} ✦`);
     }
-    return { secs, done };
+    return { secs, done, tipos, frags };
   },
   challengeCount() { return Object.keys(S.challenges || {}).length; },
 };

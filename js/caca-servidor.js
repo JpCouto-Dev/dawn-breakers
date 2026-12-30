@@ -5,7 +5,7 @@
 //  (funções relogio_* no banco). O jogo paga isso nas mortes: cada monstro derrotado entrega uma parte do que o tempo já rendeu,
 //  e na hora marcada o próximo monstro solta o item. Velocidade e hora do aparelho não mudam o ganho.
 //  Sem conta, ou sem resposta do servidor, a hunt paga como antes (tudo no navegador).
-//  Os bônus de Status e itens ainda são somados aqui, no jogo; Forja, Status, loja e venda também são do save.
+//  O Gold já vem com os bônus, na carteira do servidor (js/ouro.js): o que os monstros soltam aqui é uma estimativa. O XP ainda soma os bônus no jogo.
 //  S.sv guarda o que já foi pago, para nada ser pago duas vezes: { marca, gold, xp, dour, tem: [números dos itens já entregues] }
 // ============================================================
 const CacaServidor = {
@@ -33,13 +33,13 @@ const CacaServidor = {
       this.fora = 0; if (k !== this.quer) { this.quer = k; this.firme = 0; this.espera = 0; }
       if (this.r && this.r.k === k && this.justo()) this.jogo.s += dt;
       // espera 2 s na mesma área antes de avisar, para quem só está passando não gerar pedidos
-      if (++this.firme >= 2 && !this.ocupado && !this.espera && (!this.r || this.r.k !== k || this.passou() > this.RENOVA)) this.cacar(k);
-    } else if (this.r && ++this.fora >= 15 && !this.ocupado && !this.espera) this.parar(S.auto && (Game.mode === 'title' || Game.mode === 'pause'));
+      if (++this.firme >= 2 && Ouro.livre() && !this.ocupado && !this.espera && (!this.r || this.r.k !== k || this.passou() > this.RENOVA)) this.cacar(k);
+    } else if (this.r && ++this.fora >= 15 && !Ouro.ocupado && !this.ocupado && !this.espera) this.parar(S.auto && (Game.mode === 'title' || Game.mode === 'pause'));
   },
   // itens do servidor que não estão mais com o personagem (vendidos, descartados)
   sairam() { const g = Gear.ensure(), com = new Set([...Object.values(g.equip), ...g.bag].filter(i => i && i.sv).map(i => i.sv)); return this.sv().tem.filter(n => !com.has(n)); },
   async cacar(k) {
-    const [uid, slot, sala, dif] = k.split('|'), meu = this.r && this.r.slot === slot && this.r.uid === uid, j = meu ? { ...this.jogo } : { m: 0, s: 0 }, fora = this.sairam().slice(0, 1000);
+    const [uid, slot, sala, dif] = k.split('|'), meu = this.r && this.r.slot === slot && this.r.uid === uid, j = meu ? { ...this.jogo } : { m: 0, s: 0 }, fora = Ouro.vale() ? [] : this.sairam().slice(0, 1000); // com a carteira, a venda é que tira o item de lá
     this.ocupado = true;
     try {
       const d = await this.rpc('relogio_cacar', { p_slot: slot, p_sala: sala, p_dif: +dif, p_sessao: this.sessao || (this.sessao = this.numero()), p_mortes: j.m, p_segundos: Math.round(j.s), p_fora: fora });
@@ -47,6 +47,7 @@ const CacaServidor = {
       const v = this.sv(); v.tem = v.tem.filter(n => !fora.includes(n));
       const novo = !meu; if (novo) this.jogo = { m: 0, s: 0 }; else { this.jogo.m -= j.m; this.jogo.s -= j.s; }
       const resto = this.acerta(d.ganho); this.aplica(d, k, novo);
+      if (Ouro.vale()) { resto.gold = 0; if (d.saldo != null) Ouro.saldo(d.saldo); }
       this.credita(resto, d.ganho, novo); Mercado.sync();
       if (this.caiuRede) { this.caiuRede = false; UI.toast('Conexão de volta', 'info'); }
     } catch (e) {
@@ -70,9 +71,9 @@ const CacaServidor = {
   credita(o, g, novo) {
     const fora = g ? g.fechado + (novo ? g.segundos : 0) : 0;
     if (fora < 60) { if (this.r) { this.r.sobraG += o.gold; this.r.sobraX += o.xp; } if (o.dour) gainGold(o.dour); return writeSave(); }
-    const f = Math.floor(o.gold * Stats.fragMult()), x = Math.floor(o.xp * Stats.xpMult()), lv0 = S.level, n = this.pend.length;
+    const ou = Ouro.vale(), f = ou ? g.ouro_fora || 0 : Math.floor(o.gold * Stats.fragMult()), x = Math.floor(o.xp * Stats.xpMult()), lv0 = S.level, n = this.pend.length;
     for (const i of this.pend.splice(0)) this.entrega(i);
-    S.frags += f; S.stats.fragsEarned += f; if (o.dour) gainGold(o.dour); gainXP(x, true); Game.player.hp = Stats.maxHp(); writeSave();
+    if (!ou) S.frags += f; S.stats.fragsEarned += f; if (o.dour) gainGold(o.dour); gainXP(x, true); Game.player.hp = Stats.maxHp(); writeSave();
     const h = Math.floor(fora / 3600), m = Math.floor(fora / 60) % 60;
     if (Game.mode !== 'play') return;
     Game.mode = 'popup';
@@ -124,12 +125,12 @@ const CacaServidor = {
 };
 (() => {
   const kill = Enemy.prototype.kill, onKill = Gear.onKill, rara = rollRare, off = Game.applyOffline, nasce = Game.spawnEnemy;
-  Enemy.prototype.kill = function () { if (!this.dead && CacaServidor.conta(this)) { this.svPago = true; CacaServidor.paga(this); } return kill.apply(this, arguments); };
+  Enemy.prototype.kill = function () { if (!this.dead && CacaServidor.conta(this)) { this.svPago = true; CacaServidor.paga(this); } else if (!this.dead && !this.isBoss && Ouro.vale()) this.loot = 0; return kill.apply(this, arguments); };
   Gear.onKill = function (e) { return e.svPago ? CacaServidor.solta(e) : onKill.call(this, e); };
   rollRare = function () { return CacaServidor.ativo() ? CacaServidor.raro() : rara(); };
   Game.spawnEnemy = function (sp) { CacaServidor.aRara = null; const r = nasce.apply(this, arguments); if (CacaServidor.aRara && sp.e && sp.e.rare) sp.e.svRaro = CacaServidor.aRara; return r; };
   // tempo fora: quem já caça pelo servidor recebe a conta dele quando a conexão responder
-  Game.applyOffline = function (s) { if (Nuvem.logado && S.sv && S.sv.marca) return; return off.call(this, s); };
+  Game.applyOffline = function (s) { if (Nuvem.logado && ((S.sv && S.sv.marca) || Ouro.vale())) return; return off.call(this, s); };
   setInterval(() => CacaServidor.segundo(), 1000);
   addEventListener('pagehide', () => CacaServidor.fechando());
   Store.del('db_cacada_fila'); Store.del('db_cacada_tela'); // do período de teste separado

@@ -228,7 +228,7 @@ const Nuvem = (() => {
     ultimo[id] = Date.now();
     const { error } = await sb.from('personagens').upsert(linha(Slots.list[i], i), { onConflict: 'dono,slot' });
     if (error && /aberta em outro lugar/.test(error.message)) return Clientes.cai();
-    if (error) console.warn('Nuvem: save não subiu', error.message);
+    if (error) console.warn('Nuvem: save não subiu', error.message); return !error;
   }
   function subirTudo() { const L = Object.keys(fila).map(subir); if (ok() && SLOT && Game.mode !== 'title') L.push(subir(SLOT)); return Promise.allSettled(L); }
   // criou, renomeou ou reordenou personagens
@@ -422,5 +422,5 @@ const Nuvem = (() => {
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', iniciar); else iniciar();
 
-  return { entrar, retomar, esqueci, novaSenha, get recupera() { return recupera; }, get linkRuim() { return linkRuim; }, lembrar, get lembra() { return lembra(); }, get guardado() { return guardada && guardada.email || ''; }, get ultimoEmail() { return Store.get(EMAIL) || ''; }, criar, salvou, slotsMudaram, apagou, chatOnline, enviar, sincronizar, abrirRanking, get logado() { return ok(); }, desliga, get cliente() { return sb; }, get uid() { return user && user.id; }, get apelido() { return perfil && perfil.apelido; } };
+  return { sobe: subir, entrar, retomar, esqueci, novaSenha, get recupera() { return recupera; }, get linkRuim() { return linkRuim; }, lembrar, get lembra() { return lembra(); }, get guardado() { return guardada && guardada.email || ''; }, get ultimoEmail() { return Store.get(EMAIL) || ''; }, criar, salvou, slotsMudaram, apagou, chatOnline, enviar, sincronizar, abrirRanking, get logado() { return ok(); }, desliga, get cliente() { return sb; }, get uid() { return user && user.id; }, get apelido() { return perfil && perfil.apelido; } };
 })();

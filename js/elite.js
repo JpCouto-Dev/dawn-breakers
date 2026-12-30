@@ -69,7 +69,7 @@ const Elite = {
   },
   // avisa o servidor. Sem internet, tenta de novo por 2 minutos
   async manda() {
-    const v = this.envia, C = CacaServidor; if (!v || C.ocupado) return;
+    const v = this.envia, C = CacaServidor; if (!v || C.ocupado || Ouro.ocupado) return;
     if (performance.now() > v.ate || !C.r || C.r.slot !== v.slot) { this.envia = null; return UI.toast('Sem conexão: este Elite não contou', 'warn'); }
     if (v.espera > 0) return void v.espera--;
     C.ocupado = true; const r = C.r, j = { ...C.jogo };
@@ -77,8 +77,8 @@ const Elite = {
       const d = await C.rpc('relogio_elite', { p_slot: v.slot, p_sessao: C.sessao, p_elite: v.n, p_mortes: j.m, p_segundos: Math.round(j.s) });
       this.envia = null; if (C.r !== r || SLOT !== v.slot) return;
       const b = d.elite, o = C.acerta(d.ganho); C.jogo.m -= j.m; C.jogo.s -= j.s; C.aplica(d, r.k, false); C.credita(o, null, false);
-      const g = Math.floor(b.gold * Stats.fragMult()), x = Math.floor(b.xp * Stats.xpMult()), meus = new Set(b.caiu.map(i => i.id)), p = Game.player;
-      gainFrags(g); gainXP(x); if (b.dourados) gainGold(b.dourados); this.n++;
+      const ou = Ouro.vale(), g = ou ? b.ouro : Math.floor(b.gold * Stats.fragMult()), x = Math.floor(b.xp * Stats.xpMult()), meus = new Set(b.caiu.map(i => i.id)), p = Game.player;
+      gainFrags(g); if (ou && d.saldo != null) Ouro.saldo(d.saldo); gainXP(x); if (b.dourados) gainGold(b.dourados); this.n++;
       UI.toast(`Elite derrotado! +◆ ${fmt(g)} Gold, +${fmt(x)} XP`, 'gold');
       C.pend = C.pend.filter(i => { if (!meus.has(i.id)) return true; C.entrega(i, p); return false; }); writeSave();
     } catch (e) { if (e.recusou) { this.envia = null; console.warn('Elite recusado:', e.message); } else v.espera = 5; }

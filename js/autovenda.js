@@ -47,7 +47,7 @@ const AutoVenda = {
     if (it.r > max) return false;
     const v = Gear.sellValue(it);
     if (!Number.isFinite(v) || v <= 0) { this.erro(`preço de "${it.name}" não encontrado. O item foi guardado.`); return false; }
-    gainFrags(v, true);
+    gainFrags(v, true); Ouro.vende([it], v);
     UI.toast(`Vendido: ${Gear.title(it)} (${RARITIES[it.r].name}) · +◆ ${fmt(v)}`, it.r ? 'sold' : 'sold comum', it.r ? RARITIES[it.r].color : '');
     return true;
   },
@@ -167,6 +167,7 @@ const AutoVenda = {
     g.bag = g.bag.filter(it => !vai.has(it)); RG.list = RG.list.filter(r => !vai.has(r));
     if (frags) gainFrags(frags, true);
     if (gold) gainGold(gold);
+    un.op = Ouro.vende(un.bag.map(x => x[1]), frags, AV_DESFAZER + 500); // só vai para o servidor depois do prazo do Desfazer
     this.salva(); writeSave(); Sfx.play('coin');
     Inv.sel = null; UI.full = true; UI.dirty = true;
     this.fecha(); this.aviso(un);
@@ -185,6 +186,7 @@ const AutoVenda = {
     const u = this._undo; if (!u) return;
     if (u.slot !== SLOT || Game.mode === 'title') return this.tiraAviso(); // trocou de personagem
     if (S.frags < u.frags || (S.gold || 0) < u.gold) return UI.toast('Não dá para desfazer: parte do valor já foi gasta', 'warn');
+    if (u.op && !Ouro.desfaz(u.op)) { this.tiraAviso(); return UI.toast('Não dá para desfazer: a venda já foi concluída', 'warn'); }
     this.tiraAviso(); // daqui em diante não dá para desfazer de novo
     S.frags -= u.frags; S.stats.fragsEarned -= u.frags; Session.frags -= u.frags; Bot.track(-u.frags, 0);
     if (u.gold) { S.gold -= u.gold; S.stats.goldEarned -= u.gold; }

@@ -167,6 +167,7 @@ const Inv = {
     if (a === 'drop' && !UI.sure('dropmulti', `Descartar ${L.length} itens sem receber nada?`)) return;
     const g = Gear.ensure(), RG = Rings.ensure(), gone = new Set(L.map(e => e.ref));
     g.bag = g.bag.filter(it => !gone.has(it)); RG.list = RG.list.filter(r => !gone.has(r));
+    const eq = L.filter(e => e.kind === 'gear').map(e => e.ref); if (a === 'sell') Ouro.vende(eq, frags); else Ouro.fora(eq);
     if (a === 'sell') { if (frags) gainFrags(frags, true); if (gold) gainGold(gold); Sfx.play('coin'); UI.toast(`${L.length} itens vendidos${frags ? ' · +◆ ' + fmt(frags) : ''}${gold ? ' · +' + fmt(gold) + ' ✦' : ''}`, 'gold'); }
     else { for (const e of L) if (e.kind === 'ring') Rings.joga(e.ref); UI.toast(`${L.length} itens descartados`, 'info'); }
     this.pick.clear(); this.sel = null; writeSave(); UI.full = true; UI.dirty = true;
@@ -187,7 +188,7 @@ const Inv = {
       else if (a === 'sell' && !e.worn) { Gear.sell(it); this.sel = null; }
       else if (a === 'drop' && !e.worn) {
         if (!UI.sure('drop_' + it.id, `Descartar ${Gear.title(it)} sem receber nada?`)) return;
-        g.bag.splice(g.bag.indexOf(it), 1); UI.toast(`Descartado: ${Gear.title(it)}`, 'info'); this.sel = null; writeSave(); UI.full = true; UI.dirty = true;
+        Ouro.fora([it]); g.bag.splice(g.bag.indexOf(it), 1); UI.toast(`Descartado: ${Gear.title(it)}`, 'info'); this.sel = null; writeSave(); UI.full = true; UI.dirty = true;
       }
     } else if (e.kind === 'ring') {
       const r = e.ref;
