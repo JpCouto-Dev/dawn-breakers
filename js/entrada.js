@@ -8,6 +8,8 @@ const Entrada = {
   FOTO: 'img/loading/pantano.webp?v=1', VIDEO: 'img/cenarios/pantano/fundo.mp4?v=1', CRUZA: 3,
   box: null, modo: 'entrar', // modo: entrar, criar, aviso (vai jogar sem conta), esqueci (pede o link por e-mail) ou nova (voltou pelo link: escolhe a senha)
   email: '',
+  // olhinho da senha (pedido do JP, 2026-12-30): fechado = escondida, aberto = aparecendo
+  OLHO: '<svg viewBox="0 0 24 24" aria-hidden="true"><g class="ab"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><path class="fe" d="M2 10.5c2.4 3.6 5.8 5.4 10 5.4s7.6-1.8 10-5.4M12 15.9v3.3M6.6 14.7l-1.7 2.8M17.4 14.7l1.7 2.8"/></svg>',
   get aberta() { return !!this.box; },
 
   abre() {
@@ -16,7 +18,9 @@ const Entrada = {
     b.innerHTML = `<div class="en-jan"><div class="en-fundo"><img src="${this.FOTO}" alt="" draggable="false"></div><div class="en-veu"></div>
       <div class="en-lado"><img class="en-logo" src="img/loading/logo.webp?v=1" alt="Dawn Breakers" draggable="false"><form class="en-form" novalidate></form></div><div class="jan-rz"></div></div>`;
     const title = document.getElementById('title'); title.after(b); title.inert = true;
+    b.addEventListener('mousedown', e => { if (e.target.closest('.en-olho')) e.preventDefault(); }); // o cursor continua no campo
     b.addEventListener('click', e => {
+      const o = e.target.closest('.en-olho'); if (o) return this.espia(o);
       const a = (e.target.closest('[data-en]') || {}).dataset; if (!a) return;
       if (a.en === 'sem' && this.modo !== 'aviso') { if (this.ocupado) return; this.modo = 'aviso'; this.pinta(); b.querySelector('.en-ok').focus({ focusVisible: false }); }
       else if (a.en === 'sem') { Clientes.conta('local'); Slots.troca(''); UI.showTitle(); this.fecha(); } // relê: outra aba pode ter levado personagens para a conta dela
@@ -48,11 +52,12 @@ const Entrada = {
       return;
     }
     const campo = (nome, rotulo, extra) => `<label>${rotulo}<input name="${nome}" ${extra} spellcheck="false"></label>`;
+    const secreto = (nome, rotulo, auto) => `<div class="en-senha">${campo(nome, rotulo, `type="password" autocomplete="${auto}" autocapitalize="off"`)}<button type="button" class="en-olho" title="Mostrar a senha" aria-label="Mostrar a senha">${this.OLHO}</button></div>`;
     if (this.modo === 'esqueci' || this.modo === 'nova') {
       const n = this.modo === 'nova';
       f.innerHTML = `<div class="en-aviso"><b>${n ? 'Criar senha nova' : 'Esqueceu sua senha?'}</b><p>${n ? 'Escolha a senha nova da sua conta. Depois de salvar, você já entra no jogo.' : 'Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.'}</p></div>
         ${campo('email', 'E-mail', `type="email" autocomplete="${n ? 'username" readonly' : 'email"'}`)}
-        ${n ? campo('senha', 'Senha nova (mínimo 6)', 'type="password" autocomplete="new-password"') + campo('repete', 'Repita a senha nova', 'type="password" autocomplete="new-password"') : ''}
+        ${n ? secreto('senha', 'Senha nova (mínimo 6)', 'new-password') + secreto('repete', 'Repita a senha nova', 'new-password') : ''}
         <div class="en-msg" role="status"></div><button class="en-ok">${n ? 'Salvar e entrar' : 'Enviar link'}</button>
         <div class="en-pe"><button type="button" data-en="entrar">Voltar ao login</button></div>`;
       f.elements.email.value = n ? Nuvem.guardado : email; return this.diz(msg);
@@ -60,11 +65,17 @@ const Entrada = {
     f.innerHTML = `<div class="en-abas"><button type="button" data-en="entrar" class="${c ? '' : 'on'}">Entrar</button><button type="button" data-en="criar" class="${c ? 'on' : ''}">Criar conta</button></div>
       ${c ? campo('apelido', 'Apelido (aparece no chat e no ranking)', 'maxlength="14" autocomplete="nickname"') : ''}
       ${campo('email', 'E-mail', 'type="email" autocomplete="email"')}
-      ${campo('senha', c ? 'Senha (mínimo 6)' : 'Senha', `type="password" autocomplete="${c ? 'new-password' : 'current-password'}"`)}
+      ${secreto('senha', c ? 'Senha (mínimo 6)' : 'Senha', c ? 'new-password' : 'current-password')}
       ${c ? '' : `<div class="en-linha"><label class="en-salva"><input type="checkbox" name="salvar" ${Nuvem.lembra ? 'checked' : ''}>Salvar senha</label><button type="button" data-en="esqueci">Esqueceu sua senha?</button></div>`}
       <div class="en-msg" role="status"></div><button class="en-ok">${c ? 'Criar conta' : 'Entrar'}</button>
       <div class="en-pe"><button type="button" data-en="sem">Jogar sem conta</button><button type="button" data-en="rank">Ranking</button></div>`;
     f.elements.email.value = email; this.pontos(); this.diz(msg);
+  },
+  // mostra ou esconde a senha digitada; a salva não dá para mostrar: o que fica guardado é a sessão, não a senha
+  espia(o, ver = !o.classList.contains('on')) {
+    const i = o.parentNode.querySelector('input');
+    if (ver && !i.value && i.name === 'senha' && this.salva()) return this.diz('A senha salva não pode ser mostrada. Só dá para ver a que você digitar.');
+    i.type = ver ? 'text' : 'password'; o.classList.toggle('on', ver); o.title = ver ? 'Esconder a senha' : 'Mostrar a senha'; o.setAttribute('aria-label', o.title);
   },
   // a senha está salva para o e-mail que está no campo? Então o campo mostra pontinhos e o Entrar não pede para digitar
   salva() { const f = this.box.querySelector('form'), g = Nuvem.guardado; return this.modo === 'entrar' && !!g && f.elements.email.value.trim().toLowerCase() === g.toLowerCase(); },
@@ -84,6 +95,7 @@ const Entrada = {
     if (nova && senha.length < 6) return this.diz('A senha precisa de pelo menos 6 caracteres');
     if (nova && senha !== v('repete')) return this.diz('As duas senhas estão diferentes');
     if (!pede && !nova && !salva && (!email || !senha)) return this.diz('Preencha e-mail e senha');
+    f.querySelectorAll('.en-olho.on').forEach(o => this.espia(o, false)); // vai como senha, para o navegador oferecer salvar
     this.ocupado = true; f.classList.add('espera'); this.diz('Aguarde...');
     try {
       if (pede) { await Nuvem.esqueci(email); if (this.box === b) this.diz('Se este e-mail tiver conta, o link chega em alguns minutos. Olhe também o spam.'); }
