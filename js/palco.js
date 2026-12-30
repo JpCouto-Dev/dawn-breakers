@@ -8,7 +8,7 @@ const Palco = {
   PE: .81, K: 3.1 / 589, // chão e tamanho do boneco, em relação à altura do palco
   PASSO: 60, ult: 0,
   // arte grande de cada classe (pedido do Sato, 2026-12-29), todas no mesmo recorte de 900x894: X e Y = entre os pés, no chão; ALT = altura no palco.
-  // Quem está com um outfit continua com o boneco do jogo, para o outfit aparecer
+  // Quem está com um outfit ou com cores do Estilista continua com o boneco do jogo, para aparecerem
   ARTE: { X: 450, Y: 868, ALT: .66, ROSTO: [228, 46, 445] },
   arte(cls, out) { if (out || !CLASSES[cls]) return null; const im = Loader.el(`img/selecao/${cls}.webp?v=2`); return im.complete && im.naturalWidth ? im : null; },
   monta() {
@@ -27,7 +27,7 @@ const Palco = {
     const sl = Slots.get(); return sl ? { cls: sl.cls, out: this.out, sl } : null;
   },
   mostra() {
-    const sv = readSave(); this.out = (sv && sv.outfit) || ''; this.sv = sv; this.t.classList.remove('teclas');
+    const sv = readSave(); this.out = (sv && (sv.outfit || Tinta.valida(sv.cor))) || ''; this.sv = sv; this.t.classList.remove('teclas');
     const on = document.querySelector('#t-classes .sel'); if (on) on.scrollIntoView({ block: 'nearest' });
     this.texto(); this.pinta(performance.now());
   },

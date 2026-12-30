@@ -213,6 +213,7 @@ const Hero = {
   // quadros da classe com o outfit (sem informar: o do personagem atual, se for a classe dele)
   anim(cls, out) {
     const cena = out === undefined; if (cena) out = cls === CLS ? Outfits.of() : ''; // em cena: a transformação pode trocar a prancha
+    if (out && out[0] === '#') return (typeof Tinta !== 'undefined' && Tinta.anim(cls, out)) || this.cache['anim:' + cls] || null; // cores do Estilista (js/tinta.js)
     const k = typeof Skins !== 'undefined' && Skins.key(cls, out);
     return (k && ((cena && Skins.forma(k)) || Skins.anim(k))) || this.cache['anim:' + cls] || null;
   },

@@ -1461,6 +1461,39 @@ body.cp-dragging, body.cp-dragging * { cursor: grabbing !important; user-select:
 .of-prev b { font: 700 14px/1.2 Georgia, serif; color: #e0cfa4; text-align: center; }
 .of-prev small { color: #9d8f76; font-size: 11px; }
 .of-erro { position: absolute; left: 10px; right: 10px; top: 12px; text-align: center; font-size: 12px; color: #e0a08c; }
+/* Estilista: cores do personagem (js/tinta.js) */
+#p-cores { width: 600px; max-width: calc(100vw - 12px); background: linear-gradient(#1a130e, #0d0a08); }
+.cr-pb { display: flex; flex-wrap: wrap; gap: 12px; }
+.cr-prev { flex: 1 1 220px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 8px; border: 1px solid #3b2f22; border-radius: 5px; background: radial-gradient(ellipse at 50% 60%, #4a4160, #1b2118 78%); }
+.cr-prev canvas { width: 100%; max-width: 260px; aspect-ratio: 440 / 400; margin: auto 0; }
+.cr-passo, .cr-abas, .cr-fim { display: flex; gap: 6px; width: 100%; }
+.cr-passo .tab, .cr-abas .tab, .cr-fim .sbtn { flex: 1; }
+.cr-passo .tab { font-size: 11px; }
+.cr-lado { flex: 1 1 270px; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.cr-oque { color: #a8997c; font-size: 11.5px; }
+.cr-sv { position: relative; height: 140px; border: 1px solid #6d5836; border-radius: 5px; cursor: crosshair; touch-action: none; }
+.cr-sv i { position: absolute; width: 16px; height: 16px; margin: -8px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1.5px #000; pointer-events: none; }
+.cr-sv:focus-visible, .cr-h:focus-visible, .cr-sug button:focus-visible { outline: 2px solid #ffe2a0; outline-offset: 2px; }
+.cr-h { appearance: none; -webkit-appearance: none; width: 100%; height: 18px; margin: 0; border: 1px solid #6d5836; border-radius: 9px; background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); cursor: pointer; touch-action: none; }
+.cr-h::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1.5px #000; }
+.cr-h::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1.5px #000; }
+.cr-cod { display: flex; align-items: center; gap: 8px; }
+.cr-am { flex: none; width: 34px; height: 30px; border: 1px solid #6d5836; border-radius: 4px; }
+.cr-hx { width: 92px; padding: 6px 8px; border: 1px solid #6d5836; border-radius: 4px; background: #0b0907; color: #ffe2a0; font: 14px Consolas, monospace; }
+.cr-cod .sbtn { flex: 1; }
+.cr-sug { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+.cr-sug button { aspect-ratio: 1; min-width: 0; padding: 0; border: 1px solid #00000099; border-radius: 4px; box-shadow: 0 0 0 1px #6d5836; cursor: pointer; }
+.cr-outfit { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid #6d5836; border-radius: 4px; background: #2c2212; color: #e0cfa4; font-size: 11.5px; }
+.cr-outfit[hidden] { display: none; }
+.cr-outfit .sbtn { flex: none; }
+.cr-fim { margin-top: auto; }
+/* celular: a prévia fica presa no topo enquanto se mexe nas cores */
+@media (max-width: 600px) {
+  .cr-prev { position: sticky; top: 0; z-index: 2; flex: 1 1 100%; flex-direction: row; gap: 10px; padding: 4px 8px; }
+  .cr-prev canvas { width: auto; height: 130px; margin: 0 auto; }
+  .cr-passo { flex-direction: column; width: 110px; }
+  .cr-sv { height: 110px; }
+}
 
 /* ============ Mochila, Inventário e barra do hub (pedido do Sato em 2026-12-19) ============
    A Mochila abre em 80%: 15px aqui dentro = 12px na tela. Por isso os textos dela começam em 15px. */

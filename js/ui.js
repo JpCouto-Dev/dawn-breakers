@@ -879,9 +879,9 @@ const UI = {
     this.closeCreate(true);
     let html = '';
     for (const sl of Slots.list) {
-      const sv = readSave(sl.id), c = CLASSES[sl.cls];
+      const sv = readSave(sl.id), c = CLASSES[sl.cls], out = (sv && (sv.outfit || Tinta.valida(sv.cor))) || '';
       html += `<button class="tp-item ${sl.id === SLOT ? 'sel' : ''}" data-slot="${sl.id}">
-        <canvas width="96" height="96" data-${sv && sv.outfit ? 'por' : 'arte'}="${sl.cls}" data-out="${(sv && sv.outfit) || ''}"></canvas>
+        <canvas width="96" height="96" data-${out ? 'por' : 'arte'}="${sl.cls}" data-out="${out}"></canvas>
         <span><b>${sl.name}</b><em>${c.name}</em></span><i>${sv ? `Nv. <b>${sv.level}</b>` : 'Novo'}</i></button>`;
     }
     const lista = $('t-classes'), rol = lista.scrollTop; lista.innerHTML = html; lista.scrollTop = rol;

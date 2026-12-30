@@ -18,7 +18,7 @@ const Cidade = (() => {
   const LUGARES = [
     { nome: 'Fonte', x: 1810, y: PISO, r: 0 },
     { nome: 'Mercado', x: 300, y: PISO, abre: () => Mercado.abre() },
-    { nome: 'Estilista', x: 2960, y: PISO, r: 90, abre: () => Skins.abre() },
+    { nome: 'Estilista', x: 2960, y: PISO, r: 90, dica: 'cores e outfits', abre: () => Tinta.abre() },
     { nome: 'Loja', x: 3290, y: PISO, abre: painel('p-loja') },
     { nome: 'Forja', x: 300, y: 2560, abre: painel('p-forja') },
     { nome: 'Taverna', x: 900, y: 2560, dica: 'Tarefas', abre: painel('p-tarefas') },
@@ -113,7 +113,7 @@ const Cidade = (() => {
       if (u === uid) continue; tem.add(u); let p = gente.get(u); const x = num(m.x, 24, LW - 24, 1810), y = num(m.y, 0, PISO, PISO);
       if (!p) gente.set(u, p = Object.assign(novo(x, y), { t: 0, fase: Math.floor(Math.random() * 140) })); else if (!p.d && p.chao && Date.now() - p.t > 1500 && Math.hypot(p.x - x, p.y - y) > 4) { p.x = x; p.y = y; }
       p.nome = String(m.n || '?').slice(0, 14); p.cls = CLASSES[m.c] ? m.c : 'andarilho'; p.nivel = num(m.l, 1, 1e6, 1) | 0;
-      const k = typeof m.o === 'string' ? Skins.key(p.cls, m.o) : ''; if (k !== p.out) { p.out = k; if (k) Skins.carrega(k); }
+      const k = typeof m.o === 'string' ? Tinta.valida(m.o) || Skins.key(p.cls, m.o) : ''; if (k !== p.out) { p.out = k; if (k && k[0] !== '#') Skins.carrega(k); }
     }
     for (const u of gente.keys()) if (!tem.has(u)) gente.delete(u);
     pinta();
@@ -248,7 +248,7 @@ const Cidade = (() => {
 
   // teclas: na cidade, as de jogo andam e entram nos prédios aqui e não chegam ao personagem que está caçando
   addEventListener('keydown', e => {
-    if (!aberta || Input.capture || Game.mode !== 'play' || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
+    if (!aberta || Input.capture || Game.mode !== 'play' || (e.target && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.classList.contains('cr-sv')))) return; // cr-sv: quadro de tonalidade do Estilista
     const M = Input.map, eh = a => M[a] && M[a].includes(e.code);
     if (e.code === 'Escape') { if ($q('.cd-lista').hidden) return; $q('.cd-ir').click(); } // fecha a lista "Ir para"; sem ela, segue como no jogo: fecha a janela aberta ou abre o menu
     else if (e.code === 'KeyE') { if (!e.repeat) entra(); }

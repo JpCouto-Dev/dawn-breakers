@@ -380,7 +380,7 @@ const Skins = {
 };
 
 // o resto do jogo (PVP, inventário do corpo) pergunta o outfit por aqui; ele fica no save do personagem
-Outfits.of = () => S.outfit || '';
+Outfits.of = () => S.outfit || ''; // js/tinta.js acrescenta as cores do Estilista
 Skins.monta();
 // personagens que já estão de outfit: a prancha entra no carregamento inicial
 for (const sl of Slots.list) {
