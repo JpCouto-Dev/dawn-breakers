@@ -118,7 +118,7 @@ const Hero = {
     }
   },
   build(cls, im) { this.cache['anim:' + cls] = this.HQ[cls] ? this.cortaHQ(this.HQ[cls], im) : this.corta(cls, im); },
-  cortaHQ({ dn, MASC, Q, mao, passo }, im) {
+  cortaHQ({ dn, MASC, Q, mao, passo, skill }, im) {
     const out = {}, ler = (x, y, w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x, y, w, h, 0, 0, w, h); return cv; };
     for (const a in Q) out[a] = Q[a].map(([x, y, w, h, ax, ay]) => {
       const cv = ler(x, y, w, h), d = ler(x, y + MASC, w, h).getContext('2d').getImageData(0, 0, w, h).data, azul = new Uint8Array(w * h), marca = new Uint8Array(w * h);
@@ -126,6 +126,7 @@ const Hero = {
       cv.dn = dn; return { cv, ax, ay, w: w / dn, h: h / dn, azul, marca };
     });
     out.solto.forEach((q, i) => { out[this.SOLTO[i]] = q; });
+    for (const a in skill) out[a].forEach((q, i) => { q.pose = out[a][skill[a][i]]; }); // pose das skills: outro quadro (Hero.corpo)
     out._mao = mao; out.passo = passo; return out;
   },
   // recorta uma prancha na grade da classe (a padrão ou a de um outfit, js/skins.js). texto = pedaços de cada
@@ -303,7 +304,7 @@ const Hero = {
   // só o corpo de um quadro de golpe (o quadro inteiro traz a meia-lua/flecha/luz desenhada), na mesma posição
   // (a maior mancha opaca, com uma margem de 2 px para levar o contorno suave); guardado por quadro
   corpo(q, cls) {
-    if (!q || !q.cv) return q;
+    if (!q || !q.cv) return q; if (q.pose) q = q.pose;
     // Guerreiro: a pose da skill fica com o corte (a espada encosta nele); com anel, o corte ganha a cor do anel
     if (cls === 'andarilho') return this.golpe(q, 'andarilho-skill');
     if (q._corpo) return q._corpo;
@@ -555,7 +556,7 @@ const StaffOrb = {
   const base = Hero.animFrame.bind(Hero);
   Hero.animFrame = function (cls, p, shadow) {
     const q = base(cls, p, shadow);
-    if (cls !== 'mago' || shadow || !q || typeof Rings === 'undefined') return q;
+    if ((cls !== 'mago' && !(q && q.azul)) || shadow || !q || typeof Rings === 'undefined') return q; // q.azul: arte com a magia já marcada, em qualquer classe
     const r = Rings.equipped();
     return r ? StaffOrb.frame(q, r.el) : q;
   };
