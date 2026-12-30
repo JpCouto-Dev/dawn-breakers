@@ -22,7 +22,7 @@ const SKINS = [
   { id: 'feiticeira', nome: 'Feiticeira Sombria', cls: 'mago', rar: 3, preco: 900, fim: null, src: 'img/outfits/mago-feiticeira-v1.webp', mini: 'img/outfits/mini-feiticeira-v1.png',
     formas: ['feiticeira-ouro', 'feiticeira-colorida', 'feiticeira-celestial', 'feiticeira-rubra'] },
   { id: 'profano', nome: 'Pálido Profano', cls: 'sacerdote', rar: 4, preco: 1200, fim: null, src: 'img/outfits/sacerdote-profano-v1.png', mini: 'img/outfits/mini-profano-v1.png' },
-  { id: 'grimorio', nome: 'Santa do Grimório', cls: 'sacerdote', rar: 3, preco: 900, fim: null, src: 'img/outfits/sacerdote-grimorio-v1.webp', mini: 'img/outfits/mini-grimorio-v1.png' },
+  { id: 'grimorio', nome: 'Santa do Grimório', cls: 'sacerdote', rar: 3, preco: 900, fim: null, src: 'img/outfits/sacerdote-grimorio-v2.webp', mini: 'img/outfits/mini-grimorio-v1.png' },
 ];
 // pranchas que um outfit veste durante a transformação (formas: uma por índice de TRANSFORMS). Não são outfits:
 // não aparecem na lista nem na loja. tam = tamanho na tela (1 = o da prancha). pe = quantos px os pés
