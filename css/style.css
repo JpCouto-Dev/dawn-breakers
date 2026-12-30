@@ -1475,6 +1475,12 @@ body.cp-dragging, body.cp-dragging * { cursor: grabbing !important; user-select:
 .pbtns button { width: 26px; height: 26px; font-size: 13px; color: #f2e6c8; border-color: #7a6238; background: #221a10; }
 .pbtns button[data-act="close"] { color: #fff3d6; }
 .pbtns button[data-act="close"]:hover { color: #fff; background: #8a4030; border-color: #e0a080; }
+.pbtns [data-act="tam"] svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#p-inv .pbtns [data-act="tam"] svg { width: 18px; height: 18px; }
+body.small #p-loja [data-act="tam"] { display: none; }
+#p-perfil .ptitle small { letter-spacing: .4px; white-space: nowrap; }
+@media (max-width: 640px) { #p-corpo .ph { gap: 8px; } #p-corpo .pico { width: 34px; height: 34px; } #p-corpo .ptitle { font-size: 19px; letter-spacing: 1px; } }
+#pergunta { background: #0006; } .pg-box { width: min(320px, 90vw); min-width: 0; box-sizing: border-box; outline: none; text-align: center; } .pg-box p { margin: 10px 0 14px; } .pg-btns { display: flex; gap: 10px; } .pg-btns .mbtn { flex: 1; width: auto; margin: 0; }
 #p-inv .pbtns { gap: 6px; }
 #p-inv .pbtns button { width: 32px; height: 32px; font-size: 17px; }
 #p-inv .pbtns .pxi { width: calc(var(--pw) * 1.4px); height: calc(var(--ph) * 1.4px); }

@@ -274,6 +274,40 @@ const UI = {
     });
     h.addEventListener('dblclick', e => { e.stopPropagation(); const d = DEFAULT_SCALE[p.id] || 1; p.style.scale = d === 1 ? '' : d; p.classList.toggle('shrunk', d < 1); this.saveLayout(p, { scale: d }); });
   },
+  // botão do cabeçalho que volta a janela ao tamanho original (pedido do JP, 2026-12-30): pergunta antes, sim ou não.
+  // A posição escolhida fica; só entra de volta na tela se, no tamanho original, a janela sair dela
+  botaoTamanho(p) {
+    if (p.id === 'p-mapa') return; // o mapa acompanha a tela do jogo
+    const bs = p.querySelector('.pbtns'), b = document.createElement('button');
+    b.dataset.act = 'tam'; b.title = 'Voltar ao tamanho original'; b.setAttribute('aria-label', b.title);
+    b.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9"/></svg>';
+    bs.insertBefore(b, bs.querySelector('[data-act="lock"]') || bs.querySelector('[data-act="close"]'));
+  },
+  perguntaTamanho(p) {
+    this.fechaPergunta();
+    const o = document.createElement('div'), nome = [...p.querySelector('.ptitle').childNodes].filter(n => n.nodeType === 3).map(n => n.data.trim()).join(''); o.id = 'pergunta'; o.className = 'overlay';
+    o.innerHTML = `<div class="rk-box pg-box" role="dialog" aria-modal="true" tabindex="-1"><div class="tc-h">${nome}</div><p>Quer redimensionar para o tamanho original?</p><div class="pg-btns"><button class="mbtn gold" data-r="sim">Sim</button><button class="mbtn" data-r="nao">Não</button></div></div>`;
+    o.addEventListener('click', e => {
+      const r = (e.target.closest('[data-r]') || {}).dataset; if (!r && e.target !== o) return;
+      this.fechaPergunta(); if (r && r.r === 'sim') this.tamanhoOriginal(p); Sfx.play('ui');
+    });
+    o.addEventListener('keydown', e => e.stopPropagation()); // o Esc é com o PanelStack
+    $('stage').appendChild(o); o.firstChild.focus({ preventScroll: true });
+  },
+  fechaPergunta() { const o = $('pergunta'); if (o) o.remove(); return !!o; },
+  tamanhoOriginal(p) {
+    this.saveLayout(p, { scale: 0, w: 0, h: 0 }); this.dirty = true;
+    if (p.id === 'p-loja') return Loja.coloca();
+    this.applyLayout(p); p.classList.remove('hidden'); this.front(p); // applyLayout fecha a janela: ela continua aberta
+    if (p.id === 'p-inv') this.placeInv(p);
+    else if (this.layout[p.id].pos) {
+      const st = $('stage'), s = +p.style.scale || 1, cabe = (v, fora) => Math.max(0, Math.min(parseFloat(v) || 0, fora)) + 'px';
+      p.style.left = cabe(p.style.left, st.clientWidth - p.offsetWidth * s); p.style.top = cabe(p.style.top, st.clientHeight - p.offsetHeight * s);
+      this.saveLayout(p, { pos: `left:${p.style.left};top:${p.style.top}` });
+    }
+    if (p.id === 'p-auto') Automacao.coloca(); else if (p.id === 'p-status' || p.id === 'p-hunts') Status.coloca(p);
+    this.placeCorpo();
+  },
   // cantinho da tela do jogo (moldura): arrasta para aumentar ou diminuir o jogo
   setupGameResize() {
     const h = document.createElement('div');
@@ -290,7 +324,7 @@ const UI = {
   gameScale() { return (this.layout && this.layout._game && this.layout._game.s) || 1; },
   setupPanel(p) {
     this.applyLayout(p);
-    this.setupResize(p);
+    this.setupResize(p); this.botaoTamanho(p);
     // clicar numa janela traz ela para a frente das outras
     p.addEventListener('pointerdown', () => { if (!p.classList.contains('hidden')) this.front(p); }, true);
     const head = p.querySelector('.ph');
@@ -317,6 +351,7 @@ const UI = {
       if (act === 'close') { p.classList.add('hidden'); this.saveLayout(p, { hidden: true }); this.updateNav(); }
       if (act === 'min') { p.classList.toggle('min'); this.saveLayout(p, { min: p.classList.contains('min') }); }
       if (act === 'lock') { p.classList.toggle('locked'); this.syncLock(p); this.saveLayout(p, { locked: p.classList.contains('locked') }); }
+      if (act === 'tam') this.perguntaTamanho(p);
       if (act === 'reset') { Session.reset(); this.dirty = true; }
       Sfx.play('ui');
     }));
@@ -941,6 +976,7 @@ const PanelStack = {
       if (e.code !== 'Escape' || e.repeat || Input.capture) return;
       const rk = document.getElementById('ranking'); // o ranking (js/nuvem.js) fica por cima de tudo: some primeiro, na Cidade, na caça e no título
       if (rk) { rk.remove(); Sfx.play('ui'); e.preventDefault(); return e.stopImmediatePropagation(); }
+      if (UI.fechaPergunta()) { Sfx.play('ui'); e.preventDefault(); return e.stopImmediatePropagation(); } // Esc = Não
       if (typeof Game === 'undefined' || Game.mode !== 'play') return;
       if (document.getElementById('notas')) return; // a janela de notas fecha primeiro (js/notas.js)
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
