@@ -10,10 +10,10 @@
 const Tinta = {
   PARTES: [['Cabelo', 'cabelo'], ['Roupa', 'roupa'], ['Detalhes', 'detalhes']],
   // meio-tom de cada parte na arte original (é o que vira a cor escolhida; o resto clareia ou escurece em volta)
-  REF: { andarilho: [70, 116, 118], arqueiro: [53, 100, 84], mago: [50, 131, 208], sacerdote: [53, 205, 92] },
+  REF: { andarilho: [70, 116, 118], arqueiro: [53, 100, 84], mago: [50, 131, 208], sacerdote: [53, 205, 104] },
   ORIG: { andarilho: ['#46324E', '#2B4A8C', '#6E7482'], arqueiro: ['#35302E', '#4A6432', '#6B4630'], mago: ['#322E3C', '#5A3A83', '#D09038'], sacerdote: ['#35302E', '#D8C8AC', '#6B4430'] },
-  // o que entra em Detalhes em cada classe
-  DET: { andarilho: 'armadura', arqueiro: 'couro, botas e arco', mago: 'faixa do chapéu e enfeites', sacerdote: 'cinto, botas e livro' },
+  // o que entra em Detalhes em cada classe (o livro do Sacerdote nunca muda: pedido do Sato, 2026-12-30)
+  DET: { andarilho: 'armadura', arqueiro: 'couro, botas e arco', mago: 'faixa do chapéu e enfeites', sacerdote: 'cinto, botas, luvas e enfeites' },
   ROUPA: { andarilho: 'capa', arqueiro: 'capuz, capa e túnica', mago: 'chapéu, capa e túnica', sacerdote: 'capa e túnica' },
   SUG: [['#E8C15A', '#B5472E', '#7A2BFF', '#2E7BD6', '#E86AA6', '#D9DCE6', '#6B3F22', '#33B08A', '#F08A2C', '#16161C'],
     ['#B3272E', '#2453B8', '#6A2FB5', '#D9A62E', '#1F8F86', '#C9CDD8', '#2B2B36', '#D8622A', '#C24B8C', '#4A6432'],
@@ -38,7 +38,7 @@ const Tinta = {
     return (e.p = new Promise(ok => {
       im.onload = () => (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(() => { e.im = im; ok(true); if (typeof UI !== 'undefined') { Skins.pintaRetratos(); this.render(); } });
       im.onerror = () => { e.p = null; e.erro = Date.now(); ok(false); };
-      im.src = `img/herois/cores/${cls}.webp?v=1`;
+      im.src = `img/herois/cores/${cls}.webp?v=2`;
     }));
   },
   // quadros da classe com as cores; enquanto a marcação baixa, null (aparece o original)
@@ -73,7 +73,7 @@ const Tinta = {
     const I = g.getImageData(0, 0, w, h), d = I.data, M = mg.getImageData(0, 0, w, h).data, REF = this.REF[cls];
     // claridade do ponto → [quanto da cor, quanto de branco]. O cabelo original é quase preto: abre mais o meio e mantém o contorno escuro
     const T = C.map((c, k) => { if (!c) return null; const L = new Float32Array(512); for (let V = 0; V < 256; V++) { let e = 1; if (!k) { e = Math.max(0, Math.min(1, (V - 20) / 26)); e = .12 + .88 * e * e * (3 - 2 * e); }
-      const r = Math.pow(V / REF[k], k ? 1 : .72) * e; L[V * 2] = Math.min(1, r); L[V * 2 + 1] = r > 1 ? Math.min(.6, (r - 1) * (k ? .8 : .42)) : 0; } return L; });
+      const r = Math.pow(V / REF[k], k ? 1 : .72) * e; L[V * 2] = Math.min(1, r); L[V * 2 + 1] = r > 1 ? Math.min(k === 2 && cls === 'sacerdote' ? .3 : .6, (r - 1) * (k ? .8 : .42)) : 0; } return L; });
     for (let j = 0; j < d.length; j += 4) for (let k = 0; k < 3; k++) {
       const a = M[j + k] / 255, L = T[k]; if (a < .02 || !L) continue;
       const c = C[k], V = Math.max(d[j], d[j + 1], d[j + 2]) * 2, z = L[V], b = L[V + 1];
