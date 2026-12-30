@@ -41,14 +41,14 @@ const Cidade = (() => {
   const $q = s => box.querySelector(s);
 
   // ---------- física (a mesma para mim e para os outros) ----------
-  const novo = (x, y) => ({ x, y, vx: 0, vy: 0, d: 0, v: false, no: 0, pulos: 0, dash: 0, cai: null, ex: 0, ey: 0 }); // no = tempo desde que saiu do chão (0 = no chão)
+  const novo = (x, y) => ({ x, y, vx: 0, vy: 0, d: 0, v: false, no: 0, pulos: 0, dash: 0, cai: null, ex: 0, ey: 0, dj: -1 }); // no = tempo desde que saiu do chão (0 = no chão); dj = tempo desde o pulo duplo (-1 = sem)
   function passo(p, dt) {
     if (p.dash > 0) { p.dash -= dt; p.vx = DASH * (p.v ? -1 : 1); p.vy = 0; }
     else { const q = p.d * VEL, a = (p.no ? 3600 : 5600) * dt; p.vx += Math.max(-a, Math.min(a, q - p.vx)); p.vy = Math.min(1150, p.vy + GRAV * dt); }
     const y0 = p.y; p.x = Math.max(24, Math.min(LW - 24, p.x + p.vx * dt)); p.y += p.vy * dt;
     if (p.cai && p.y > p.cai[2] + 40) p.cai = null;
     let c = null; if (p.vy >= 0) for (const q of CHAO) if (q !== p.cai && p.x > q[0] - 10 && p.x < q[1] + 10 && y0 <= q[2] + .5 && p.y >= q[2] && (!c || q[2] < c[2])) c = q;
-    if (c) { p.y = c[2]; p.vy = 0; p.no = 0; p.pulos = 0; p.chao = c; } else { p.no += dt; p.chao = null; }
+    if (c) { p.y = c[2]; p.vy = 0; p.no = 0; p.pulos = 0; p.dj = -1; p.chao = c; } else { p.no += dt; p.chao = null; if (p.dj >= 0) p.dj += dt; }
     if (p.d) p.v = p.d < 0;
   }
   function anda(p, dt) { while (dt > 0) { passo(p, Math.min(dt, 1 / 90)); dt -= 1 / 90; } }
@@ -57,7 +57,7 @@ const Cidade = (() => {
   function pula() {
     alvo = null; if (eu.dash > 0) return;
     if (eu.no < .1 && !eu.pulos) { eu.vy = -PULO; eu.pulos = 1; Sfx.play('jump'); } // .1 s de tolerância na beirada
-    else if (eu.pulos < 2) { eu.vy = -PULO2; eu.pulos = 2; Sfx.play('jump'); } else return;
+    else if (eu.pulos < 2) { eu.vy = -PULO2; eu.pulos = 2; eu.dj = 0; eu.djN = true; Sfx.play('djump'); } else return;
     eu.no = Math.max(eu.no, .001); eu.nova = true;
   }
   function solta() { if (eu && eu.pulos === 1 && eu.vy < -420) { eu.vy = -420; eu.nova = true; } } // soltou cedo: pulo menor
@@ -81,14 +81,14 @@ const Cidade = (() => {
   function manda() {
     if (!ligado) return; const t = Date.now(), parado = !eu.d && !!eu.chao && Math.abs(eu.vx) < 1, mudou = eu.nova || eu.d !== env.d || (parado && !env.parado);
     if (!(mudou && t - env.t > 120) && !(!parado && t - env.t > 1200)) return;
-    const m = { u: uid, x: Math.round(eu.x), y: Math.round(eu.y), d: eu.d, vy: Math.round(eu.vy) }; if (eu.dash > 0) m.q = eu.v ? -1 : 1; if (eu.cai) m.c = 1; if (parado) m.s = 1;
+    const m = { u: uid, x: Math.round(eu.x), y: Math.round(eu.y), d: eu.d, vy: Math.round(eu.vy) }; if (eu.dash > 0) m.q = eu.v ? -1 : 1; if (eu.cai) m.c = 1; if (eu.djN) { if (eu.dj >= 0) m.j = 1; eu.djN = false; } if (parado) m.s = 1;
     env = { t, d: eu.d, parado }; eu.nova = false; canal.send({ type: 'broadcast', event: 'a', payload: m });
   }
   function recebe(m) {
     const p = m && gente.get(m.u); if (!p) return; const x = num(m.x, 0, LW, p.x), y = num(m.y, 0, PISO, p.y);
     p.ex += p.x - x; p.ey += p.y - y; if (Math.hypot(p.ex, p.ey) > 500) p.ex = p.ey = 0; // a diferença some aos poucos; se for grande, é porque usou o "Ir para"
     p.x = x; p.y = y; p.d = Math.sign(num(m.d, -1, 1, 0)); p.vy = num(m.vy, -PULO, 1150, 0); p.t = Date.now(); if (m.s) p.vx = 0; p.no = p.vy ? .01 : p.no;
-    p.dash = m.q ? DASH_T : 0; if (m.q) p.v = m.q < 0; p.cai = m.c ? CHAO.find(q => q[2] !== PISO && Math.abs(q[2] - y) < 60 && x > q[0] - 20 && x < q[1] + 20) || null : null;
+    if (m.j && p.vy) p.dj = 0; p.dash = m.q ? DASH_T : 0; if (m.q) p.v = m.q < 0; p.cai = m.c ? CHAO.find(q => q[2] !== PISO && Math.abs(q[2] - y) < 60 && x > q[0] - 20 && x < q[1] + 20) || null : null;
   }
   // a presença guarda onde cada um parou: quem chega depois já vê todos no lugar
   function marcaLugar() {
@@ -133,7 +133,8 @@ const Cidade = (() => {
   }
   function boneco(p, t) {
     const F = Hero.anim(p.cls, p.out || ''); if (!F) return; const X = p.x + p.ex, Y = p.y + p.ey, corre = Math.abs(p.vx) > 40;
-    const q = p.no > .05 ? (p.vy < 0 ? F.jump[Math.min(F.jump.length - 1, p.vy < -700 ? 0 : p.vy < -400 ? 1 : p.vy < -120 ? 2 : 3)] : F.fall[Math.min(F.fall.length - 1, p.vy < 500 ? 0 : p.vy < 900 ? 1 : 2)])
+    const dj = p.dj >= 0 && F.dj ? F.dj[Math.floor(p.dj * 15)] : null; // o mesmo ritmo do jogo: 4 quadros de 60 por desenho
+    const q = dj ? dj : p.no > .05 ? (p.vy < 0 ? F.jump[Math.min(F.jump.length - 1, p.vy < -700 ? 0 : p.vy < -400 ? 1 : p.vy < -120 ? 2 : 3)] : F.fall[Math.min(F.fall.length - 1, p.vy < 500 ? 0 : p.vy < 900 ? 1 : 2)])
       : corre ? F.run[Math.floor(t / 62 * 8 / (F.passo || 8) + (p.fase || 0)) % F.run.length] : Palco.parado(p.cls, p.out || '', t, p.fase || 0);
     if (!q) return; const k = 1.02 * (F.tam || 1);
     out.save(); out.translate(X, Y); if (!(p.no > .05)) { out.fillStyle = '#14082066'; out.beginPath(); out.ellipse(0, 0, 25, 6, 0, 0, 7); out.fill(); } if (p.v) out.scale(-1, 1);
