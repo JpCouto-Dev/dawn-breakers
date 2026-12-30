@@ -14,7 +14,7 @@ const Hero = {
   K: .78,
   // quadro do parado em que o boneco descansa (e o do retrato): o #05 do Sacerdote está de olhos abertos
   PAUSA: { sacerdote: 5 },
-  SRC: { andarilho: 'img/herois/andarilho-v2.png', arqueiro: 'img/herois/arqueiro-v2.png', mago: 'img/herois/mago-v3.webp?v=2', sacerdote: 'img/herois/sacerdote-v2.png' },
+  SRC: { andarilho: 'img/herois/andarilho-v2.png', arqueiro: 'img/herois/arqueiro-v2.png', mago: 'img/herois/mago-v3.webp?v=2', sacerdote: 'img/herois/sacerdote-v3.webp' },
   // quadros: [x0, y0, x1, y1, ax, ay]; ax/ay = eixo do corpo e chão, contados do canto da caixa
   // solto: golpe para frente, cima e baixo; flecha para frente, cima e baixo (o Andarilho não atira)
   Q: {
@@ -109,6 +109,26 @@ const Hero = {
       death: [[1066, 578, 160, 172, 30.6, 84], [1716, 922, 204, 142, 40.1, 68.5], [2076, 922, 218, 130, 43.1, 56], [0, 1086, 212, 126, 44.1, 54.5], [650, 1086, 220, 120, 47.1, 51.5], [214, 1086, 212, 126, 48.6, 54]],
       solto: [[1922, 922, 152, 134, 0, 0], [1126, 922, 160, 154, 0, 0], [516, 922, 164, 160, 0, 0], [428, 1086, 220, 122, 0, 0], [1156, 752, 172, 166, 0, 0], [602, 752, 172, 168, 0, 0]],
     } },
+    // Sacerdote em alta (arte do satochato, 2026-12-30): corrida de 10 quadros, duas passadas. skill: quadro da pose das skills
+    // (no ar, o livro erguido do golpe para baixo). ouro: magia dourada, clara demais para medir a cor do anel só pelo brilho.
+    // Q.sacerdote continua valendo para os outfits dele
+    sacerdote: { dn: 2, passo: 5, mao: { fwd: [20, -5], up: [15.99, -12.91], down: [15.6, 2.3] }, skill: { atk0: [0, 0, 3, 3, 3, 3, 3, 0], up: Array(5).fill(['down', 0]) }, ouro: true, MASC: 1040, Q: {
+      idle: [[784, 208, 130, 172, 31.1, 81.5], [916, 208, 132, 172, 30.1, 81.5], [1050, 208, 134, 172, 30.6, 81.5], [1186, 208, 132, 172, 29.6, 81.5], [1320, 208, 130, 172, 31.1, 81.5], [1452, 208, 130, 172, 31.1, 81.5]],
+      run: [[1138, 560, 192, 164, 59.6, 80], [1086, 388, 196, 168, 61.6, 80], [0, 388, 184, 170, 56.1, 80], [186, 388, 188, 170, 59.1, 80], [1284, 388, 186, 168, 56.6, 80], [386, 560, 192, 166, 59.6, 80], [580, 560, 194, 166, 61.6, 79.5], [1472, 388, 182, 168, 56.1, 79.5], [376, 388, 190, 170, 58.6, 80], [568, 388, 200, 170, 63.6, 80]],
+      lookUp: [[1656, 388, 130, 168, 28.1, 81.5], [1788, 388, 132, 168, 26.6, 81.5], [1584, 208, 132, 172, 26.1, 83]],
+      lookDown: [[1922, 388, 130, 168, 28.1, 81], [1332, 560, 138, 164, 29.6, 78.5], [1814, 730, 138, 152, 30.6, 73]],
+      jump: [[1718, 208, 152, 172, 46.3, 81.5], [492, 208, 152, 174, 45.8, 86], [1872, 208, 156, 172, 48.8, 90], [770, 388, 172, 170, 56.8, 89]],
+      dj: [[2030, 208, 174, 172, 51.1, 84], [250, 0, 198, 190, 59.6, 89.5], [1042, 0, 198, 186, 61.6, 88.5], [1242, 0, 202, 184, 65.1, 88], [2180, 730, 192, 150, 60.6, 86], [1136, 730, 190, 154, 59.6, 82.5]],
+      fall: [[776, 560, 182, 166, 60.6, 83], [1472, 560, 178, 164, 51.1, 78.5], [0, 890, 188, 148, 61.6, 69.5]],
+      land: [[378, 890, 188, 138, 63.6, 66], [190, 890, 186, 146, 61.6, 70], [568, 890, 182, 134, 60.1, 63.5]],
+      atk0: [[2054, 388, 140, 168, 35.8, 81], [0, 730, 198, 158, 55.3, 76.5], [1328, 730, 224, 154, 57.3, 75], [388, 730, 240, 156, 61.3, 75.5], [1554, 730, 258, 154, 62.3, 74.5], [630, 730, 254, 156, 60.8, 75], [1652, 560, 228, 160, 49.8, 78], [0, 560, 238, 168, 44.8, 80]],
+      up: [[240, 560, 144, 168, 34.3, 81.5], [450, 0, 186, 190, 34.8, 92.5], [638, 0, 172, 190, 35.8, 92], [1446, 0, 166, 184, 34.8, 89.5], [1960, 0, 172, 180, 37.3, 87.5]],
+      down: [[1798, 0, 160, 182, 50.8, 84.5], [1954, 730, 224, 152, 56.8, 73.5], [812, 0, 228, 190, 60.8, 89.5], [0, 0, 248, 206, 59.3, 90], [960, 560, 176, 166, 56.8, 74.5]],
+      hit: [[2206, 208, 148, 172, 34.8, 84.5], [0, 208, 150, 178, 39.3, 86], [152, 208, 150, 178, 35.8, 86], [2134, 0, 146, 180, 35.8, 86.5]],
+      sombra: [[944, 388, 140, 170, 32.3, 83]],
+      death: [[646, 208, 136, 174, 31.6, 84.5], [752, 890, 192, 128, 40.1, 64], [946, 890, 212, 106, 43.6, 49.5], [1160, 890, 206, 104, 44.1, 49.5], [1570, 890, 200, 88, 47.1, 41.5], [1368, 890, 200, 98, 48.1, 46.5]],
+      solto: [[200, 730, 186, 158, 0, 0], [1882, 560, 184, 160, 0, 0], [2068, 560, 174, 160, 0, 0], [886, 730, 248, 156, 0, 0], [1614, 0, 182, 184, 0, 0], [304, 208, 186, 178, 0, 0]],
+    } },
   },
   SOLTO: ['slash', 'slash_up', 'slash_down', 'arrow', 'arrow_up', 'arrow_down'],
 
@@ -118,15 +138,15 @@ const Hero = {
     }
   },
   build(cls, im) { this.cache['anim:' + cls] = this.HQ[cls] ? this.cortaHQ(this.HQ[cls], im) : this.corta(cls, im); },
-  cortaHQ({ dn, MASC, Q, mao, passo, skill }, im) {
+  cortaHQ({ dn, MASC, Q, mao, passo, skill, ouro }, im) {
     const out = {}, ler = (x, y, w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x, y, w, h, 0, 0, w, h); return cv; };
     for (const a in Q) out[a] = Q[a].map(([x, y, w, h, ax, ay]) => {
       const cv = ler(x, y, w, h), d = ler(x, y + MASC, w, h).getContext('2d').getImageData(0, 0, w, h).data, azul = new Uint8Array(w * h), marca = new Uint8Array(w * h);
       for (let p = 0; p < azul.length; p++) { const k = d[p * 4 + 3]; if (k > 60) azul[p] = 1; if (k > 200) marca[p] = 1; }
-      cv.dn = dn; return { cv, ax, ay, w: w / dn, h: h / dn, azul, marca };
+      cv.dn = dn; return { cv, ax, ay, w: w / dn, h: h / dn, azul, marca, ouro };
     });
     out.solto.forEach((q, i) => { out[this.SOLTO[i]] = q; });
-    for (const a in skill) out[a].forEach((q, i) => { q.pose = out[a][skill[a][i]]; }); // pose das skills: outro quadro (Hero.corpo)
+    for (const a in skill) out[a].forEach((q, i) => { const n = skill[a][i]; q.pose = n.length ? out[n[0]][n[1]] : out[a][n]; }); // pose das skills: outro quadro (Hero.corpo)
     out._mao = mao; out.passo = passo; return out;
   },
   // recorta uma prancha na grade da classe (a padrão ou a de um outfit, js/skins.js). texto = pedaços de cada
@@ -373,6 +393,7 @@ const Hero = {
   // ---------- golpe solto e projétil ----------
   // com anel, o desenho da prancha ganha o degradê do elemento; sem anel, sai como veio
   deAnel(q) {
+    if (q.ouro) { const r = typeof Rings !== 'undefined' && Rings.equipped(); return r ? StaffOrb.frame(q, r.el).cv : q.cv; } // mesma cor da magia pintada no corpo
     const r = typeof Rings !== 'undefined' && Rings.equipped(); if (!r || !StaffOrb.PAL[r.el]) return q.cv;
     const C = q._el || (q._el = {}); if (C[r.el]) return C[r.el];
     const P = StaffOrb.PAL[r.el].map(StaffOrb.rgb), cv = document.createElement('canvas'), W = cv.width = q.cv.width, H = cv.height = q.cv.height;
@@ -539,7 +560,8 @@ const StaffOrb = {
     for (let p = 0; p < keep.length; p++) {
       if (!keep[p]) continue; const i = p * 4;
       // brilho do pixel -> degradê da cor do anel (escuro, cor, claro, brilho)
-      const t = Math.max(0, Math.min(1, (Math.max(d[i], d[i + 1], d[i + 2]) / 255 - .25) / .75)) * 3;
+      const mx = Math.max(d[i], d[i + 1], d[i + 2]), v = q.ouro ? mx * .45 + Math.min(d[i], d[i + 1], d[i + 2]) * .55 : mx;
+      const t = Math.max(0, Math.min(1, (v / 255 - .25) / .75)) * 3;
       const k = Math.min(2, Math.floor(t)), f = t - k, A = P[k], B = P[k + 1];
       d[i] = A[0] + (B[0] - A[0]) * f; d[i + 1] = A[1] + (B[1] - A[1]) * f; d[i + 2] = A[2] + (B[2] - A[2]) * f;
     }
