@@ -179,7 +179,8 @@ const Hero = {
   build(cls, im) { this.cache['anim:' + cls] = this.HQ[cls] ? this.cortaHQ(this.HQ[cls], im) : this.corta(cls, im); },
   // rosto: [x a partir do eixo, y] do recorte do retrato, para arte com algo acima da cabeça (asas)
   // esc: quadros em que a arte veio maior que o parado (1.05 = 5% maior), por animação; saem do mesmo tamanho dos outros
-  cortaHQ({ dn: DN, MASC, Q, mao, passo, skill, ouro, esc, rosto = [0, 3] }, im) {
+  // dash: [animação, quadro] da pose do dash (sem ele, a do pulo). rastro: força da cópia transparente atrás no dash (padrão .3)
+  cortaHQ({ dn: DN, MASC, Q, mao, passo, skill, ouro, esc, dash, rastro, rosto = [0, 3] }, im) {
     const out = {}, ler = (x, y, w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x, y, w, h, 0, 0, w, h); return cv; };
     for (const a in Q) out[a] = Q[a].map(([x, y, w, h, ax, ay], i) => {
       const e = (esc && esc[a] && esc[a][i]) || 1, dn = DN * e; ax /= e; ay /= e;
@@ -189,7 +190,8 @@ const Hero = {
     });
     out.solto.forEach((q, i) => { out[this.SOLTO[i]] = q; });
     for (const a in skill) out[a].forEach((q, i) => { const n = skill[a][i]; q.pose = n.length ? out[n[0]][n[1]] : out[a][n]; }); // pose das skills: outro quadro (Hero.corpo)
-    out._mao = mao; out.passo = passo; return out;
+    if (dash) out.pdash = out[dash[0]][dash[1]];
+    out._mao = mao; out.passo = passo; out.rastro = rastro; return out;
   },
   // recorta uma prancha na grade da classe (a padrão ou a de um outfit, js/skins.js). texto = pedaços de cada
   // quadro em que aparece a etiqueta da prancha, deixados de fora. folga = quanto alargar a caixa de um quadro
@@ -417,6 +419,7 @@ const Hero = {
     const ck = p._castF === undefined ? -1 : f - p._castF, cd = p._castD || 26;
     if (ck >= 0 && ck < cd) { const L = (air && F.up) || F.atk0; if (L && L.length) return this.corpo(at(L, this.castI(ck, cd, L.length)), cls); }
     if (p.atkT > 0) { const L = p.atkDir === 'up' ? F.up : p.atkDir === 'down' ? F.down : F.atk0; return this.golpe(at(L, (1 - p.atkT / 12) * L.length), cls); }
+    if (F.pdash && (p.dashT > 0 || p.dashCD > 14)) return F.pdash; // até o quadro em que a velocidade acaba
     if (air) {
       const k = (f - p._djF) / 4; // pulo duplo
       if (k >= 0 && k < F.dj.length) return at(F.dj, k);
@@ -509,7 +512,9 @@ Object.assign(Art, {
     // o.copia: o mesmo boneco desenhado de novo no mesmo quadro (brilho do contorno); não mexe no estado da animação
     if (!shadow && !o.copia && p === Game.player) {
       // aterrissagem
-      if (p.onGround && p._wasAir && p._airT > 6) p._land = 6;
+      if (p.dashT > 0 && !p._dashV) p._dashChao = !p._wasAir; p._dashV = p.dashT > 0;
+      const F = Hero.anim(cls), semPouso = F && F.pdash && p._dashChao && p.dashCD > 8; // dash que começou no chão: sem a pose de pouso no fim
+      if (p.onGround && p._wasAir && p._airT > 6 && !semPouso) p._land = 6;
       else if (p._land > 0) p._land--;
       p._airT = p.onGround ? 0 : (p._airT || 0) + 1;
       p._wasAir = !p.onGround;
@@ -531,7 +536,7 @@ Object.assign(Art, {
     if (p.facing < 0) c.scale(-1, 1);
     c.scale(.5 * K, .5 * K);
     const ox = -Q.ax, oy = 28 / K - (Q.ay + 1);
-    if (p.dashT) { c.globalAlpha *= .3; Hero.blit(c, Q.cv, ox - 14 / K, oy); c.globalAlpha /= .3; }
+    if (p.dashT) { const F = Hero.anim(cls), r = (F && F.rastro) || .3; c.globalAlpha *= r; Hero.blit(c, Q.cv, ox - 14 / K, oy); c.globalAlpha /= r; }
     Hero.blit(c, Q.cv, ox, oy);
     c.restore();
   },

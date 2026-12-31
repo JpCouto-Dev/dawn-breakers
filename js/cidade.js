@@ -134,7 +134,7 @@ const Cidade = (() => {
   function boneco(p, t) {
     const F = Hero.anim(p.cls, p.out || ''); if (!F) return; const X = p.x + p.ex, Y = p.y + p.ey, corre = Math.abs(p.vx) > 40;
     const dj = p.dj >= 0 && F.dj ? F.dj[Math.floor(p.dj * 15)] : null; // o mesmo ritmo do jogo: 4 quadros de 60 por desenho
-    const q = dj ? dj : p.no > .05 ? (p.vy < 0 ? F.jump[Math.min(F.jump.length - 1, p.vy < -700 ? 0 : p.vy < -400 ? 1 : p.vy < -120 ? 2 : 3)] : F.fall[Math.min(F.fall.length - 1, p.vy < 500 ? 0 : p.vy < 900 ? 1 : 2)])
+    const q = dj ? dj : p.dash > 0 && F.pdash ? F.pdash : p.no > .05 ? (p.vy < 0 ? F.jump[Math.min(F.jump.length - 1, p.vy < -700 ? 0 : p.vy < -400 ? 1 : p.vy < -120 ? 2 : 3)] : F.fall[Math.min(F.fall.length - 1, p.vy < 500 ? 0 : p.vy < 900 ? 1 : 2)])
       : corre ? F.run[Math.floor(t / 62 * 8 / (F.passo || 8) + (p.fase || 0)) % F.run.length] : Palco.parado(p.cls, p.out || '', t, p.fase || 0);
     if (!q) return; const k = 1.02 * (F.tam || 1);
     out.save(); out.translate(X, Y); if (!(p.no > .05)) { out.fillStyle = '#14082066'; out.beginPath(); out.ellipse(0, 0, 25, 6, 0, 0, 7); out.fill(); } if (p.v) out.scale(-1, 1);
