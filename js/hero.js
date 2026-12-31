@@ -178,9 +178,11 @@ const Hero = {
   },
   build(cls, im) { this.cache['anim:' + cls] = this.HQ[cls] ? this.cortaHQ(this.HQ[cls], im) : this.corta(cls, im); },
   // rosto: [x a partir do eixo, y] do recorte do retrato, para arte com algo acima da cabeça (asas)
-  cortaHQ({ dn, MASC, Q, mao, passo, skill, ouro, rosto = [0, 3] }, im) {
+  // esc: quadros em que a arte veio maior que o parado (1.05 = 5% maior), por animação; saem do mesmo tamanho dos outros
+  cortaHQ({ dn: DN, MASC, Q, mao, passo, skill, ouro, esc, rosto = [0, 3] }, im) {
     const out = {}, ler = (x, y, w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x, y, w, h, 0, 0, w, h); return cv; };
-    for (const a in Q) out[a] = Q[a].map(([x, y, w, h, ax, ay]) => {
+    for (const a in Q) out[a] = Q[a].map(([x, y, w, h, ax, ay], i) => {
+      const e = (esc && esc[a] && esc[a][i]) || 1, dn = DN * e; ax /= e; ay /= e;
       const cv = ler(x, y, w, h), d = ler(x, y + MASC, w, h).getContext('2d').getImageData(0, 0, w, h).data, azul = new Uint8Array(w * h), marca = new Uint8Array(w * h);
       for (let p = 0; p < azul.length; p++) { const k = d[p * 4 + 3]; if (k > 60) azul[p] = 1; if (k > 200) marca[p] = 1; }
       cv.dn = dn; return { cv, ax, ay, w: w / dn, h: h / dn, azul, marca, ouro, rosto };
