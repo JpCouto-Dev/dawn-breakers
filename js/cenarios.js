@@ -1100,7 +1100,7 @@ ROOMS.teste_abismo_hq = {
 };
 Scenery.ROOM_STYLE.teste_abismo_hq = 'cave';
 Scenery.STYLES.coracao = { flora: 'ruins', stone: true, grass: ['#2a2220', '#4a3c38', '#6a5a54', '#a08c80'], dirt: ['#241c1c', '#171112', '#3a2e2c', '#0a0708'], wood: ['#3a2c20', '#5a4630', '#7a6242'], light: '#ffb8a0', mist: '#a05858', decor: 'ruins', glow: '#ff5a3c' };
-Ambience.KINDS.coracao = [{ k: 'leaf', rate: .12, cols: ['#5e5654', '#4a4240', '#786c68'] }, { k: 'ember', max: 10, col: '#ff7a3a' }]; // cinza caindo e brasas
+Ambience.KINDS.coracao = [{ k: 'leaf', rate: .12, cols: ['#5e5654', '#4a4240', '#786c68'], cinza: true }, { k: 'ember', max: 10, col: '#ff7a3a' }]; // cinza caindo e brasas
 Scenery.ROOM_STYLE.teste_coracao = 'coracao';
 Scenery.ROOM_STYLE.teste_ambar = 'amber';
 Scenery.ROOM_STYLE.teste_jardim = 'crystal';

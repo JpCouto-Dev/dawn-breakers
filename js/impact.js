@@ -50,20 +50,14 @@ const Impact = {
         c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
         c.drawImage(H.im, i * H.C, o.lin * H.C, H.C, H.C, X - o.tam / 2, Y - o.tam / 2, o.tam, o.tam); c.restore();
       } else if (o.k === 'star') {
-        // estrela de impacto: 4 raios que encolhem, mais 4 diagonais curtas
-        const L = Math.round(o.len * (1 - k * .7)), a = 1 - k;
+        // estrela de impacto: 4 pontas finas que encolhem, mais 4 diagonais curtas
+        const L = o.len * (1 - k * .7) + 1, a = 1 - k;
         c.globalAlpha = a; c.fillStyle = o.col;
-        c.fillRect(X - L, Y, L * 2 + 1, 1); c.fillRect(X, Y - L, 1, L * 2 + 1);
-        const d = Math.round(L * .45);
-        for (let i = 1; i <= d; i++) { c.fillRect(X + i, Y + i, 1, 1); c.fillRect(X - i, Y + i, 1, 1); c.fillRect(X + i, Y - i, 1, 1); c.fillRect(X - i, Y - i, 1, 1); }
-        c.fillStyle = '#ffffff'; c.globalAlpha = a * (o.t < 3 ? 1 : .6);
-        c.fillRect(X - 1, Y - 1, 3, 3);
+        Liso.estrela(c, X, Y, L, 1.3); Liso.estrela(c, X, Y, L * .6, 1.1, Math.PI / 4);
+        c.globalAlpha = a * (o.t < 3 ? 1 : .6); Liso.poe(c, Liso.ponto('#ffffff'), X, Y, 9, 9);
       } else if (o.k === 'ring') {
         const r = o.r0 + (o.r1 - o.r0) * (1 - (1 - k) * (1 - k));
-        // anel desenhado em pixels (sem serrilhado suave, no estilo pixel art)
-        c.globalAlpha = (1 - k) * .9; c.fillStyle = o.col;
-        const n = Math.max(8, Math.round(r * 5)), w = o.w || 1;
-        for (let i = 0; i < n; i++) { const a = i / n * P; c.fillRect(X + Math.round(Math.cos(a) * r), Y + Math.round(Math.sin(a) * r), w, w); }
+        Liso.anel(c, X, Y, r, o.col, o.w || 1, (1 - k) * .9);
       } else if (o.k === 'flash') {
         const g = c.createRadialGradient(X, Y, 0, X, Y, o.r);
         g.addColorStop(0, Scenery.rgba(o.col, .55 * (1 - k))); g.addColorStop(1, Scenery.rgba(o.col, 0));
@@ -71,11 +65,11 @@ const Impact = {
       } else if (o.k === 'beam') {
         // faixa de luz do drop raro: sobe, fica e some devagar
         const up = Math.min(1, o.t / 10), fade = o.t > o.max - 30 ? (o.max - o.t) / 30 : 1, h = Math.round(o.h * up);
-        const w = o.w + (Math.sin(f * .2) > 0 ? 1 : 0);
-        const g = c.createLinearGradient(0, Y - h, 0, Y);
-        g.addColorStop(0, Scenery.rgba(o.col, 0)); g.addColorStop(1, Scenery.rgba(o.col, .8 * fade));
-        c.globalAlpha = 1; c.fillStyle = g; c.fillRect(X - w, Y - h, w * 2 + 1, h);
-        c.globalAlpha = .8 * fade; c.fillStyle = '#ffffff'; c.fillRect(X, Y - Math.round(h * .7), 1, Math.round(h * .7));
+        const w = o.w * 2 + 1.5 + Math.sin(f * .2) * .5;
+        if (h > 0) {
+          c.globalAlpha = .9 * fade; Liso.poe(c, Liso.feixe(o.col), X, Y - h / 2, w * 1.8, h);
+          c.globalAlpha = .8 * fade; Liso.poe(c, Liso.feixe('#ffffff'), X, Y - h * .35, 2, h * .7);
+        }
         if (o.t % 6 === 0) FX.parts.push({ x: o.x + (Math.random() - .5) * o.w * 2, y: o.y - Math.random() * 6, vx: 0, vy: -.6 - Math.random() * .5, life: 26, max: 26, size: 1, color: o.col, grav: 0, drag: 1, glow: true });
       }
     }

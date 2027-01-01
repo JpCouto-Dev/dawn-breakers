@@ -5,6 +5,73 @@
 //  Só visual: não mexe em nada de jogabilidade.
 // ============================================================
 
+// Formas lisas dos efeitos pequenos (pedido do Sato, 2027-01-01: nada de quadradinho). Cada desenho é feito uma vez por cor e guardado.
+const Liso = {
+  P: new Map(),
+  sprite(key, w, h, f) {
+    let c = this.P.get(key);
+    if (!c) { if (this.P.size > 150) this.P.clear(); c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); this.P.set(key, c); }
+    return c;
+  },
+  // desenho centrado, girado; w e h em px do jogo
+  poe(c, im, x, y, w, h, rot = 0) {
+    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.translate(x, y); if (rot) c.rotate(rot);
+    c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
+  },
+  folha(col) {
+    return this.sprite('folha' + col, 48, 28, g => {
+      const q = g.createLinearGradient(0, 2, 0, 26); q.addColorStop(0, Scenery.mix(col, '#ffffff', .25)); q.addColorStop(.5, col); q.addColorStop(1, Scenery.mix(col, '#000000', .35));
+      g.fillStyle = q; g.beginPath(); g.moveTo(46, 14); g.quadraticCurveTo(28, -5, 9, 14); g.quadraticCurveTo(28, 33, 46, 14); g.fill();
+      g.strokeStyle = Scenery.mix(col, '#000000', .45); g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(2, 16); g.quadraticCurveTo(16, 13, 40, 14); g.stroke();
+    });
+  },
+  cinza(col) {
+    return this.sprite('cinza' + col, 32, 32, g => {
+      g.fillStyle = col; g.beginPath(); g.moveTo(4, 15); g.quadraticCurveTo(8, 5, 17, 7); g.quadraticCurveTo(28, 6, 27, 16); g.quadraticCurveTo(29, 25, 18, 24); g.quadraticCurveTo(7, 28, 4, 15); g.fill();
+      g.fillStyle = Scenery.mix(col, '#ffffff', .2); g.beginPath(); g.ellipse(14, 13, 6, 3.5, -.4, 0, 7); g.fill();
+    });
+  },
+  pena() {
+    return this.sprite('pena', 64, 24, g => {
+      const q = g.createLinearGradient(0, 2, 0, 22); q.addColorStop(0, '#ffffff'); q.addColorStop(1, '#b8b8cc');
+      g.fillStyle = q; g.beginPath(); g.moveTo(62, 9); g.quadraticCurveTo(40, -3, 14, 10); g.quadraticCurveTo(30, 25, 50, 18); g.quadraticCurveTo(58, 15, 62, 9); g.fill();
+      g.strokeStyle = '#9090a8'; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(2, 15); g.quadraticCurveTo(24, 11, 54, 10); g.stroke();
+    });
+  },
+  // ponto de luz macio
+  ponto(col) {
+    return this.sprite('ponto' + col, 48, 48, g => {
+      const q = g.createRadialGradient(24, 24, 0, 24, 24, 24); q.addColorStop(0, '#ffffff'); q.addColorStop(.16, col); q.addColorStop(.4, Scenery.rgba(col, .35)); q.addColorStop(1, Scenery.rgba(col, 0));
+      g.fillStyle = q; g.fillRect(0, 0, 48, 48);
+    });
+  },
+  // risco que some nas duas pontas e nas bordas (vento, deitado)
+  risco(col) {
+    return this.sprite('risco' + col, 128, 16, g => {
+      const q = g.createLinearGradient(0, 0, 128, 0); q.addColorStop(0, Scenery.rgba(col, 0)); q.addColorStop(.7, col); q.addColorStop(1, Scenery.rgba(col, 0)); g.fillStyle = q; g.fillRect(0, 0, 128, 16);
+      const v = g.createLinearGradient(0, 0, 0, 16); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(.5, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = v; g.fillRect(0, 0, 128, 16);
+    });
+  },
+  // feixe em pé: forte embaixo, some para cima e para os lados
+  feixe(col) {
+    return this.sprite('feixe' + col, 32, 128, g => {
+      const q = g.createLinearGradient(0, 0, 32, 0); q.addColorStop(0, Scenery.rgba(col, 0)); q.addColorStop(.5, col); q.addColorStop(1, Scenery.rgba(col, 0)); g.fillStyle = q; g.fillRect(0, 0, 32, 128);
+      const v = g.createLinearGradient(0, 0, 0, 128); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(.94, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = v; g.fillRect(0, 0, 32, 128);
+    });
+  },
+  // anel: traço fino com um brilho em volta
+  anel(c, x, y, r, col, w, a) {
+    c.strokeStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+    for (const [k, b] of [[4.2, .07], [3.2, .09], [2.3, .13], [1.5, .25], [.9, .8]]) { c.globalAlpha = a * b; c.lineWidth = w * k; c.stroke(); } // da borda mais larga e fraca até o miolo
+  },
+  // estrela de pontas finas (L = comprimento da ponta)
+  estrela(c, x, y, L, g, rot = 0) {
+    c.beginPath();
+    for (let i = 0; i < 4; i++) { const a = rot + i * Math.PI / 2, b = a + Math.PI / 4; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * L, y + Math.sin(a) * L); c.lineTo(x + Math.cos(b) * g, y + Math.sin(b) * g); }
+    c.closePath(); c.fill();
+  },
+};
+
 const Ambience = {
   // partículas de cada estilo de área (Scenery.ROOM_STYLE)
   KINDS: {
@@ -29,7 +96,7 @@ const Ambience = {
     if (list.length > 90) return;
     for (const d of this.KINDS[this.styleKey()] || this.KINDS.forest) {
       const rx = cam.x + Math.random() * VIEW_W, ry = cam.y + Math.random() * VIEW_H;
-      if (d.k === 'leaf' && Math.random() < d.rate) list.push({ kind: 'leaf', x: rx, y: cam.y - 5, vx: -.2 + Math.random() * .4, vy: .25 + Math.random() * .2, t: Math.random() * 100, life: 600, col: d.cols[Math.floor(Math.random() * d.cols.length)] });
+      if (d.k === 'leaf' && Math.random() < d.rate) list.push({ kind: 'leaf', x: rx, y: cam.y - 5, vx: -.2 + Math.random() * .4, vy: .25 + Math.random() * .2, t: Math.random() * 100, life: 600, col: d.cols[Math.floor(Math.random() * d.cols.length)], cinza: d.cinza });
       else if (d.k === 'feather' && Math.random() < d.rate) list.push({ kind: 'feather', x: rx, y: cam.y - 5, vx: .3, vy: .18, t: Math.random() * 100, life: 700 });
       else if (d.max && this.count(list, d.k) < d.max && Math.random() < .1) {
         const a = { kind: d.k, x: rx, y: ry, vx: 0, vy: 0, t: Math.random() * 100, life: 300 + Math.random() * 400, col: d.col };
@@ -59,9 +126,11 @@ const Ambience = {
   // partículas sem brilho (antes da luz)
   drawBack(c, list, cx, cy) {
     for (const a of list) {
-      const X = Math.round(a.x - cx), Y = Math.round(a.y - cy);
-      if (a.kind === 'leaf') { c.fillStyle = a.col; c.fillRect(X, Y, 2, 1); c.fillRect(X + (Math.sin(a.t * .1) > 0 ? 1 : 0), Y + 1, 1, 1); }
-      else if (a.kind === 'feather') { c.fillStyle = '#f0f0f8'; c.fillRect(X, Y, 3, 1); c.fillStyle = '#c0c0d0'; c.fillRect(X + 3, Y + (Math.sin(a.t * .05) > 0 ? 1 : 0), 1, 1); }
+      const X = a.x - cx, Y = a.y - cy;
+      // giram e "viram" ao cair (a altura encolhe e volta)
+      if (a.kind === 'leaf' && a.cinza) Liso.poe(c, Liso.cinza(a.col), X, Y, 3, 3, a.t * .02);
+      else if (a.kind === 'leaf') Liso.poe(c, Liso.folha(a.col), X, Y, 5, 2.9 * (.45 + .55 * Math.abs(Math.cos(a.t * .045))), Math.sin(a.t * .05) * .8 + a.vx * 4);
+      else if (a.kind === 'feather') Liso.poe(c, Liso.pena(), X, Y, 7, 2.6, Math.sin(a.t * .03) * .5);
     }
   },
   // partículas que brilham (somando luz, depois da escuridão)
@@ -88,7 +157,7 @@ const Ambience = {
         const k = Math.sin(Math.PI * a.life / 80); c.globalAlpha = Math.max(0, k);
         c.fillStyle = a.col; c.fillRect(X, Y, 1, 1); c.fillRect(X - 1, Y, 3, 1); c.fillRect(X, Y - 1, 1, 3);
       } else if (a.kind === 'streak') {
-        c.globalAlpha = .18 * fade; c.fillStyle = a.col; c.fillRect(X, Y, a.len | 0, 1);
+        c.globalAlpha = .3 * fade; Liso.poe(c, Liso.risco(a.col), a.x - cx + a.len / 2, a.y - cy, a.len, 1.6);
       }
     }
     c.globalAlpha = 1;

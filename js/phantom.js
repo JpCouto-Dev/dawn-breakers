@@ -182,7 +182,7 @@ class PhMarca { // coluna branca do Lightfall: fica fixa onde o jogador estava
     c.fillStyle = g; c.fillRect(x, -Game.cam.y, this.w, ch + Game.cam.y);
     c.fillStyle = `rgba(255,255,255,${Math.min(.9, a * 2.6)})`; c.fillRect(x + 1, ch - 1, this.w - 2, 1);
     const sx = x + this.w / 2, sy = ch - 16, r = 4 + Math.sin(f * .4) * 1.5; // faísca no centro
-    c.fillStyle = '#ffffff'; c.fillRect(sx - r, sy, r * 2 + 1, 1); c.fillRect(sx, sy - r, 1, r * 2 + 1); c.fillRect(sx - 1, sy - 1, 3, 3);
+    c.save(); c.fillStyle = '#ffffff'; Liso.estrela(c, sx, sy, r + 1.5, 1.2); Liso.poe(c, Liso.ponto('#ffffff'), sx, sy, 10, 10); c.restore();
   }
 }
 class PhPin { // longpin arremessado: não persegue ninguém
@@ -204,10 +204,10 @@ class PhPin { // longpin arremessado: não persegue ninguém
   draw(c, X, Y) {
     const x = this.x - Game.cam.x, y = this.y - Game.cam.y, L = 22, a = this.ang, ca = Math.cos(a), sa = Math.sin(a);
     c.save(); c.translate(x, y); c.rotate(a);
-    c.fillStyle = '#2a1810'; c.fillRect(-L + 4, -1, L, 2);           // cabo escuro
-    c.fillStyle = '#8a6a3a'; c.fillRect(-L + 4, -1, L, 1);
-    c.fillStyle = '#e8c890'; c.fillRect(4, -2, 7, 1); c.fillRect(6, -1, 7, 1); c.fillRect(4, 1, 6, 1); // lâmina curva
-    c.fillStyle = '#fff4d8'; c.fillRect(11, -1, 2, 1);
+    c.lineCap = 'round'; c.strokeStyle = '#2a1810'; c.lineWidth = 2; c.beginPath(); c.moveTo(-L + 5, 0); c.lineTo(5, 0); c.stroke(); // cabo escuro
+    c.strokeStyle = '#8a6a3a'; c.lineWidth = .8; c.beginPath(); c.moveTo(-L + 5, -.3); c.lineTo(5, -.3); c.stroke();
+    c.fillStyle = '#e8c890'; c.beginPath(); c.moveTo(3, 1.8); c.quadraticCurveTo(3.4, -2.4, 7, -2.2); c.quadraticCurveTo(11, -1.8, 13.5, -.4); c.quadraticCurveTo(8, .6, 3, 1.8); c.fill(); // lâmina curva
+    c.strokeStyle = '#fff4d8'; c.lineWidth = .6; c.beginPath(); c.moveTo(5, -1.5); c.quadraticCurveTo(9, -1.9, 13, -.5); c.stroke();
     c.restore(); void ca; void sa;
   }
 }

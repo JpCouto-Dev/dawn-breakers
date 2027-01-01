@@ -170,7 +170,7 @@ const Cidade = (() => {
     L = L.filter(p => p.x > cx - 80 && p.x < cx + vw + 80 && p.y > cy - 20 && p.y < cy + vh + 130); L.push(eu);
     if (alvo) { out.strokeStyle = '#ffd98acc'; out.lineWidth = 3; out.beginPath(); out.ellipse(alvo.x, eu.chao ? eu.y : alvo.y, 18, 5, 0, 0, 7); out.stroke(); }
     out.imageSmoothingEnabled = z < 1; for (const p of L) boneco(p, t);
-    for (let i = 0; i < 34; i++) { const X = cx + ((i * 211 + t * .013 * (1 + i % 3) - cx) % vw + vw) % vw, Y = cy + ((i * 137 - t * .012 * (1 + i % 2) - cy) % vh + vh) % vh; out.fillStyle = `rgba(255,224,150,${.3 + .3 * Math.sin(t / 500 + i)})`; out.fillRect(X, Y, 4, 4); }
+    for (let i = 0; i < 34; i++) { const X = cx + ((i * 211 + t * .013 * (1 + i % 3) - cx) % vw + vw) % vw, Y = cy + ((i * 137 - t * .012 * (1 + i % 2) - cy) % vh + vh) % vh; out.globalAlpha = .45 + .45 * Math.sin(t / 500 + i); out.drawImage(Liso.ponto('#ffe096'), X - 7, Y - 7, 14, 14); } out.globalAlpha = 1;
     // nomes e balões: em tamanho de tela, para dar para ler com a janela pequena
     out.setTransform(1, 0, 0, 1, 0, 0); out.textBaseline = 'alphabetic'; const f = dpr * num(15 * z / dpr, 11, 16, 13), X = p => (p.x + p.ex - cx) * z, Y = p => (p.y + p.ey - 104 - cy) * z;
     const txt = (s, x, y, c, m = 1) => { out.font = `700 ${f * m}px Georgia, serif`; out.textAlign = 'center'; out.lineWidth = f * .24; out.lineJoin = 'round'; out.strokeStyle = '#0a0806'; out.strokeText(s, x, y); out.fillStyle = c; out.fillText(s, x, y); };
