@@ -19,6 +19,7 @@ const Tinta = {
     ['#B3272E', '#2453B8', '#6A2FB5', '#D9A62E', '#1F8F86', '#C9CDD8', '#2B2B36', '#D8622A', '#C24B8C', '#4A6432'],
     ['#D9A62E', '#C9CDD8', '#3A3A46', '#8C2F2A', '#2F6FB0', '#6B4A2C', '#2E8F5B', '#8A4FC0', '#D8622A', '#E7D9BC']],
   MIN: [.12, .2, .2], MAX: .97, VISUAIS: 32, // VISUAIS: quantos personagens coloridos ficam prontos na memória
+  ARQ: { andarilho: 'andarilho-v4.webp' }, // marcação refeita junto com a prancha (classe fora daqui: <classe>.webp)
   masc: {}, feitos: new Map(),
 
   // ---------- cor ----------
@@ -38,7 +39,7 @@ const Tinta = {
     return (e.p = new Promise(ok => {
       im.onload = () => (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(() => { e.im = im; ok(true); if (typeof UI !== 'undefined') { Skins.pintaRetratos(); this.render(); } });
       im.onerror = () => { e.p = null; e.erro = Date.now(); ok(false); };
-      im.src = `img/herois/cores/${cls}.webp?v=2`;
+      im.src = `img/herois/cores/${this.ARQ[cls] || cls + '.webp?v=2'}`;
     }));
   },
   // quadros da classe com as cores; enquanto a marcação baixa, null (aparece o original)
