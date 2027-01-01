@@ -43,8 +43,7 @@ const Palco = {
   // o mesmo ritmo do parado no jogo (Hero.animFrame): descansa 90 quadros e respira nos outros 54. defasa: para não respirarem juntos
   parado(cls, out, t, defasa) {
     const F = Hero.anim(cls, out); if (!F) return null;
-    const k = this.calmo.matches ? 0 : (Math.floor(t * .06) + defasa) % 144;
-    return F.idle[((Hero.PAUSA[cls] || 0) + (k < 90 ? 0 : 1 + Math.min(4, Math.floor((k - 90) / 11)))) % F.idle.length];
+    return Hero.quieto(F, cls, this.calmo.matches ? 0 : Math.floor(t * .06) + defasa);
   },
   // quadro ampliado k vezes para o palco: a prancha tem só ~96 px de altura, então amplia suave (sem escada de pixel) e
   // depois devolve a nitidez (diferença para uma cópia borrada). Fica guardado por quadro, no último tamanho usado

@@ -180,7 +180,8 @@ const Hero = {
   // rosto: [x a partir do eixo, y] do recorte do retrato, para arte com algo acima da cabeça (asas)
   // esc: quadros em que a arte veio maior que o parado (1.05 = 5% maior), por animação; saem do mesmo tamanho dos outros
   // dash: [animação, quadro] da pose do dash (sem ele, a do pulo). rastro: força da cópia transparente atrás no dash (padrão .3)
-  cortaHQ({ dn: DN, MASC, Q, mao, passo, skill, ouro, esc, dash, rastro, rosto = [0, 3] }, im) {
+  // respira: o parado inteiro é uma respiração em loop, com esse tanto de tiques por quadro (ver quieto)
+  cortaHQ({ dn: DN, MASC, Q, mao, passo, skill, ouro, esc, dash, rastro, respira, rosto = [0, 3] }, im) {
     const out = {}, ler = (x, y, w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x, y, w, h, 0, 0, w, h); return cv; };
     for (const a in Q) out[a] = Q[a].map(([x, y, w, h, ax, ay], i) => {
       const e = (esc && esc[a] && esc[a][i]) || 1, dn = DN * e; ax /= e; ay /= e;
@@ -191,7 +192,7 @@ const Hero = {
     out.solto.forEach((q, i) => { out[this.SOLTO[i]] = q; });
     for (const a in skill) out[a].forEach((q, i) => { const n = skill[a][i]; q.pose = n.length ? out[n[0]][n[1]] : out[a][n]; }); // pose das skills: outro quadro (Hero.corpo)
     if (dash) out.pdash = out[dash[0]][dash[1]];
-    out._mao = mao; out.passo = passo; out.rastro = rastro; return out;
+    out._mao = mao; out.passo = passo; out.rastro = rastro; out.respira = respira; return out;
   },
   // recorta uma prancha na grade da classe (a padrão ou a de um outfit, js/skins.js). texto = pedaços de cada
   // quadro em que aparece a etiqueta da prancha, deixados de fora. folga = quanto alargar a caixa de um quadro
@@ -432,7 +433,11 @@ const Hero = {
     if (me && Input.held('up')) return at(F.lookUp, this.desde(p, 'cima') / 5);
     if (me && Input.held('down')) return at(F.lookDown, this.desde(p, 'baixo') / 5);
     // parado: fica um tempo no quadro de pausa e respira (os outros 5, na ordem da prancha)
-    const k = this.desde(p, 'parado') % 144;
+    return this.quieto(F, cls, this.desde(p, 'parado'));
+  },
+  quieto(F, cls, n) {
+    if (F.respira) return F.idle[Math.floor(n / F.respira) % F.idle.length];
+    const k = n % 144;
     return F.idle[((this.PAUSA[cls] || 0) + (k < 90 ? 0 : 1 + Math.min(4, Math.floor((k - 90) / 11)))) % F.idle.length];
   },
 
