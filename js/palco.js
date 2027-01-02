@@ -7,9 +7,9 @@
 const Palco = {
   PE: .81, K: 3.1 / 589, // chão e tamanho do boneco, em relação à altura do palco
   PASSO: 60, ult: 0,
-  // arte grande de cada classe (pedido do Sato, 2026-12-29), todas no mesmo recorte de 900x894: X e Y = entre os pés, no chão; ALT = altura no palco.
+  // arte grande de cada classe (pedido do Sato, 2026-12-29), todas no mesmo recorte de 900x894: X e Y = entre os pés, no chão; ALT = altura no palco (com ROSTO, o recorte da lista, igualados ao boneco dos outfits: pedido do Sato, 2027-01-02).
   // Quem está com um outfit ou com cores do Estilista continua com o boneco do jogo, para aparecerem
-  ARTE: { X: 450, Y: 868, ALT: .66, ROSTO: [228, 46, 445] },
+  ARTE: { X: 450, Y: 868, ALT: .48, ROSTO: [165, 15, 570] },
   arte(cls, out) { if (out || !CLASSES[cls]) return null; const im = Loader.el(`img/selecao/${cls}.webp?v=2`); return im.complete && im.naturalWidth ? im : null; },
   monta() {
     const t = this.t = document.getElementById('title'), j = t.querySelector('.en-jan');
