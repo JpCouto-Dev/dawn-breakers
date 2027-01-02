@@ -10,7 +10,14 @@ const Palco = {
   // arte grande de cada classe (pedido do Sato, 2026-12-29), todas no mesmo recorte de 900x894: X e Y = entre os pés, no chão; ALT = altura no palco (com ROSTO, o recorte da lista, igualados ao boneco dos outfits: pedido do Sato, 2027-01-02).
   // Quem está com um outfit ou com cores do Estilista continua com o boneco do jogo, para aparecerem
   ARTE: { X: 450, Y: 868, ALT: .48, ROSTO: [165, 15, 570] },
-  arte(cls, out) { if (out || !CLASSES[cls]) return null; const im = Loader.el(`img/selecao/${cls}.webp?v=2`); return im.complete && im.naturalWidth ? im : null; },
+  IM: {}, // as 4 artes, guardadas aqui: o Loader solta as dele quando o jogo abre
+  arte(cls, out) { return (out && this.chegou(cls, out)) ? null : this.IM[cls] || null; },
+  // a skin ou as cores deste personagem já podem ser desenhadas? Se não, pede e fica a arte original da classe até chegar (pedido do Sato, 2027-01-02)
+  chegou(cls, out) {
+    if (out[0] === '#') { const m = Tinta.masc[cls]; if (m && m.im) return true; Tinta.carrega(cls); return false; }
+    const k = Skins.key(cls, out), e = k && Skins.est[k]; if (k && !e) Skins.avisa(k);
+    return !!(e && e.F);
+  },
   monta() {
     const t = this.t = document.getElementById('title'), j = t.querySelector('.en-jan');
     this.cv = document.getElementById('tp-heroi'); this.g = this.cv.getContext('2d');
@@ -94,3 +101,4 @@ const Palco = {
     this.ult = t; this.pinta(t);
   },
 };
+for (const c in CLASSES) Loader.usa(`img/selecao/${c}.webp?v=2`, im => { Palco.IM[c] = im; });

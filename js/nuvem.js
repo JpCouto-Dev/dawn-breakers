@@ -383,7 +383,7 @@ const Nuvem = (() => {
     user = u;
     Entrada.fecha();
     if (antes === user.id) return pintar();
-    Clientes.conta(user.id); Slots.troca(user.id); UI.showTitle();
+    Store.set(ULTIMO_DONO, user.id); Clientes.conta(user.id); Slots.troca(user.id); UI.showTitle();
     await tomaConta(); if (!ok()) return;
     try { await garantirPerfil(); } catch (e) { toast(erroPt(e), 'warn'); }
     pintar();

@@ -180,4 +180,4 @@ const Tinta = {
 Outfits.of = () => S.outfit || Tinta.valida(S.cor);
 Tinta.monta1();
 // personagens que já têm cor: a marcação entra no carregamento inicial
-for (const sl of Slots.list) { let o = null; try { o = JSON.parse(Store.get(Slots.key(sl.id)) || '{}'); } catch (e) { } if (o && !o.outfit && Tinta.valida(o.cor)) Loader.espera(Tinta.carrega(sl.cls)); }
+for (const [cls, o] of Slots.daAbertura()) if (!o.outfit && Tinta.valida(o.cor)) Loader.espera(Tinta.carrega(cls));

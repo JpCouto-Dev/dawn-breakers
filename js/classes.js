@@ -15,6 +15,7 @@ const CLASSES = {
 // ---------- personagens do jogador (até 10, qualquer classe, cada um com nome e save próprio) ----------
 // SLOT = id do personagem em jogo; CLS = a classe dele. Os 3 saves antigos (um por classe) viram os
 // primeiros personagens, com o id igual à classe, e continuam nas mesmas chaves.
+const ULTIMO_DONO = 'db_ultimo_dono'; // id da última conta que entrou aqui (js/nuvem.js grava)
 const SLOTS_KEY = 'musgo_slots', MAX_SLOTS = 10, NAME_MAX = 14;
 const LEGACY_KEY = { andarilho: 'musgo_save_v2', arqueiro: 'musgo_save_v2_arqueiro', mago: 'musgo_save_v2_mago' };
 // Cada conta tem a sua lista e os seus saves neste navegador (2026-12-28): as chaves ganham "@id da conta". Sem conta, ficam como sempre foram.
@@ -36,6 +37,15 @@ const Slots = {
   // entrou ou saiu de uma conta: troca a lista de personagens
   troca(dono) { this.dono = dono; this.list = []; this.load(); this.escolhe(); },
   escolhe() { const u = Store.get(this.k('musgo_last_slot')); setSlot(this.get(u) ? u : (this.list[0] || {}).id); },
+  // visuais a baixar já no loading: [classe, save] dos personagens sem conta e dos da última conta que entrou neste navegador
+  // (antes do login a lista dela ainda não está aberta: sem isto a skin e a cor só baixavam com a tela de personagens na frente)
+  daAbertura() {
+    let d = Store.get(ULTIMO_DONO); if (!d) try { d = JSON.parse(Store.get('dawnbreakers-auth')).user.id; } catch (e) { }
+    const r = []; for (const dono of new Set(['', d || ''])) try {
+      for (const x of JSON.parse(Store.get(this.k(SLOTS_KEY, dono)) || '[]')) if (x && x.id && CLASSES[x.cls]) try { const o = JSON.parse(Store.get(this.key(x.id, dono)) || 'null'); if (o) r.push([x.cls, o]); } catch (e) { }
+    } catch (e) { }
+    return r;
+  },
   clean(name) { return String(name || '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX); },
   create(cls, name) {
     if (this.list.length >= MAX_SLOTS || !CLASSES[cls]) return null;

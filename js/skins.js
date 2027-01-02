@@ -474,7 +474,6 @@ const Skins = {
 Outfits.of = () => S.outfit || ''; // js/tinta.js acrescenta as cores do Estilista
 Skins.monta();
 // personagens que já estão de outfit: a prancha entra no carregamento inicial
-for (const sl of Slots.list) {
-  let o = ''; try { o = (JSON.parse(Store.get(Slots.key(sl.id)) || '{}') || {}).outfit; } catch (e) { }
-  const k = Skins.key(sl.cls, o); if (k) Loader.espera(Skins.carrega(k));
+for (const [cls, o] of Slots.daAbertura()) {
+  const k = Skins.key(cls, o.outfit); if (k) Loader.espera(Skins.carrega(k));
 }
