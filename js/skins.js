@@ -17,7 +17,7 @@ const SKINS = [
   { id: 'prototipo', nome: 'Protótipo de Ferro', cls: 'arqueiro', rar: 3, preco: 900, fim: null, src: 'img/outfits/arqueiro-prototipo-v1.png', mini: 'img/outfits/mini-prototipo-v1.png',
     formas: ['prototipo-patriota', 'prototipo-rubro', 'prototipo-colosso', 'prototipo-platina'] },
   { id: 'brasa', nome: 'Aprendiz da Brasa', cls: 'mago', rar: 2, preco: 600, fim: null, src: 'img/outfits/mago-brasa-v1.png', mini: 'img/outfits/mini-brasa-v1.png' },
-  { id: 'carmesim', nome: 'Arquimaga Carmesim', cls: 'mago', rar: 3, preco: 900, fim: null, src: 'img/outfits/mago-carmesim-v5.webp', mini: 'img/outfits/mini-carmesim-v2.png' },
+  { id: 'carmesim', nome: 'Arquimaga Carmesim', cls: 'mago', rar: 3, preco: 900, fim: null, src: 'img/outfits/mago-carmesim-v6.webp', mini: 'img/outfits/mini-carmesim-v3.png' },
   { id: 'elfa', nome: 'Elfa Arcana', cls: 'mago', rar: 3, preco: 900, fim: null, src: 'img/outfits/mago-elfa-v1.webp', mini: 'img/outfits/mini-elfa-v1.png' },
   { id: 'feiticeira', nome: 'Feiticeira Sombria', cls: 'mago', rar: 3, preco: 900, fim: null, src: 'img/outfits/mago-feiticeira-v1.webp', mini: 'img/outfits/mini-feiticeira-v1.png',
     formas: ['feiticeira-ouro', 'feiticeira-colorida', 'feiticeira-celestial', 'feiticeira-rubra'] },
