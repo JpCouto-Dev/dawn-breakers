@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================
 //  Cores do personagem (pedido do Sato, 2026-12-30): cabelo, roupa e detalhes na cor exata que o jogador escolher.
-//  Só no visual padrão das 4 classes, e só pela janela do Estilista, na Cidade (js/cidade.js).
+//  Só no visual padrão das 4 classes (com outfit vestido a janela não mostra as cores: pedido do JP, 2027-01-02), e só pela janela do Estilista, na Cidade (js/cidade.js).
 //  A cor fica no save: S.cor = '#cabelo.roupa.detalhes' (rrggbb; vazio = cor original). Outfits.of() devolve isso para quem está
 //  sem outfit, então o PVP e a Cidade mandam a cor para os outros pelo mesmo campo do outfit.
 //  img/herois/cores/<classe>.webp marca as partes, ponto a ponto, no mesmo desenho da prancha (Hero.HQ): R = cabelo, G = roupa,
@@ -140,14 +140,16 @@ const Tinta = {
     this.render();
   },
   salva() {
-    if (!Cidade.aberta || this.quem !== SLOT) return; const t = this.texto();
+    if (!Cidade.aberta || this.quem !== SLOT || this.outfit()) return; const t = this.texto();
     if (t === (S.cor || '')) return UI.toast('Nada mudou nas cores', 'info');
     S.cor = t; writeSave(); Sfx.play('relic'); Skins.pintaRetratos(); this.render();
     UI.toast(t ? 'Cores salvas' : 'Cores originais de volta', 'gold');
   },
+  outfit() { return Skins.key(CLS, S.outfit) || ''; }, // '' = visual padrão
   render() {
     if (!document.getElementById('p-cores') || !UI.visible('p-cores')) return;
-    const $ = this.$, k = this.parte, [h, s, v] = this.agora(), x = this.hex(this.rgb(h, s, v)), o = Skins.get(Skins.key(CLS, S.outfit));
+    const $ = this.$, k = this.parte, [h, s, v] = this.agora(), x = this.hex(this.rgb(h, s, v)), o = Skins.get(this.outfit()); this.vestido = this.outfit();
+    document.getElementById('p-cores').classList.toggle('com-outfit', !!o);
     $('.cr-quem').textContent = `${(Slots.get() || {}).name || ''} · ${CLASSES[CLS].name}`;
     document.querySelectorAll('#p-cores [data-parte]').forEach(b => b.classList.toggle('on', +b.dataset.parte === k));
     document.querySelectorAll('#p-cores [data-passo]').forEach(b => b.classList.toggle('on', b.dataset.passo === this.passo));
@@ -157,18 +159,19 @@ const Tinta = {
     if (document.activeElement !== $('.cr-h')) $('.cr-h').value = Math.round(h); $('.cr-am').style.background = x; if (document.activeElement !== $('.cr-hx')) $('.cr-hx').value = x;
     $('.cr-orig').disabled = !this.cor[k];
     if ($('.cr-sug').dataset.k !== String(k)) { $('.cr-sug').dataset.k = k; $('.cr-sug').innerHTML = this.SUG[k].map(c => `<button data-cor="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join(''); }
-    $('.cr-outfit').hidden = !o; if (o) $('.cr-outfit span').textContent = `Você está com o outfit ${o.nome}. As cores aparecem no visual padrão.`;
+    $('.cr-outfit').hidden = !o; if (o) $('.cr-outfit span').textContent = `Você está com o outfit ${o.nome}. Só dá para mudar as cores no visual padrão.`;
     $('.cr-salva').classList.toggle('mudou', this.texto() !== (S.cor || ''));
     if (!this._raf) this._raf = requestAnimationFrame(t => this.corre(t));
   },
   corre(t) {
     this._raf = 0; if (!UI.visible('p-cores') || !Cidade.aberta) return; this._raf = requestAnimationFrame(n => this.corre(n));
+    if (this.vestido !== this.outfit()) this.render(); // trocou de outfit com a janela aberta
     const cv = this.$('canvas'), c = cv.getContext('2d'), base = Hero.cache['anim:' + CLS]; c.clearRect(0, 0, cv.width, cv.height); if (!base) return;
-    const x = this.texto(), pronta = this.masc[CLS] && this.masc[CLS].im;
+    const o = this.vestido, O = o && Hero.anim(CLS, o), x = o ? '' : this.texto(), pronta = this.masc[CLS] && this.masc[CLS].im;
     if (!this.F && x && pronta) this.F = this.monta(CLS, base, this.partes(x));
-    const F = x && this.F || base, L = this.passo === 'atk0' ? F.atk0 : this.passo === 'run' ? F.run : null, n = t / 1000 * 60;
-    const q = this.passo === 'run' ? L[Math.floor(n * RUN / (F.passo || 8)) % L.length] : this.passo === 'atk0' ? L[Math.min(L.length - 1, Math.floor(n % 80 / 5))] : F.idle[((Hero.PAUSA[CLS] || 0) + (n % 144 < 90 ? 0 : 1 + Math.min(4, Math.floor((n % 144 - 90) / 11)))) % F.idle.length];
-    const k = 3.3, X = cv.width / 2 - 10, Y = cv.height - 34;
+    const F = O || x && this.F || base, L = this.passo === 'atk0' ? F.atk0 : this.passo === 'run' ? F.run : null, n = t / 1000 * 60;
+    const q = this.passo === 'run' ? L[Math.floor(n * RUN / (F.passo || 8)) % L.length] : this.passo === 'atk0' ? L[Math.min(L.length - 1, Math.floor(n % 80 / 5))] : O ? Palco.parado(CLS, o, t, 0) : F.idle[((Hero.PAUSA[CLS] || 0) + (n % 144 < 90 ? 0 : 1 + Math.min(4, Math.floor((n % 144 - 90) / 11)))) % F.idle.length];
+    if (!q) return; const k = 3.3 * (O && F.tam || 1), X = cv.width / 2 - 10, Y = cv.height - 34;
     c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(X, Y + 2, 80, 11, 0, 0, Math.PI * 2); c.fill();
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(q.cv, X - q.ax * k, Y - q.ay * k, q.w * k, q.h * k);
   },

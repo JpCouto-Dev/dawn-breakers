@@ -1489,7 +1489,7 @@ body.cp-dragging, body.cp-dragging * { cursor: grabbing !important; user-select:
 .cr-sug { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
 .cr-sug button { aspect-ratio: 1; min-width: 0; padding: 0; border: 1px solid #00000099; border-radius: 4px; box-shadow: 0 0 0 1px #6d5836; cursor: pointer; }
 .cr-outfit { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid #6d5836; border-radius: 4px; background: #2c2212; color: #e0cfa4; font-size: 11.5px; }
-.cr-outfit[hidden] { display: none; }
+.cr-outfit[hidden], .com-outfit :is(.cr-abas, .cr-oque, .cr-sv, .cr-h, .cr-cod, .cr-sug, .cr-salva) { display: none; } .com-outfit .cr-outfit { flex-direction: column; align-items: stretch; gap: 10px; margin: auto 0; padding: 14px; font-size: 13px; text-align: center; }
 .cr-outfit .sbtn { flex: none; }
 .cr-fim { margin-top: auto; }
 /* celular: a prévia fica presa no topo enquanto se mexe nas cores */
