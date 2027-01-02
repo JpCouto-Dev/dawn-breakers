@@ -800,6 +800,7 @@ body.framed .en-jan { inset: auto; left: var(--gx); top: var(--gy); width: var(-
 .cd-bot { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
 .cd-bot button { padding: 6px 13px; border: 1px solid #a87c38; border-radius: 6px; background: #1a130ce8; color: #efe4cc; font: 13px Georgia, serif; } .cd-bot .cd-sai { color: #f2d08a; font-weight: 700; font-size: 14px; }
 .cd-bot button:hover, .cd-lista button:hover { filter: brightness(1.3); }
+.cd-zoom { display: flex; gap: 5px; } .cd-zoom button { flex: 1; padding-left: 0; padding-right: 0; font-weight: 700; } .cd-zoom .cd-z1 { flex: 1.4; color: #f2d08a; } .cd-zoom button:disabled { opacity: .45; cursor: default; filter: none; }
 .cd-lista { position: absolute; top: 8px; right: 178px; max-height: calc(100% - 16px); overflow-y: auto; padding: 5px; border: 2px solid #a87c38; border-radius: 8px; background: #0e0b08f2; } .cd-lista:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 .cd-lista button { padding: 6px 11px; border-radius: 5px; background: #2a200e; color: #f2d08a; font: 13px Georgia, serif; text-align: left; white-space: nowrap; }
 .small .cd-bot button { padding: 5px 9px; font-size: 12px; } .small .cd-lista { right: 8px; top: 112px; max-height: calc(100% - 120px); z-index: 1; }

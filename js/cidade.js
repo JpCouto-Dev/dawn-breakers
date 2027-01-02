@@ -37,6 +37,17 @@ const Cidade = (() => {
   let sb = null, uid = null, canal = null, sala = 1, ligado = false, desde = 0, env = { t: 0, d: 0, parado: true }, marca = '', marcaT = 0, falouT = 0;
   let deve = null, adiantou = false; // deve: personagem que chegou com caçada aberta no servidor, de quando o jogo estava fechado
   const teclas = new Set();
+  // zoom da câmera (pedido do JP, 2027-01-01): de 0,5x (vê o dobro da cidade) a 2x (o dobro do tamanho). Roda do mouse, botões ou dois dedos.
+  // zMin: numa janela muito larga a cidade acaba antes do 0,5x; aí para na borda da arte. zA: o zoom de agora, que vai até o escolhido aos poucos
+  const ZOOM = 2; let zoom = Math.max(1 / ZOOM, Math.min(ZOOM, +Store.get('db_cidade_zoom') || 1)), zA = zoom, zMin = 1 / ZOOM, zT = 0;
+  function daZoom(v) {
+    zoom = Math.max(zMin, Math.min(ZOOM, v)); if (Math.abs(zoom - 1) < .04) zoom = 1; pintaZoom();
+    clearTimeout(zT); zT = setTimeout(() => Store.set('db_cidade_zoom', zoom.toFixed(3)), 400);
+  }
+  function pintaZoom() {
+    if (!box) return; $q('.cd-z1').textContent = zoom.toFixed(1).replace('.', ',').replace(',0', '') + 'x';
+    $q('[data-z="-1"]').disabled = zoom <= zMin + .001; $q('[data-z="1"]').disabled = zoom >= ZOOM - .001;
+  }
   const num = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
   const $q = s => box.querySelector(s);
 
@@ -149,7 +160,9 @@ const Cidade = (() => {
     for (const p of gente.values()) { if (p.d && Date.now() - p.t > 2600) p.d = 0; anda(p, dt); const k = Math.exp(-dt * 11); p.ex *= k; p.ey *= k; }
     const dpr = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(box.clientWidth * dpr)), h = Math.max(1, Math.round(box.clientHeight * dpr)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cam.pronta = false; }
     // câmera: segue de perto para os lados e com folga na altura
-    const z = Math.max(h / VISTA, w / LW), vw = w / z, vh = h / z, ax = eu.x + (eu.v ? -40 : 40), ay = eu.y - 60;
+    const z1 = Math.max(h / VISTA, w / LW), m = Math.min(1, Math.max(1 / ZOOM, w / LW / z1, h / (PISO + 170) / z1)); if (Math.abs(m - zMin) > .001) { zMin = m; if (zoom < m) zoom = m; pintaZoom(); }
+    zA = Math.max(zMin, Math.abs(zoom - zA) < .002 ? zoom : zA + (zoom - zA) * Math.min(1, dt * 10));
+    const z = z1 * zA, vw = w / z, vh = h / z, ax = eu.x + (eu.v ? -40 : 40), ay = eu.y - 60;
     if (!cam.pronta) { cam.ax = ax; cam.ay = ay; cam.pronta = true; } else { cam.ax += (ax - cam.ax) * Math.min(1, dt * 6); cam.ay += (ay - cam.ay) * Math.min(1, dt * (Math.abs(ay - cam.ay) > vh * .3 ? 12 : 5)); }
     const cx = Math.max(0, Math.min(LW - vw, cam.ax - vw / 2)), cy = Math.max(0, Math.min(PISO + 170 - vh, cam.ay - vh / 2)); cam.x = cx; cam.y = cy; cam.z = z / dpr;
     out.setTransform(1, 0, 0, 1, 0, 0); out.imageSmoothingEnabled = true; out.imageSmoothingQuality = 'medium';
@@ -197,7 +210,8 @@ const Cidade = (() => {
   function cria() {
     box = document.createElement('div'); box.id = 'cidade';
     box.innerHTML = `<canvas></canvas><div class="pr-topo"><b class="pr-t"></b><small class="pr-s" role="status"></small></div>
-      <div class="cd-bot"><button class="cd-sai" title="Abrir a janela Hunts e escolher onde caçar">Escolher hunt</button><button class="cd-ir" aria-expanded="false">Ir para...</button><button class="cd-ver" title="Quantos jogadores aparecem para você"></button></div>
+      <div class="cd-bot"><button class="cd-sai" title="Abrir a janela Hunts e escolher onde caçar">Escolher hunt</button><button class="cd-ir" aria-expanded="false">Ir para...</button><button class="cd-ver" title="Quantos jogadores aparecem para você"></button>
+        <div class="cd-zoom" role="group" aria-label="Zoom da cidade"><button data-z="-1" title="Afastar (roda do mouse)" aria-label="Afastar">−</button><button class="cd-z1" data-z="0" title="Voltar ao tamanho normal"></button><button data-z="1" title="Aproximar (roda do mouse)" aria-label="Aproximar">+</button></div></div>
       <div class="cd-lista" hidden>${LUGARES.map((l, i) => `<button data-i="${i}">${l.nome}</button>`).join('')}</div>
       <small class="pr-caca">Caçada parada enquanto você está aqui</small><button class="pr-npc"><kbd>E</kbd><span></span></button>`;
     document.getElementById('stage').append(box); cv = $q('canvas'); out = cv.getContext('2d');
@@ -207,6 +221,14 @@ const Cidade = (() => {
     L.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { abreL(false); vai(LUGARES[b.dataset.i]); } });
     $q('.cd-ver').addEventListener('click', () => { ver = (ver + 1) % VER.length; Store.set('db_cidade_ver', String(ver)); pinta(); });
     $q('.pr-npc').addEventListener('click', () => entra());
+    $q('.cd-zoom').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; Sfx.play('ui'); daZoom(+b.dataset.z ? zoom * Math.pow(Math.SQRT2, +b.dataset.z) : 1); });
+    cv.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1); daZoom(zoom * Math.exp(-Math.max(-150, Math.min(150, d)) * .0015)); }, { passive: false });
+    // dois dedos: abrir aproxima, fechar afasta; o boneco não anda por causa deles
+    const dedos = new Map(); let pin = null; const vao = () => { const [a, b] = [...dedos.values()]; return Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])); };
+    cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; dedos.set(e.pointerId, [e.clientX, e.clientY]); if (dedos.size === 2) pin = [vao(), zoom]; if (dedos.size > 1) { alvo = null; e.stopImmediatePropagation(); } });
+    cv.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, [e.clientX, e.clientY]); if (pin && dedos.size === 2) daZoom(pin[1] * vao() / pin[0]); });
+    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (dedos.delete(e.pointerId)) pin = null; });
+    pintaZoom();
     // clique ou toque: anda até ali; em cima de um prédio do mesmo chão, vai até a porta e entra
     cv.addEventListener('pointerdown', e => {
       if (e.button) return; if (document.activeElement) document.activeElement.blur(); abreL(false); const q = cv.getBoundingClientRect(), x = (e.clientX - q.left) / cam.z + cam.x, y = (e.clientY - q.top) / cam.z + cam.y;
