@@ -4,8 +4,8 @@
 // ============================================================
 const GRAV = 0.3, MAXFALL = 7, RUN = 2.0, JUMP = 5.6, DJUMP = 5.0, DASH_SPD = 5, DASH_T = 11;
 let RS = 2; // escala de render: 2x em telas pequenas, 4x em telas grandes (ajustada em resize)
-const VIEW_H = 270, OFFLINE_CAP_H = 12, OFFLINE_EFF = 0.5;
-let VIEW_W = 480;
+const OFFLINE_CAP_H = 12, OFFLINE_EFF = 0.5;
+let VIEW_W = 480, VIEW_H = 270; // a vista da câmera; o zoom das hunts muda as duas (js/zoom.js)
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -1745,7 +1745,8 @@ const Game = {
 
   // ---------------- Render ----------------
   render() {
-    ctx.setTransform(RS, 0, 0, RS, 0, 0); ctx.imageSmoothingEnabled = false;
+    Zoom.passo();
+    ctx.setTransform(RS * Zoom.a, 0, 0, RS * Zoom.a, 0, 0); ctx.imageSmoothingEnabled = Zoom.a < 1; if (Zoom.a < 1) ctx.imageSmoothingQuality = 'medium'; // afastado: suave, senão a arte fica granulada
     const th = World.room.theme;
     const sx = this.shake ? (Math.random() - .5) * this.shake : 0, sy = this.shake ? (Math.random() - .5) * this.shake : 0;
     const cx = Math.round(this.cam.x + sx), cy = Math.round(this.cam.y + sy);
@@ -1756,6 +1757,7 @@ const Game = {
     ctx.fillStyle = grd; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     const bg = World.bg;
+    Zoom.fundo(cx, cy, (cx, cy) => {
     const layer = (img, fx, fy) => {
       const ox = -Math.round((cx * fx) % bg.LW) - (cx * fx < 0 ? bg.LW : 0);
       const oy = Math.max(VIEW_H - bg.LH, Math.min(0, Math.round(-cy * fy)));
@@ -1778,11 +1780,13 @@ const Game = {
     if (bg.front) { layer(bg.mid, .35, .15); layer(bg.near, .55, .25); layer(bg.front, .75, .35); } // Médio: 4 planos
     else { layer(bg.mid, .45, .2); if (bg.near) layer(bg.near, .7, .35); }
     }
+    });
 
     // chão em meio-pixel (k = 2, js/refart.js) desenha só o pedaço da tela
     const tk = World.tiles.k || 1;
     if (tk === 1) ctx.drawImage(World.tiles, -cx, -cy);
     else ctx.drawImage(World.tiles, cx * tk, cy * tk, VIEW_W * tk, VIEW_H * tk, 0, 0, VIEW_W, VIEW_H);
+    Zoom.borda(cx, cy);
     if (World.spikes.length) this.drawPoison(ctx, cx, cy, f);
     for (const d in World.lvLock) if (World.lvLock[d]) this.drawLockedDoor(ctx, d, cx, cy, f);
 
@@ -1858,9 +1862,9 @@ const Game = {
 
     // iluminação
     lctx.globalCompositeOperation = 'source-over';
-    lctx.clearRect(0, 0, VIEW_W, VIEW_H);
+    lctx.clearRect(0, 0, lightC.width, lightC.height);
     lctx.fillStyle = Ambience.darkColor(th);
-    lctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    lctx.fillRect(0, 0, lightC.width, lightC.height);
     lctx.globalCompositeOperation = 'destination-out';
     const light = (x, y, r, i) => {
       const g = lctx.createRadialGradient(x, y, 0, x, y, r);
@@ -1918,8 +1922,8 @@ function resize() {
   // tela mais alta que larga (celular em pé): o jogo fica no topo, na proporção certa, e sobra espaço
   // embaixo para os controles de toque (js/mobile.js)
   // (em pé a vista fica mais estreita, 256 de largura, para o jogo ocupar mais da tela)
-  const MINW = 256, tall = st.width / Math.max(1, st.height) < 320 / VIEW_H;
-  const gh = tall ? Math.min(Math.round(st.width * VIEW_H / MINW), Math.round(st.height * .62)) : Math.round(st.height);
+  const MINW = 256, tall = st.width / Math.max(1, st.height) < 320 / Zoom.H;
+  const gh = tall ? Math.min(Math.round(st.width * Zoom.H / MINW), Math.round(st.height * .62)) : Math.round(st.height);
   // Moldura (pedido do usuário em 2026-12-10): em telas largas o jogo fica numa janela no meio,
   // com os painéis (HUD) em volta: Perfil à esquerda, Mapa e Analyzer à direita, barra em cima
   const M = tall ? null : Moldura.mede(st.width, st.height, typeof UI !== 'undefined' && UI.gameScale ? UI.gameScale() : 1), framed = !!M; // js/jornada.js (o loading usa a mesma conta)
@@ -1941,15 +1945,15 @@ function resize() {
   document.documentElement.style.setProperty('--game-h', gh + 'px');
   document.body.classList.toggle('tall', tall);
   const r = canvas.getBoundingClientRect();
-  VIEW_W = Math.max(tall ? MINW : 320, Math.min(760, Math.round(VIEW_H * r.width / Math.max(1, r.height))));
+  const VW = Math.max(tall ? MINW : 320, Math.min(760, Math.round(Zoom.H * r.width / Math.max(1, r.height))));
   // resolução interna: 4x quando a tela é grande (auras e efeitos ficam lisos, sem serrilhado), 2x nas pequenas;
   // sempre par, para o personagem em meio-pixel continuar certinho
   const dev = r.height * (window.devicePixelRatio || 1);
-  RS = dev > VIEW_H * 2.6 ? 4 : 2;
-  canvas.width = VIEW_W * RS; canvas.height = VIEW_H * RS;
+  RS = dev > Zoom.H * 2.6 ? 4 : 2;
+  canvas.width = VW * RS; canvas.height = Zoom.H * RS;
   // ampliando: pixel duro (arte em pixel); reduzindo: suave (não some linha da arte)
   canvas.style.imageRendering = canvas.height > dev + 1 ? 'auto' : 'pixelated';
-  lightC.width = VIEW_W; lightC.height = VIEW_H;
+  Zoom.base(VW, Zoom.H);
   ctx.imageSmoothingEnabled = false;
 }
 addEventListener('resize', resize);
