@@ -181,11 +181,11 @@ const Cidade = (() => {
     out.save(); out.translate(X, Y); if (!(p.no > .05)) { out.fillStyle = '#14082066'; out.beginPath(); out.ellipse(0, 0, 25, 6, 0, 0, 7); out.fill(); } if (p.v) out.scale(-1, 1);
     out.drawImage(q.cv, -q.ax * k, -q.ay * k + 1, q.w * k, q.h * k); out.restore();
   }
-  let custo = 8, leve = 1, tq = 0; // leve: aparelho lento desenha com menos pontos
+  let custo = 8, leve = 1, tq = 0; // aparelho lento: primeiro menos gotas e água mais simples (CidadeViva.leve), depois menos pontos na tela (leve)
   function quadro(t) {
     if (!aberta) return; raf = requestAnimationFrame(quadro); const dt = Math.min(.1, (t - ult) / 1000); ult = t;
     if (Game.mode !== 'play') { teclas.clear(); alvo = null; }
-    custo += (Math.min(100, t - tq) - custo) * .03; tq = t; if (custo > 27 && leve > .5) { leve -= .25; custo = 16; }
+    custo += (Math.min(100, t - tq) - custo) * .03; tq = t; if (custo > 22 && !CidadeViva.emLeve) { CidadeViva.leve(true); custo = 16; } else if (custo > 27 && leve > .5) { leve -= .25; custo = 16; }
     comanda(); anda(eu, dt); manda();
     for (const p of gente.values()) { if (p.d && Date.now() - p.t > 2600) p.d = 0; anda(p, dt); const k = Math.exp(-dt * 11); p.ex *= k; p.ey *= k; }
     const dpr = Math.min(1.5, devicePixelRatio || 1) * leve, w = Math.max(1, Math.round(box.clientWidth * dpr)), h = Math.max(1, Math.round(box.clientHeight * dpr)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cam.pronta = false; }
